@@ -63,6 +63,10 @@
 - `createContract` صار ياخد السعر والأطراف من المشروع (السعر المتفق عليه)، وبيتجاهل السعر اللي بيدخله المقاول بنافذة العقد.
 
 ## Flutter
+- تشغيل محلي: `flutter run -d web-server --web-port 3000 --dart-define=API_BASE_URL=http://localhost:5000` (المنفذ 3000 لأنه المسموح بـ CORS).
+- ✅ صفحة My Contractors كانت تطلب `/api/projects/clients/my-contractors` (مش موجود)، وصارت `/api/projects/my-contractors`.
+- الجلسة ما بتضل بعد ما تعمل refresh للصفحة، والتطبيق بيرجع لشاشة اختيار الدور.
+- مثال على خطأ الكميات: بيت 200م² × طابقين طلع فيه إسمنت 168 طن.
 - `flutter analyze`: خطأ واحد (`test/widget_test.dart`) + 266 تحذير/info.
 - لازم تفعيل **Developer Mode** في Windows لبناء الـ plugins.
 - رابط السيرفر ثابت على Render، ويلزم إعداد للتشغيل المحلي.

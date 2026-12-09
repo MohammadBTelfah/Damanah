@@ -650,12 +650,10 @@ class ProjectService {
 
   // =========================
   // 🔥 NEW: Get client-related contractors only
-  // GET /api/clients/my-contractors
+  // GET /api/projects/my-contractors
   Future<List<dynamic>> getMyContractors() async {
     final token = await _mustToken();
-    // الرابط الصحيح لجلب المقاولين المرتبطين بمشاريع العميل
-// داخل ملف service
-final uri = Uri.parse(ApiConfig.join("/api/projects/clients/my-contractors"));
+    final uri = Uri.parse(ApiConfig.join("/api/projects/my-contractors"));
     final res = await http
         .get(uri, headers: _authHeaders(token))
         .timeout(const Duration(seconds: 30));
