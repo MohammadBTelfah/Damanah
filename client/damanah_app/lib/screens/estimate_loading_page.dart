@@ -1,58 +1,52 @@
 import 'package:flutter/material.dart';
 
-class EstimateLoadingPage extends StatelessWidget {
-  final Future<void> Function() task;
+import '../widgets/plan_sketch.dart';
+import '../widgets/ui.dart';
 
+/// Runs [task] once, then pops with true (done) or false (failed).
+class EstimateLoadingPage extends StatefulWidget {
+  final Future<void> Function() task;
   const EstimateLoadingPage({super.key, required this.task});
 
   @override
-  Widget build(BuildContext context) {
-    // شغّل التاسك أول ما الصفحة تنفتح
-    WidgetsBinding.instance.addPostFrameCallback((_) async {
-      try {
-        await task();
-        if (context.mounted) Navigator.pop(context, true); // success
-      } catch (_) {
-        if (context.mounted) Navigator.pop(context, false); // failed
-      }
-    });
+  State<EstimateLoadingPage> createState() => _EstimateLoadingPageState();
+}
 
+class _EstimateLoadingPageState extends State<EstimateLoadingPage> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _run());
+  }
+
+  Future<void> _run() async {
+    var ok = true;
+    try {
+      await widget.task();
+    } catch (_) {
+      ok = false;
+    }
+    if (mounted) Navigator.pop(context, ok);
+  }
+
+  @override
+  Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF0E1814),
       body: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(18, 18, 18, 24),
+          padding: const EdgeInsets.all(DSpace.page),
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              IconButton(
-                onPressed: () => Navigator.pop(context, false),
-                icon: const Icon(Icons.arrow_back, color: Colors.white),
-              ),
-              const SizedBox(height: 26),
-              const Text(
-                "Cost Estimation in\nprogress",
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 28,
-                  fontWeight: FontWeight.w800,
-                  height: 1.15,
-                ),
-              ),
-              const SizedBox(height: 22),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(999),
-                child: const LinearProgressIndicator(
-                  minHeight: 8,
-                  backgroundColor: Colors.white12,
-                  valueColor: AlwaysStoppedAnimation(Color(0xFF31D39A)),
-                ),
-              ),
-              const SizedBox(height: 10),
-              const Text(
-                "Please wait…",
-                style: TextStyle(color: Colors.white60, fontSize: 13),
-              ),
+              const Spacer(),
+              const DCard(padding: EdgeInsets.zero, child: SizedBox(height: 200, child: PlanSketch())),
+              const SizedBox(height: DSpace.x8),
+              Text('Calculating quantities and costs', style: DText.title),
+              const SizedBox(height: DSpace.x2),
+              Text('Concrete, steel, blocks, finishes and openings for every floor', style: DText.secondary),
+              const SizedBox(height: DSpace.x6),
+              const LinearProgressIndicator(),
+              const Spacer(flex: 2),
             ],
           ),
         ),

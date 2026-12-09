@@ -1,10 +1,13 @@
 import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import '../widgets/ui.dart';
 
 import '../services/session_service.dart';
 import '../services/user_service.dart';
+import '../widgets/auth_layout.dart';
 import 'change_password_screen.dart';
+import 'role_selection_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
   final Map<String, dynamic> user;
@@ -93,45 +96,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
   }
 
-  Future<void> _editField(String title, TextEditingController controller) async {
-    final temp = TextEditingController(text: controller.text);
-    await showDialog(
-      context: context,
-      builder: (_) => AlertDialog(
-        backgroundColor: const Color(0xFF1A2C24),
-        title: Text(title, style: const TextStyle(color: Colors.white)),
-        content: TextField(
-          controller: temp,
-          style: const TextStyle(color: Colors.white),
-          decoration: InputDecoration(
-            hintText: "Enter value",
-            hintStyle: const TextStyle(color: Colors.white54),
-            filled: true,
-            fillColor: Colors.black12,
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text("Cancel", style: TextStyle(color: Colors.white54)),
-          ),
-          ElevatedButton(
-            onPressed: () {
-              controller.text = temp.text.trim();
-              Navigator.pop(context);
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF9EE7B7),
-              foregroundColor: Colors.black,
-            ),
-            child: const Text("Save"),
-          ),
-        ],
-      ),
-    );
-  }
-
   Future<void> _saveProfile() async {
     setState(() => _saving = true);
     try {
@@ -159,226 +123,168 @@ class _ProfileScreenState extends State<ProfileScreen> {
       await widget.onRefreshUser();
 
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text("Profile updated successfully ✅"), 
-            backgroundColor: Colors.green
-          )
-        );
+        showDSnack(context, 'Profile saved', tone: DTone.positive);
       }
 
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(e.toString()), backgroundColor: Colors.red)
-        );
+        showDSnack(context, e.toString(), tone: DTone.negative);
       }
     } finally {
       if (mounted) setState(() => _saving = false);
     }
   }
 
+  Future<void> _logout() async {
+    final ok = await confirmDialog(context, title: 'Log out?', message: 'You can log in again any time.', confirm: 'Log out');
+    if (!ok) return;
+    await SessionService.clear();
+    if (!mounted) return;
+    Navigator.of(context).pushAndRemoveUntil(
+      MaterialPageRoute(builder: (_) => const RoleSelectionScreen()),
+      (route) => false,
+    );
+  }
+
+  bool get _dirty {
+    final u = _user;
+    if (u == null) return false;
+    return _pickedImagePath != null ||
+        _name.text.trim() != (u['name'] ?? '').toString() ||
+        _phone.text.trim() != (u['phone'] ?? '').toString();
+  }
+
   @override
   Widget build(BuildContext context) {
-    const bgTop = Color(0xFF0E1814);
-    
     final u = _user;
-    if (u == null) return const Scaffold(backgroundColor: bgTop, body: Center(child: CircularProgressIndicator()));
+    if (u == null) return const Scaffold(body: DLoading());
 
-    final role = (u["role"] ?? "").toString().toUpperCase();
-    final email = (u["email"] ?? "").toString();
-    final displayName = _name.text.trim().isEmpty ? "User" : _name.text.trim();
-
-    // ✅ استخراج البيانات الرسمية (غير القابلة للتعديل)
-    final fullNameFromId = (u["fullNameFromId"] ?? "").toString(); // الاسم الرسمي
-    final nationalId = (u["nationalId"] ?? "").toString();         // الرقم الوطني
+    final isContractor = (u['role'] ?? '').toString().toLowerCase() == 'contractor';
+    final email = (u['email'] ?? '').toString();
+    final officialName = (u['fullNameFromId'] ?? '').toString();
+    final nationalId = (u['nationalId'] ?? '').toString();
+    final status = (u['contractorStatus'] ?? u['verificationStatus'] ?? '').toString();
 
     return Scaffold(
-      backgroundColor: bgTop,
       appBar: AppBar(
-        backgroundColor: bgTop,
-        elevation: 0,
-        centerTitle: true,
-        title: const Text("My Profile", style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
-        iconTheme: const IconThemeData(color: Colors.white),
-        actions: [
-          IconButton(
-            onPressed: _saving ? null : _saveProfile,
-            icon: _saving 
-              ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFF9EE7B7)))
-              : const Icon(Icons.check, color: Color(0xFF9EE7B7)),
-          )
+        title: const Text('Profile'),
+        automaticallyImplyLeading: !widget.isRoot,
+      ),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(DSpace.page, DSpace.x2, DSpace.page, DSpace.x10),
+        children: [
+          FadeRise(
+            child: Row(
+              children: [
+                Pressable(
+                  onTap: _pickImage,
+                  child: Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      _Avatar(pickedPath: _pickedImagePath, networkUrl: _profileUrl, name: _name.text),
+                      Positioned(
+                        right: -2,
+                        bottom: -2,
+                        child: Container(
+                          width: 26,
+                          height: 26,
+                          decoration: BoxDecoration(
+                            color: DColors.raised,
+                            shape: BoxShape.circle,
+                            border: Border.all(color: DColors.bg, width: 2),
+                          ),
+                          child: const Icon(Icons.photo_camera_outlined, size: 14, color: DColors.text),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: DSpace.x4),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(_name.text.trim().isEmpty ? 'Your name' : _name.text.trim(), style: DText.heading),
+                      const SizedBox(height: 2),
+                      Text(isContractor ? 'Contractor' : 'Client', style: DText.caption),
+                    ],
+                  ),
+                ),
+                if (status.isNotEmpty) DStatus(status),
+              ],
+            ),
+          ),
+          const SizedBox(height: DSpace.x8),
+          const DSectionHeader('Contact'),
+          DField(label: isContractor ? 'Company or display name' : 'Display name', controller: _name, onChanged: (_) => setState(() {})),
+          DField(label: 'Phone', controller: _phone, keyboardType: TextInputType.phone, onChanged: (_) => setState(() {})),
+          AnimatedSwitcher(
+            duration: DMotion.base,
+            child: _dirty
+                ? Padding(
+                    key: const ValueKey('save'),
+                    padding: const EdgeInsets.only(top: DSpace.x2),
+                    child: DPrimaryButton(label: 'Save changes', loading: _saving, onPressed: _saving ? null : _saveProfile),
+                  )
+                : const SizedBox(key: ValueKey('none'), width: double.infinity),
+          ),
+          const SizedBox(height: DSpace.x8),
+          const DSectionHeader('Account'),
+          DCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                DInfoRow('E-mail', email.isEmpty ? '—' : email),
+                if (officialName.isNotEmpty) DInfoRow('Name on ID', officialName),
+                if (nationalId.isNotEmpty) DInfoRow('National ID', nationalId, mono: true),
+              ],
+            ),
+          ),
+          const SizedBox(height: DSpace.x3),
+          DCard(
+            padding: const EdgeInsets.symmetric(vertical: DSpace.x1),
+            child: Column(
+              children: [
+                _row(Icons.lock_outline_rounded, 'Change password', () {
+                  Navigator.push(context, MaterialPageRoute(builder: (_) => const ChangePasswordScreen()));
+                }),
+                const Divider(height: 1, indent: 52),
+                _row(Icons.logout_rounded, 'Log out', _logout, color: DColors.negative),
+              ],
+            ),
+          ),
         ],
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          children: [
-            // ===== Avatar Section =====
-            Center(
-              child: Stack(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(4),
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      border: Border.all(color: const Color(0xFF9EE7B7).withOpacity(0.5), width: 2),
-                    ),
-                    child: _Avatar(pickedPath: _pickedImagePath, networkUrl: _profileUrl),
-                  ),
-                  Positioned(
-                    bottom: 0,
-                    right: 0,
-                    child: GestureDetector(
-                      onTap: _pickImage,
-                      child: Container(
-                        padding: const EdgeInsets.all(8),
-                        decoration: const BoxDecoration(
-                          color: Color(0xFF9EE7B7),
-                          shape: BoxShape.circle,
-                        ),
-                        child: const Icon(Icons.camera_alt, size: 20, color: Colors.black),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            
-            const SizedBox(height: 16),
-            Text(
-              displayName,
-              style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 4),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-              decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.1),
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: Text(
-                role,
-                style: const TextStyle(color: Color(0xFF9EE7B7), fontSize: 12, fontWeight: FontWeight.bold, letterSpacing: 1),
-              ),
-            ),
+    );
+  }
 
-            const SizedBox(height: 32),
-
-            // ===== Info Cards =====
-            _sectionTitle("Personal Information"),
-            const SizedBox(height: 12),
-            
-            Container(
-              decoration: BoxDecoration(
-                color: const Color(0xFF15221D),
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: Colors.white.withOpacity(0.05)),
-              ),
-              child: Column(
-                children: [
-                  // ✅ 1. الاسم الرسمي من الهوية (غير قابل للتعديل)
-                  if (fullNameFromId.isNotEmpty) ...[
-                     _tile(Icons.badge_outlined, "Official Name (ID)", fullNameFromId, isEditable: false),
-                     Divider(color: Colors.white.withOpacity(0.05), height: 1),
-                  ],
-
-                  // ✅ 2. الرقم الوطني (غير قابل للتعديل)
-                  if (nationalId.isNotEmpty) ...[
-                     _tile(Icons.fingerprint, "National ID", nationalId, isEditable: false),
-                     Divider(color: Colors.white.withOpacity(0.05), height: 1),
-                  ],
-
-                  // الاسم المعروض (قابل للتعديل)
-                  _tile(Icons.person_outline, "Display Name", displayName, onTap: () => _editField("Edit Name", _name)),
-                  
-                  Divider(color: Colors.white.withOpacity(0.05), height: 1),
-                  
-                  // الإيميل (غير قابل للتعديل)
-                  _tile(Icons.email_outlined, "Email", email, isEditable: false), 
-                  
-                  Divider(color: Colors.white.withOpacity(0.05), height: 1),
-                  
-                  // الهاتف (قابل للتعديل)
-                  _tile(Icons.phone_outlined, "Phone", _phone.text, onTap: () => _editField("Edit Phone", _phone)),
-                ],
-              ),
-            ),
-
-            const SizedBox(height: 24),
-
-            _sectionTitle("Security"),
-            const SizedBox(height: 12),
-            
-            Container(
-              decoration: BoxDecoration(
-                color: const Color(0xFF15221D),
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: Colors.white.withOpacity(0.05)),
-              ),
-              child: ListTile(
-                leading: const Icon(Icons.lock_outline, color: Colors.white70),
-                title: const Text("Change Password", style: TextStyle(color: Colors.white)),
-                trailing: const Icon(Icons.arrow_forward_ios, size: 16, color: Colors.white30),
-                onTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (_) => const ChangePasswordScreen()),
-                  );
-                },
-              ),
-            ),
-          ],
+  Widget _row(IconData icon, String title, VoidCallback onTap, {Color? color}) => Pressable(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: DSpace.x4, vertical: DSpace.x3),
+          child: Row(
+            children: [
+              Icon(icon, size: 20, color: color ?? DColors.textSecondary),
+              const SizedBox(width: DSpace.x4),
+              Expanded(child: Text(title, style: DText.body.copyWith(color: color ?? DColors.text))),
+              if (color == null) const Icon(Icons.chevron_right_rounded, size: 20, color: DColors.textMuted),
+            ],
+          ),
         ),
-      ),
-    );
-  }
-
-  Widget _sectionTitle(String title) {
-    return Align(
-      alignment: Alignment.centerLeft,
-      child: Text(
-        title,
-        style: TextStyle(color: Colors.white.withOpacity(0.5), fontSize: 14, fontWeight: FontWeight.bold),
-      ),
-    );
-  }
-
-  Widget _tile(IconData icon, String title, String value, {VoidCallback? onTap, bool isEditable = true}) {
-    return ListTile(
-      leading: Icon(icon, color: Colors.white70),
-      title: Text(title, style: const TextStyle(color: Colors.white54, fontSize: 12)),
-      subtitle: Text(value.isEmpty ? "-" : value, style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w500)),
-      trailing: isEditable 
-          ? const Icon(Icons.edit, size: 18, color: Color(0xFF9EE7B7)) 
-          : null, // لا نظهر أيقونة إذا كان غير قابل للتعديل
-      onTap: onTap,
-    );
-  }
+      );
 }
 
 class _Avatar extends StatelessWidget {
+  const _Avatar({required this.pickedPath, required this.networkUrl, required this.name});
   final String? pickedPath;
   final String? networkUrl;
-
-  const _Avatar({required this.pickedPath, required this.networkUrl});
+  final String name;
 
   @override
   Widget build(BuildContext context) {
-    const size = 110.0;
-    ImageProvider? image;
-
     if (pickedPath != null) {
-      image = FileImage(File(pickedPath!));
-    } else if (networkUrl != null) {
-      image = NetworkImage(networkUrl!);
+      return ClipOval(child: Image.file(File(pickedPath!), width: 64, height: 64, fit: BoxFit.cover, cacheWidth: 192));
     }
-
-    return CircleAvatar(
-      radius: size / 2,
-      backgroundColor: Colors.white10,
-      backgroundImage: image,
-      child: image == null ? const Icon(Icons.person, size: 50, color: Colors.white30) : null,
-    );
+    return DAvatar(name: name, imageUrl: networkUrl, size: 64);
   }
 }

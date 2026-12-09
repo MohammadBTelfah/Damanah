@@ -123,6 +123,7 @@ class ProjectService {
     required String finishingLevel,
     required String buildingType,
     Map<String, dynamic>? planAnalysis,
+    double? plotArea,
   }) async {
     final token = await _mustToken();
     final uri = Uri.parse(ApiConfig.join("/api/projects"));
@@ -160,6 +161,7 @@ class ProjectService {
       "floors": floors,
       "finishingLevel": finishingLevel,
       "buildingType": buildingType,
+      if (plotArea != null && plotArea > 0) "plotArea": plotArea,
       if (formattedAnalysis != null) "planAnalysis": formattedAnalysis,
     };
 

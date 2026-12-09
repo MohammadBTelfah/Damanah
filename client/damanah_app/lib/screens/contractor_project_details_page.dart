@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import '../widgets/auth_layout.dart';
+import '../widgets/estimate_view.dart';
+import '../widgets/ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:intl/intl.dart';
 
@@ -130,13 +133,6 @@ class _ContractorProjectDetailsPageState
 
   // ---------------- Helpers ----------------
 
-  String _fmtNum(dynamic v) {
-    if (v == null) return "-";
-    final n = double.tryParse(v.toString());
-    if (n == null) return v.toString();
-    return n.toStringAsFixed(2);
-  }
-
   Map<String, dynamic> _estimationOf(Map<String, dynamic> p) {
     if (p["estimation"] is Map)
       return Map<String, dynamic>.from(p["estimation"]);
@@ -174,14 +170,14 @@ class _ContractorProjectDetailsPageState
     final status = (p["status"] ?? "").toString().toLowerCase().trim();
 
     if (status.isNotEmpty && status != "open") {
-      _snack("This project is not open for offers.");
+      _snack('This project is no longer taking offers');
       return;
     }
 
     final priceStr = _offerPriceCtrl.text.trim();
     final price = double.tryParse(priceStr);
     if (price == null || price <= 0) {
-      _snack("Enter a valid price.");
+      _snack('Enter a price above zero');
       return;
     }
 
@@ -194,7 +190,7 @@ class _ContractorProjectDetailsPageState
       );
 
       final isUpdate = _myOfferCache != null;
-      _snack(isUpdate ? "Offer updated ✅" : "Offer sent ✅");
+      _snack(isUpdate ? "Offer updated" : "Offer sent");
 
       await _load();
     } catch (e) {
@@ -207,7 +203,7 @@ class _ContractorProjectDetailsPageState
   Future<void> _openContractPdf() async {
     final c = _myContract;
     if (c == null) {
-      _snack("No contract data available.");
+      _snack('No contract yet');
       return;
     }
 
@@ -216,10 +212,10 @@ class _ContractorProjectDetailsPageState
     if (pdfUrl.trim().isNotEmpty) {
       final uri = Uri.parse(pdfUrl);
       final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
-      if (!ok) _snack("Could not open PDF.");
+      if (!ok) _snack('Could not open the contract');
       return;
     }
-    _snack("PDF url is missing. Please create the contract first.");
+    _snack('The contract file is not ready yet');
   }
 
   void _onTapCreateContract() {
@@ -270,7 +266,7 @@ class _ContractorProjectDetailsPageState
         terms: data['terms'],
       );
 
-      _snack("Contract Created Successfully! ✅");
+      _snack("Contract created");
       _load();
     } catch (e) {
       _snack("Failed to create contract: $e");
@@ -281,221 +277,136 @@ class _ContractorProjectDetailsPageState
 
   void _snack(String msg) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+    showDSnack(context, msg);
   }
-
-  // ---------------- UI ----------------
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF0E1814),
-      appBar: AppBar(
-        backgroundColor: const Color(0xFF0E1814),
-        elevation: 0,
-        iconTheme: const IconThemeData(color: Colors.white),
-        title: const Text(
-          "Project Details",
-          style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800),
-        ),
-      ),
+      appBar: AppBar(title: const Text('Project')),
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
+          ? const DLoading()
           : _error != null
-          ? _errorView()
-          : RefreshIndicator(onRefresh: _load, child: _content()),
-    );
-  }
-
-  Widget _errorView() {
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        const SizedBox(height: 60),
-        Icon(
-          Icons.error_outline,
-          size: 46,
-          color: Colors.white.withOpacity(0.7),
-        ),
-        const SizedBox(height: 12),
-        Center(
-          child: Text(
-            _error!,
-            style: const TextStyle(color: Colors.white70),
-            textAlign: TextAlign.center,
-          ),
-        ),
-        const SizedBox(height: 16),
-        ElevatedButton(
-          onPressed: _load,
-          style: ElevatedButton.styleFrom(
-            backgroundColor: const Color(0xFF9EE7B7),
-            foregroundColor: Colors.black,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(16),
-            ),
-            minimumSize: const Size.fromHeight(48),
-          ),
-          child: const Text("Retry"),
-        ),
-      ],
+              ? DErrorState(message: _error!, onRetry: _load)
+              : RefreshIndicator(
+                  onRefresh: _load,
+                  color: DColors.accent,
+                  backgroundColor: DColors.raised,
+                  child: _content(),
+                ),
     );
   }
 
   Widget _content() {
     final p = _project ?? {};
-    final title = (p["title"] ?? p["name"] ?? "Project").toString();
-
+    final title = (p['title'] ?? p['name'] ?? 'Project').toString();
+    final location = (p['location'] ?? '').toString();
     final est = _estimationOf(p);
-    final total = est["totalCost"] ?? est["total"] ?? est["total_cost"];
-    final currency = (est["currency"] ?? "JOD").toString();
-
-    final projectStatus = (p["status"] ?? "").toString().toLowerCase().trim();
-    // حالة العرض الخاص بي
-    final myOfferStatus =
-        _myOfferCache?['status']?.toString().toLowerCase() ?? "";
-
-    // منطق العرض الجديد (Truth Table):
-    // 1. هل هناك عقد موجود؟
+    final projectStatus = (p['status'] ?? '').toString().toLowerCase().trim();
+    final myOfferStatus = _myOfferCache?['status']?.toString().toLowerCase() ?? '';
     final hasContract = _myContract != null;
-    // 2. هل العرض مقبول؟
     final isOfferAccepted = myOfferStatus == 'accepted';
-    // 3. هل العرض قيد الانتظار؟
     final isOfferPending = myOfferStatus == 'pending';
-    // 4. هل لا يوجد عرض أو مرفوض؟
-    final noOfferOrRejected =
-        _myOfferCache == null || myOfferStatus == 'rejected';
+    final noOfferOrRejected = _myOfferCache == null || myOfferStatus == 'rejected';
+    final isProjectOpen = projectStatus.isEmpty || projectStatus == 'open';
+    final hasEstimate = (est['items'] is List && (est['items'] as List).isNotEmpty) || (est['totalCost'] ?? 0) != 0;
+    final owner = p['owner'] is Map ? p['owner'] as Map : const {};
+    String cap(dynamic x) {
+      final s = (x ?? '').toString().replaceAll('_', ' ');
+      return s.isEmpty ? '—' : s[0].toUpperCase() + s.substring(1);
+    }
 
-    // هل المشروع مفتوح بشكل عام؟
-    final isProjectOpen = projectStatus.isEmpty || projectStatus == "open";
+    final desc = (p['description'] ?? '').toString().trim();
 
     return ListView(
-      padding: const EdgeInsets.all(16),
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(DSpace.page, DSpace.x2, DSpace.page, DSpace.x10),
       children: [
-        _card(
-          child: Text(
-            title,
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 20,
-              fontWeight: FontWeight.w900,
-            ),
-          ),
-        ),
-        const SizedBox(height: 12),
-
-        _card(
-          child: Column(
-            children: [
-              _row("Status", _statusChip(p["status"])),
-              _rowText("Location", p["location"]),
-              _rowText("Area", p["area"]),
-              _rowText("Floors", p["floors"]),
-              _rowText("Finishing", p["finishingLevel"]),
-              _rowText("Building Type", p["buildingType"]),
-              if ((p["description"] ?? "").toString().trim().isNotEmpty)
-                _rowText("Description", p["description"]),
-            ],
-          ),
-        ),
-
-        const SizedBox(height: 12),
-
-        _card(
-          child: Column(
+        FadeRise(
+          child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                "Client Estimate",
-                style: TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w800,
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title, style: DText.title),
+                    if (location.isNotEmpty) ...[
+                      const SizedBox(height: DSpace.x1),
+                      Text(location, style: DText.secondary),
+                    ],
+                  ],
                 ),
               ),
-              const SizedBox(height: 10),
-              Row(
-                children: [
-                  const Icon(Icons.payments_outlined, color: Color(0xFF9EE7B7)),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      total == null
-                          ? "No estimate available."
-                          : "${_fmtNum(total)} $currency",
-                      style: const TextStyle(
-                        color: Color(0xFF9EE7B7),
-                        fontSize: 18,
-                        fontWeight: FontWeight.w900,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              _buildEstimationItems(est),
+              const SizedBox(width: DSpace.x3),
+              if (projectStatus.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: DStatus(projectStatus)),
             ],
           ),
         ),
+        const SizedBox(height: DSpace.x6),
 
-        const SizedBox(height: 12),
+        // What the contractor does next
+        FadeRise(
+          index: 1,
+          child: hasContract || isOfferAccepted
+              ? _contractCard()
+              : isOfferPending
+                  ? _waitingCard()
+                  : (noOfferOrRejected && isProjectOpen)
+                      ? _offerCard(isUpdate: _myOfferCache != null, status: projectStatus)
+                      : const SizedBox.shrink(),
+        ),
 
-        // ========================================================
-        // ✅ المنطق الجديد لظهور البطاقات (Flow Control)
-        // ========================================================
+        const SizedBox(height: DSpace.x8),
+        const DSectionHeader("Client's estimate"),
+        FadeRise(
+          index: 2,
+          child: hasEstimate
+              ? EstimateView(estimation: est)
+              : const DCard(child: Text('The client has no estimate on this project', style: TextStyle(color: DColors.textSecondary))),
+        ),
 
-        // الحالة 1: العقد موجود أو العرض مقبول => عرض كرت العقد (لإنشائه أو لعرضه)
-        if (hasContract || isOfferAccepted)
-          _contractCard()
-        // الحالة 2: العرض مرسل وقيد الانتظار => عرض كرت "Waiting"
-        else if (isOfferPending)
-          _waitingCard()
-        // الحالة 3: لا يوجد عرض أو مرفوض + المشروع مفتوح => عرض كرت "Send Offer"
-        else if (noOfferOrRejected && isProjectOpen)
-          _offerCard(isUpdate: _myOfferCache != null, status: projectStatus),
+        const SizedBox(height: DSpace.x8),
+        const DSectionHeader('Details'),
+        DCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if ((owner['name'] ?? '').toString().isNotEmpty) DInfoRow('Client', '${owner['name']}'),
+              DInfoRow('Floor area', p['area'] == null ? '—' : '${p['area']} m²', mono: true),
+              DInfoRow('Floors', '${p['floors'] ?? '—'}', mono: true),
+              if (p['plotArea'] != null) DInfoRow('Plot area', '${p['plotArea']} m²', mono: true),
+              DInfoRow('Building type', cap(p['buildingType'])),
+              DInfoRow('Finishing', cap(p['finishingLevel'])),
+              if (desc.isNotEmpty) ...[
+                const DDivider(),
+                Text(desc, style: DText.secondary.copyWith(height: 1.5)),
+              ],
+            ],
+          ),
+        ),
       ],
     );
   }
 
-  // ✅ كرت جديد: انتظار موافقة العميل
   Widget _waitingCard() {
-    final price = _myOfferCache?['price'] ?? "0";
-    return _card(
+    final raw = _myOfferCache?['price'];
+    final price = raw is num ? raw : num.tryParse('$raw');
+    return DCard(
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Icon(
-            Icons.hourglass_top_rounded,
-            color: Colors.orangeAccent,
-            size: 40,
+          Row(
+            children: [
+              Text('Your offer', style: DText.label),
+              const Spacer(),
+              const DStatus('pending'),
+            ],
           ),
-          const SizedBox(height: 10),
-          const Text(
-            "Offer Sent",
-            style: TextStyle(
-              color: Colors.white,
-              fontSize: 18,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          const SizedBox(height: 4),
-          const Text(
-            "Waiting for client to accept...",
-            style: TextStyle(color: Colors.white70),
-          ),
-          const SizedBox(height: 16),
-          Container(
-            padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
-            decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.05),
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Text(
-              "Your Price: $price JOD",
-              style: const TextStyle(
-                color: Color(0xFF9EE7B7),
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-          ),
+          const SizedBox(height: DSpace.x3),
+          Text(formatJod(price), style: DText.figureXL),
+          const SizedBox(height: DSpace.x2),
+          Text('Waiting for the client to accept or reject it', style: DText.caption),
         ],
       ),
     );
@@ -503,336 +414,69 @@ class _ContractorProjectDetailsPageState
 
   Widget _contractCard() {
     final c = _myContract;
-    final hasContract = c != null;
-
-    return _card(
+    final busy = _loadingContract || _creatingContract;
+    final agreed = c == null ? null : (c['agreedPrice'] is num ? c['agreedPrice'] as num : num.tryParse('${c['agreedPrice']}'));
+    return DCard(
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text(
-                "Contract",
-                style: TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              if (_loadingContract || _creatingContract)
-                const SizedBox(
-                  width: 16,
-                  height: 16,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    color: Colors.white,
-                  ),
-                ),
+              Text('Contract', style: DText.label),
+              const Spacer(),
+              if (c != null) DStatus('${c['status'] ?? 'active'}') else const DStatus('accepted'),
             ],
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: DSpace.x3),
           if (_loadingContract)
-            const Text(
-              "Loading status...",
-              style: TextStyle(color: Colors.white70),
-            )
-          else if (hasContract) ...[
-            _rowText("Agreed Price", c["agreedPrice"]),
-            _rowText("Status", c["status"]),
-            const SizedBox(height: 12),
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton.icon(
-                onPressed: _openContractPdf,
-                icon: const Icon(Icons.picture_as_pdf),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF9EE7B7),
-                  foregroundColor: Colors.black,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  minimumSize: const Size.fromHeight(48),
-                ),
-                label: const Text("Open Contract PDF"),
-              ),
-            ),
+            const SizedBox(height: 48, child: DLoading())
+          else if (c != null) ...[
+            DFigure(label: 'Agreed price', value: formatJod(agreed, withUnit: false), unit: 'JOD', large: true),
+            const SizedBox(height: DSpace.x4),
+            DSecondaryButton(label: 'Open contract', icon: Icons.picture_as_pdf_outlined, onPressed: _openContractPdf),
           ] else ...[
-            // ✅ بما أننا هنا، فهذا يعني أن العرض accepted ولكن العقد لم ينشأ بعد
-            Container(
-              padding: const EdgeInsets.all(12),
-              margin: const EdgeInsets.only(bottom: 12),
-              decoration: BoxDecoration(
-                color: Colors.green.withOpacity(0.2),
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: Colors.greenAccent.withOpacity(0.5)),
-              ),
-              child: Row(
-                children: const [
-                  Icon(Icons.check_circle, color: Colors.greenAccent),
-                  SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      "Offer Accepted! You can now create the contract.",
-                      style: TextStyle(color: Colors.white),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton.icon(
-                onPressed: _creatingContract ? null : _onTapCreateContract,
-                icon: const Icon(Icons.edit_document),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF9EE7B7),
-                  foregroundColor: Colors.black,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  minimumSize: const Size.fromHeight(48),
-                ),
-                label: const Text("Create Contract"),
-              ),
-            ),
+            Text('The client accepted your offer. Write up the contract so work can start', style: DText.secondary),
+            const SizedBox(height: DSpace.x4),
+            DPrimaryButton(label: 'Create contract', loading: busy, onPressed: busy ? null : _onTapCreateContract),
           ],
         ],
       ),
     );
   }
 
-  Widget _buildEstimationItems(Map<String, dynamic> est) {
-    final items = est["items"];
-    if (items is! List || items.isEmpty) {
-      return const Text(
-        "No estimate breakdown available.",
-        style: TextStyle(color: Colors.white70),
-      );
-    }
-
-    return Theme(
-      data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
-      child: ExpansionTile(
-        tilePadding: EdgeInsets.zero,
-        childrenPadding: const EdgeInsets.only(top: 8),
-        title: Text(
-          "Estimate Breakdown (${items.length} items)",
-          style: const TextStyle(
-            color: Colors.white,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-        children: [
-          ...items.map((it) {
-            if (it is! Map) return const SizedBox.shrink();
-            final m = it.cast<String, dynamic>();
-
-            final name = (m["name"] ?? m["materialName"] ?? "Item").toString();
-            final qty = m["qty"] ?? m["quantity"];
-            final unit = (m["unit"] ?? "").toString();
-            final unitPrice = m["unitPrice"] ?? m["pricePerUnit"];
-            final total = m["total"] ?? m["totalCost"];
-
-            return Container(
-              margin: const EdgeInsets.only(bottom: 10),
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.06),
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: Colors.white.withOpacity(0.08)),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    name,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    "Qty: ${qty ?? "-"} ${unit.isEmpty ? "" : unit}",
-                    style: const TextStyle(color: Colors.white70),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    "Unit Price: ${_fmtNum(unitPrice)}",
-                    style: const TextStyle(color: Colors.white70),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    "Item Total: ${_fmtNum(total)}",
-                    style: const TextStyle(color: Colors.white70),
-                  ),
-                ],
-              ),
-            );
-          }).toList(),
-        ],
-      ),
-    );
-  }
-
   Widget _offerCard({required bool isUpdate, required String status}) {
-    // هذه الدالة تعرض فقط إذا كان لا يوجد عرض، أو العرض مرفوض
-    return _card(
+    final est = _estimationOf(_project ?? {});
+    final estTotal = est['totalCost'] is num ? est['totalCost'] as num : null;
+    return DCard(
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          Text(isUpdate ? 'Send a new offer' : 'Send your offer', style: DText.heading),
+          const SizedBox(height: DSpace.x1),
           Text(
-            isUpdate
-                ? "Update Offer"
-                : "Send Offer", // نظرياً لن نصل لل Update هنا لأن ال pending له كرت خاص
-            style: const TextStyle(
-              color: Colors.white,
-              fontWeight: FontWeight.w800,
-            ),
+            isUpdate ? 'Your last offer was rejected. You can send another one' : 'The client compares offers side by side',
+            style: DText.caption,
           ),
-          const SizedBox(height: 12),
-          TextField(
+          const SizedBox(height: DSpace.x4),
+          DField(
+            label: 'Your price, JOD',
             controller: _offerPriceCtrl,
-            keyboardType: TextInputType.number,
-            style: const TextStyle(color: Colors.white),
-            decoration: InputDecoration(
-              labelText: "Offer Price",
-              labelStyle: const TextStyle(color: Colors.white70),
-              filled: true,
-              fillColor: Colors.white.withOpacity(0.06),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
-                borderSide: BorderSide(color: Colors.white.withOpacity(0.10)),
-              ),
-            ),
+            hint: estTotal != null ? 'Estimate is ${formatJod(estTotal)}' : '0',
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
           ),
-          const SizedBox(height: 10),
-          TextField(
+          DField(
+            label: 'Message',
             controller: _offerMsgCtrl,
+            hint: 'Timeline, what is included, what is not',
             maxLines: 3,
-            style: const TextStyle(color: Colors.white),
-            decoration: InputDecoration(
-              labelText: "Message (optional)",
-              labelStyle: const TextStyle(color: Colors.white70),
-              filled: true,
-              fillColor: Colors.white.withOpacity(0.06),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
-                borderSide: BorderSide(color: Colors.white.withOpacity(0.10)),
-              ),
-            ),
+            textInputAction: TextInputAction.newline,
           ),
-          const SizedBox(height: 12),
-          SizedBox(
-            width: double.infinity,
-            child: ElevatedButton(
-              onPressed: _submittingOffer ? null : _submitOffer,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF9EE7B7),
-                foregroundColor: Colors.black,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                minimumSize: const Size.fromHeight(48),
-              ),
-              child: _submittingOffer
-                  ? const SizedBox(
-                      height: 22,
-                      width: 22,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : Text(isUpdate ? "Update Offer" : "Send Offer"),
-            ),
+          DPrimaryButton(
+            label: isUpdate ? 'Send new offer' : 'Send offer',
+            loading: _submittingOffer,
+            onPressed: _submittingOffer ? null : _submitOffer,
           ),
         ],
-      ),
-    );
-  }
-
-  Widget _card({required Widget child}) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: const Color(0xFF0F261F).withOpacity(0.7),
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: Colors.white.withOpacity(0.06)),
-      ),
-      child: child,
-    );
-  }
-
-  Widget _row(String label, Widget value) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-            width: 120,
-            child: Text(
-              label,
-              style: const TextStyle(
-                color: Colors.white70,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
-          Expanded(child: value),
-        ],
-      ),
-    );
-  }
-
-  Widget _rowText(String label, dynamic value) {
-    return _row(
-      label,
-      Text(
-        (value ?? "-").toString(),
-        style: const TextStyle(color: Colors.white),
-      ),
-    );
-  }
-
-  Widget _statusChip(dynamic status) {
-    final s = status?.toString().toLowerCase().trim() ?? "open";
-    final isOpen = s == "open";
-    final isProgress = s == "in_progress";
-
-    final bg = isOpen
-        ? Colors.green.withOpacity(0.18)
-        : isProgress
-        ? Colors.orange.withOpacity(0.18)
-        : Colors.white.withOpacity(0.12);
-
-    final fg = isOpen
-        ? Colors.greenAccent
-        : isProgress
-        ? Colors.orangeAccent
-        : Colors.white70;
-
-    return Align(
-      alignment: Alignment.centerLeft,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-        decoration: BoxDecoration(
-          color: bg,
-          borderRadius: BorderRadius.circular(99),
-          border: Border.all(color: fg.withOpacity(0.25)),
-        ),
-        child: Text(
-          s.replaceAll("_", " "),
-          style: TextStyle(
-            color: fg,
-            fontSize: 12,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
       ),
     );
   }
@@ -868,106 +512,51 @@ class _CreateContractDialogState extends State<_CreateContractDialog> {
   @override
   Widget build(BuildContext context) {
     return Dialog(
-      backgroundColor: const Color(0xFF1A2C24),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: SingleChildScrollView(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.all(DSpace.x5),
         child: Column(
           mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Text(
-              "Create Contract",
-              style: TextStyle(
-                color: Colors.white,
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            const SizedBox(height: 20),
-            _field("Agreed Price (JOD)", _priceCtrl, isNumber: true),
-            _field("Duration (Months)", _durationCtrl, isNumber: true),
-            _field("Payment Terms", _paymentTermsCtrl),
-            _field("Terms & Conditions", _termsCtrl, lines: 3),
-            const SizedBox(height: 10),
+            Text('Create contract', style: DText.heading),
+            const SizedBox(height: DSpace.x1),
+            Text('The client gets a PDF of these terms', style: DText.caption),
+            const SizedBox(height: DSpace.x5),
+            DField(label: 'Agreed price, JOD', controller: _priceCtrl, keyboardType: const TextInputType.numberWithOptions(decimal: true)),
+            DField(label: 'Duration, months', controller: _durationCtrl, keyboardType: TextInputType.number),
+            DField(label: 'Payment terms', controller: _paymentTermsCtrl, hint: '30% upfront, the rest by stage'),
+            DField(label: 'Other terms', controller: _termsCtrl, maxLines: 3, textInputAction: TextInputAction.newline),
             Row(
               children: [
-                Expanded(
-                  child: _datePickerBtn(
-                    "Start Date",
-                    _startDate,
-                    (d) => setState(() => _startDate = d),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: _datePickerBtn(
-                    "End Date",
-                    _endDate,
-                    (d) => setState(() => _endDate = d),
-                  ),
-                ),
+                Expanded(child: _datePickerBtn('Start', _startDate, (d) => setState(() => _startDate = d))),
+                const SizedBox(width: DSpace.x3),
+                Expanded(child: _datePickerBtn('End', _endDate, (d) => setState(() => _endDate = d))),
               ],
             ),
-            const SizedBox(height: 24),
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF9EE7B7),
-                  foregroundColor: Colors.black,
-                ),
-                onPressed: () {
-                  final price = double.tryParse(_priceCtrl.text) ?? 0;
-                  final data = {
-                    "agreedPrice": price,
-                    "duration": _durationCtrl.text,
-                    "paymentTerms": _paymentTermsCtrl.text,
-                    "terms": _termsCtrl.text,
-                    "startDate": _startDate?.toIso8601String(),
-                    "endDate": _endDate?.toIso8601String(),
-                  };
-                  widget.onSubmit(data);
-                },
-                child: const Text("Create Now"),
-              ),
+            const SizedBox(height: DSpace.x6),
+            DPrimaryButton(
+              label: 'Create contract',
+              onPressed: () {
+                widget.onSubmit({
+                  'agreedPrice': double.tryParse(_priceCtrl.text.trim()) ?? 0,
+                  'duration': _durationCtrl.text.trim(),
+                  'paymentTerms': _paymentTermsCtrl.text.trim(),
+                  'terms': _termsCtrl.text.trim(),
+                  'startDate': _startDate?.toIso8601String(),
+                  'endDate': _endDate?.toIso8601String(),
+                });
+              },
             ),
+            const SizedBox(height: DSpace.x2),
+            TextButton(onPressed: () => Navigator.pop(context), child: const Text('Back')),
           ],
         ),
       ),
     );
   }
 
-  Widget _field(
-    String label,
-    TextEditingController ctrl, {
-    bool isNumber = false,
-    int lines = 1,
-  }) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: TextField(
-        controller: ctrl,
-        keyboardType: isNumber ? TextInputType.number : TextInputType.text,
-        maxLines: lines,
-        style: const TextStyle(color: Colors.white),
-        decoration: InputDecoration(
-          labelText: label,
-          labelStyle: const TextStyle(color: Colors.white60),
-          filled: true,
-          fillColor: Colors.white.withOpacity(0.05),
-          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-        ),
-      ),
-    );
-  }
-
-  Widget _datePickerBtn(
-    String label,
-    DateTime? date,
-    Function(DateTime) onPick,
-  ) {
-    return InkWell(
+  Widget _datePickerBtn(String label, DateTime? date, Function(DateTime) onPick) {
+    return Pressable(
       onTap: () async {
         final now = DateTime.now();
         final d = await showDatePicker(
@@ -979,16 +568,21 @@ class _CreateContractDialogState extends State<_CreateContractDialog> {
         if (d != null) onPick(d);
       },
       child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 12),
+        height: 56,
+        padding: const EdgeInsets.symmetric(horizontal: DSpace.x3),
         decoration: BoxDecoration(
-          color: Colors.white.withOpacity(0.05),
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: Colors.white24),
+          color: DColors.raised,
+          borderRadius: BorderRadius.circular(DRadius.control),
+          border: Border.all(color: DColors.hairline),
         ),
-        child: Text(
-          date == null ? label : DateFormat("yyyy-MM-dd").format(date),
-          style: TextStyle(color: date == null ? Colors.white60 : Colors.white),
-          textAlign: TextAlign.center,
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(label, style: DText.caption.copyWith(fontSize: 12)),
+            Text(date == null ? 'Pick a date' : DateFormat('d MMM yyyy').format(date),
+                style: date == null ? DText.secondary.copyWith(fontSize: 14) : DText.meta.copyWith(color: DColors.text)),
+          ],
         ),
       ),
     );

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../widgets/ui.dart';
 import '../services/session_service.dart';
 import 'profile_screen.dart';
 import 'role_selection_screen.dart';
@@ -91,166 +92,82 @@ class _AppDrawerState extends State<AppDrawer> {
     await _loadUser();
   }
 
-  void _showSnack(String msg) {
-    Navigator.pop(context);
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
-  }
-
   @override
   Widget build(BuildContext context) {
     final u = _user ?? widget.user;
-    final role = (u["role"] ?? "client").toString().trim().toLowerCase();
-    final name = (u["name"] ?? "User").toString();
+    final role = (u['role'] ?? 'client').toString().trim().toLowerCase();
+    final name = (u['name'] ?? '').toString();
+    final email = (u['email'] ?? '').toString();
     final url = _profileUrl(u);
-
-    final isClient = role == "client";
-    final isContractor = role == "contractor";
+    final isClient = role == 'client';
+    final isContractor = role == 'contractor';
+    void openProfile() => _navTo(ProfileScreen(user: u, baseUrl: widget.baseUrl, onRefreshUser: widget.onRefreshUser));
 
     return Drawer(
-      backgroundColor: const Color(0xFF0F261F),
       child: SafeArea(
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // ===== Header =====
-            InkWell(
-              onTap: () async {
-                _navTo(ProfileScreen(
-                  user: u,
-                  baseUrl: widget.baseUrl,
-                  onRefreshUser: widget.onRefreshUser,
-                ));
-              },
-              child: Container(
-                padding: const EdgeInsets.fromLTRB(20, 30, 20, 20),
-                width: double.infinity,
-                color: Colors.white.withOpacity(0.03),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+            Pressable(
+              onTap: openProfile,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(DSpace.x5, DSpace.x6, DSpace.x5, DSpace.x5),
+                child: Row(
                   children: [
-                    CircleAvatar(
-                      radius: 32,
-                      backgroundColor: Colors.white12,
-                      backgroundImage: url != null ? NetworkImage(url) : null,
-                      child: url == null
-                          ? const Icon(Icons.person,
-                              size: 32, color: Colors.white70)
-                          : null,
-                    ),
-                    const SizedBox(height: 16),
-                    Text(
-                      name,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
+                    DAvatar(name: name, imageUrl: url, size: 44),
+                    const SizedBox(width: DSpace.x3),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(name, style: DText.bodyStrong, maxLines: 1, overflow: TextOverflow.ellipsis),
+                          Text(email.isNotEmpty ? email : (isContractor ? 'Contractor' : 'Client'),
+                              style: DText.caption, maxLines: 1, overflow: TextOverflow.ellipsis),
+                        ],
                       ),
                     ),
-                    const SizedBox(height: 4),
-                    Text(
-                      role.toUpperCase(),
-                      style: TextStyle(
-                        color: const Color(0xFF9EE7B7).withOpacity(0.8),
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        letterSpacing: 1,
-                      ),
-                    ),
+                    const Icon(Icons.chevron_right_rounded, size: 20, color: DColors.textMuted),
                   ],
                 ),
               ),
             ),
-
-            const SizedBox(height: 10),
-
-            // ===== Menu Items =====
+            const Divider(height: 1),
             Expanded(
               child: ListView(
-                padding: const EdgeInsets.symmetric(horizontal: 10),
+                padding: const EdgeInsets.symmetric(horizontal: DSpace.x3, vertical: DSpace.x3),
                 children: [
-                  _item(
-                    Icons.person_outline,
-                    "My Profile",
-                    () => _navTo(ProfileScreen(
-                      user: u,
-                      baseUrl: widget.baseUrl,
-                      onRefreshUser: widget.onRefreshUser,
-                    )),
-                  ),
-                  const Divider(color: Colors.white10, height: 20),
-
                   if (isClient) ...[
-                    _item(
-                      Icons.add_circle_outline,
-                      "New Project",
-                      () async {
-                        Navigator.pop(context); // Close drawer
-                        // Show BottomSheet for Create Project
-                        await showModalBottomSheet(
-                          context: context,
-                          isScrollControlled: true,
-                          backgroundColor: Colors.transparent,
-                          builder: (_) => DraggableScrollableSheet(
-                            initialChildSize: 0.92,
-                            minChildSize: 0.7,
-                            maxChildSize: 0.98,
-                            builder: (_, sc) =>
-                                CreateProjectFlow(scrollController: sc),
-                          ),
-                        );
-                        // Refresh after creation
-                        await widget.onRefreshUser();
-                      },
-                    ),
-                    _item(
-                      Icons.folder_open_outlined,
-                      "My Projects",
-                      () => _navTo(const MyProjectsPage()),
-                    ),
-                    _item(
-                      Icons.engineering_outlined,
-                      "Contractors",
-                      () => _navTo(const ContractorsPage()),
-                    ),
-                    _item(
-                      Icons.description_outlined,
-                      "Contracts",
-                      () => _navTo(const ContractsPage()),
-                    ),
+                    _item(Icons.add_rounded, 'New project', () async {
+                      Navigator.pop(context);
+                      await showModalBottomSheet(
+                        context: context,
+                        isScrollControlled: true,
+                        backgroundColor: Colors.transparent,
+                        builder: (_) => DraggableScrollableSheet(
+                          initialChildSize: 0.94,
+                          minChildSize: 0.7,
+                          maxChildSize: 0.98,
+                          builder: (_, sc) => CreateProjectFlow(scrollController: sc),
+                        ),
+                      );
+                      await widget.onRefreshUser();
+                    }),
+                    _item(Icons.folder_open_rounded, 'My projects', () => _navTo(const MyProjectsPage())),
+                    _item(Icons.engineering_outlined, 'Contractors', () => _navTo(const ContractorsPage())),
+                    _item(Icons.description_outlined, 'Contracts', () => _navTo(const ContractsPage())),
                   ],
-
                   if (isContractor) ...[
-                    _item(
-                      Icons.work_outline,
-                      "Available Projects",
-                      () => _showSnack("Use Home screen for available projects"),
-                    ),
-                    _item(
-                      Icons.assignment_outlined,
-                      "My Offers",
-                      () => _navTo( const MyOffersPage()),
-                    ),
-                    _item(
-                      Icons.description_outlined,
-                      "Contracts",
-                      () => _navTo(const MyContractsPage()),
-                    ),
+                    _item(Icons.local_offer_outlined, 'My offers', () => _navTo(const MyOffersPage())),
+                    _item(Icons.description_outlined, 'Contracts', () => _navTo(const MyContractsPage())),
                   ],
+                  _item(Icons.person_outline_rounded, 'Profile', openProfile),
                 ],
               ),
             ),
-
-            // ===== Footer =====
-            const Divider(color: Colors.white10),
+            const Divider(height: 1),
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-              child: _item(
-                Icons.logout_rounded,
-                "Logout",
-                () => _logout(context),
-                color: Colors.redAccent,
-                bgColor: Colors.redAccent.withOpacity(0.1),
-              ),
+              padding: const EdgeInsets.all(DSpace.x3),
+              child: _item(Icons.logout_rounded, 'Log out', () => _logout(context), color: DColors.negative),
             ),
           ],
         ),
@@ -258,28 +175,21 @@ class _AppDrawerState extends State<AppDrawer> {
     );
   }
 
-  Widget _item(IconData icon, String title, VoidCallback onTap,
-      {Color? color, Color? bgColor}) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 4),
-      decoration: BoxDecoration(
-        color: bgColor ?? Colors.transparent,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: ListTile(
-        leading: Icon(icon, color: color ?? Colors.white70, size: 22),
-        title: Text(
-          title,
-          style: TextStyle(
-            color: color ?? Colors.white,
-            fontSize: 15,
-            fontWeight: FontWeight.w500,
+  Widget _item(IconData icon, String title, VoidCallback onTap, {Color? color}) {
+    return Pressable(
+      onTap: onTap,
+      child: SizedBox(
+        height: 44,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: DSpace.x2),
+          child: Row(
+            children: [
+              Icon(icon, size: 20, color: color ?? DColors.textSecondary),
+              const SizedBox(width: DSpace.x3),
+              Text(title, style: DText.body.copyWith(color: color ?? DColors.text)),
+            ],
           ),
         ),
-        onTap: onTap,
-        dense: true,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        hoverColor: Colors.white.withOpacity(0.05),
       ),
     );
   }

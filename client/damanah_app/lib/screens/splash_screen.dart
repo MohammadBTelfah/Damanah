@@ -1,6 +1,9 @@
-import 'dart:async';
 import 'package:flutter/material.dart';
 
+import '../services/session_service.dart';
+import '../widgets/ui.dart';
+
+/// Restores a saved session (so a refresh keeps you signed in), otherwise shows role selection.
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
 
@@ -12,21 +15,29 @@ class _SplashScreenState extends State<SplashScreen> {
   @override
   void initState() {
     super.initState();
+    _route();
+  }
 
-    // بعد ثانيتين انتقل للصفحة التالية (لاحقًا بتتغير للـ Login Page)
-    Timer(const Duration(seconds: 2), () {
-      Navigator.pushReplacementNamed(context, "/role");
-    });
+  Future<void> _route() async {
+    final results = await Future.wait([
+      SessionService.getToken(),
+      SessionService.getUser(),
+      Future.delayed(const Duration(milliseconds: 700)),
+    ]);
+    if (!mounted) return;
+    final token = results[0] as String?;
+    final user = results[1] as Map<String, dynamic>?;
+    final signedIn = token != null && token.isNotEmpty && user != null;
+    Navigator.of(context).pushReplacementNamed(signedIn ? '/main' : '/role');
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF0F261F), // Deep Slate Green
+      backgroundColor: DColors.bg,
       body: Center(
-        child: Image.asset(
-          "assets/images/logo.png",
-          width: 200,
+        child: FadeRise(
+          child: Image.asset('assets/images/logo.png', width: 168, filterQuality: FilterQuality.medium),
         ),
       ),
     );

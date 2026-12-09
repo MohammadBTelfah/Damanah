@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 
+import '../widgets/ui.dart';
 import 'login_screen.dart';
 import 'client_register_screen.dart';
 import 'contractor_register_screen.dart';
-import 'role_selection_screen.dart'; // ✅ بدل MainShell
 
 class AuthChoiceScreen extends StatelessWidget {
   final String role;
@@ -12,175 +12,97 @@ class AuthChoiceScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isClient = role == "client";
+    final isClient = role == 'client';
+    final title = isClient ? 'Build with a contract you can trust' : 'Find priced projects near you';
+    final body = isClient
+        ? 'Keep your plan, estimate, offers and contract together, from the first drawing to handover'
+        : 'See projects with full quantities, send your offer and sign the contract in the app';
+    final points = isClient
+        ? const [
+            (Icons.architecture_rounded, 'Quantities and costs from your plan'),
+            (Icons.verified_user_outlined, 'Contractors checked by the Damanah team'),
+            (Icons.description_outlined, 'A signed contract with the agreed price'),
+          ]
+        : const [
+            (Icons.list_alt_rounded, 'Bill of quantities attached to every project'),
+            (Icons.payments_outlined, 'Offers in JOD, updated until accepted'),
+            (Icons.description_outlined, 'Contract PDF generated for both sides'),
+          ];
 
     return Scaffold(
-      backgroundColor: const Color(0xFF0F261F),
+      appBar: AppBar(),
       body: SafeArea(
-        child: Column(
-          children: [
-            // ===== زر الرجوع =====
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              child: Row(
-                children: [
-                  InkWell(
-                    onTap: () {
-                      Navigator.of(context).pushAndRemoveUntil(
-                        MaterialPageRoute(
-                          builder: (_) => const RoleSelectionScreen(),
-                        ),
-                        (route) => false,
-                      );
-                    },
-                    borderRadius: BorderRadius.circular(30),
-                    child: Container(
-                      padding: const EdgeInsets.all(8),
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        border: Border.all(color: Colors.white54, width: 1),
-                      ),
-                      child: const Icon(
-                        Icons.arrow_back_ios_new,
-                        size: 18,
-                        color: Colors.white,
-                      ),
-                    ),
+        top: false,
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 520),
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(DSpace.page, DSpace.x2, DSpace.page, DSpace.x6),
+              children: [
+                FadeRise(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(isClient ? 'For home owners' : 'For contractors', style: DText.label.copyWith(color: DColors.accent)),
+                      const SizedBox(height: DSpace.x2),
+                      Text(title, style: DText.display.copyWith(fontSize: 28)),
+                      const SizedBox(height: DSpace.x3),
+                      Text(body, style: DText.secondary.copyWith(fontSize: 15)),
+                    ],
                   ),
-                ],
-              ),
-            ),
-
-            const SizedBox(height: 10),
-
-            // ===== اللوقو =====
-            Padding(
-              padding: const EdgeInsets.only(top: 20),
-              child: Center(
-                child: Image.asset(
-                  "assets/images/logo.png",
-                  height: 90,
-                  fit: BoxFit.contain,
                 ),
-              ),
-            ),
-
-            const SizedBox(height: 40),
-
-            // ===== النصوص =====
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    isClient ? "Welcome to Dhamanah" : "Welcome Contractor",
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 28,
-                      fontWeight: FontWeight.bold,
+                const SizedBox(height: DSpace.x8),
+                FadeRise(
+                  index: 1,
+                  child: DCard(
+                    padding: const EdgeInsets.symmetric(horizontal: DSpace.x4, vertical: DSpace.x2),
+                    child: Column(
+                      children: [
+                        for (var i = 0; i < points.length; i++) ...[
+                          if (i > 0) const Divider(height: 1),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(vertical: DSpace.x3),
+                            child: Row(
+                              children: [
+                                DIconBox(points[i].$1, size: 36),
+                                const SizedBox(width: DSpace.x3),
+                                Expanded(child: Text(points[i].$2, style: DText.body.copyWith(fontSize: 14))),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ],
                     ),
                   ),
-                  const SizedBox(height: 12),
-                  Text(
-                    isClient
-                        ? "Find the right professional for your home project."
-                        : "Get matched with quality clients for your next project.",
-                    style: const TextStyle(
-                      color: Colors.white70,
-                      fontSize: 16,
-                      height: 1.5,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-
-            const Spacer(),
-
-            // ===== الأزرار =====
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
-              child: Column(
-                children: [
-                  // Log in
-                  SizedBox(
-                    width: double.infinity,
-                    child: ElevatedButton(
-                      onPressed: () {
-                        Navigator.pushReplacement(
+                ),
+                const SizedBox(height: DSpace.x8),
+                FadeRise(
+                  index: 2,
+                  child: Column(
+                    children: [
+                      DPrimaryButton(
+                        label: 'Log in',
+                        onPressed: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(builder: (_) => LoginScreen(role: role)),
+                        ),
+                      ),
+                      const SizedBox(height: DSpace.x3),
+                      DSecondaryButton(
+                        label: 'Create an account',
+                        onPressed: () => Navigator.push(
                           context,
                           MaterialPageRoute(
-                            builder: (_) => LoginScreen(role: role),
+                            builder: (_) => isClient ? const ClientRegisterScreen() : const ContractorRegisterScreen(),
                           ),
-                        );
-                      },
-                      style: ElevatedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 16),
-                        backgroundColor: const Color(0xFF16C79A),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(40),
-                        ),
-                        elevation: 0,
-                      ),
-                      child: const Text(
-                        "Log in",
-                        style: TextStyle(
-                          fontSize: 17,
-                          fontWeight: FontWeight.w600,
-                          color: Colors.white,
                         ),
                       ),
-                    ),
+                    ],
                   ),
-
-                  const SizedBox(height: 14),
-
-                  // Sign up
-                  SizedBox(
-                    width: double.infinity,
-                    child: OutlinedButton(
-                      onPressed: () {
-                        if (isClient) {
-                          Navigator.pushReplacement(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => const ClientRegisterScreen(),
-                            ),
-                          );
-                        } else {
-                          Navigator.pushReplacement(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => const ContractorRegisterScreen(),
-                            ),
-                          );
-                        }
-                      },
-                      style: OutlinedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 16),
-                        side: BorderSide(
-                          color: Colors.white.withOpacity(0.25),
-                        ),
-                        backgroundColor: Colors.white.withOpacity(0.06),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(40),
-                        ),
-                      ),
-                      child: const Text(
-                        "Sign up",
-                        style: TextStyle(
-                          fontSize: 17,
-                          color: Colors.white,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );

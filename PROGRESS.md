@@ -111,3 +111,14 @@
 - التطبيق: التوكن صار في flutter_secure_storage، والجلسات القديمة بتنتقل تلقائياً.
 - اختبار: `node tests/security.e2e.js` (محلي فقط) — 18/18.
 - **مطلوب على Render:** ADMIN_REGISTER_SECRET عشوائي طويل، وتغيير الأسرار اللي ظهرت (OpenAI، Mongo، Cloudinary، JWT_SECRET، الإيميل).
+
+## إعادة التصميم (المرحلة 5) — client/damanah_app
+- نظام تصميم موحد: `lib/theme/tokens.dart` (ألوان، مسافات 4px، زوايا، حركة) و `lib/theme/app_theme.dart` (ثيم داكن كامل).
+- خطوط IBM Plex Sans Arabic + IBM Plex Mono للأرقام (`assets/fonts`, رخصة OFL).
+- مكونات مشتركة: `widgets/ui.dart`, `auth_layout.dart`, `project_card.dart`, `estimate_view.dart`, `plan_sketch.dart`.
+- الحركة: FadeTransition/Transform فقط، بدون ظلال أو blur، CustomPaint داخل RepaintBoundary (بدون drop frames).
+- صفحة المشروع تعرض "How this was calculated": أساس الحساب والافتراضات والتحذيرات من `estimation.metadata`.
+- حقل مساحة الأرض (plotArea) في إنشاء المشروع ويُرسل للسيرفر.
+- صفحات موحدة للدورين: الإشعارات والعقود.
+- الجلسة تبقى بعد تحديث الصفحة (splash).
+- ملفات غير مستخدمة: `contractor_projects_page.dart`, `materials_screen.dart`.

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../services/session_service.dart';
 import '../config/api_config.dart';
+import '../widgets/ui.dart';
 
 // ✅ استدعاء الصفحات
 import 'client_home_screen.dart';
@@ -83,14 +84,14 @@ class _MainShellState extends State<MainShell> {
 
       destinations = const [
         NavigationDestination(
-          icon: Icon(Icons.grid_view_outlined),
-          selectedIcon: Icon(Icons.grid_view_rounded),
-          label: "Dashboard",
+          icon: Icon(Icons.space_dashboard_outlined),
+          selectedIcon: Icon(Icons.space_dashboard_rounded),
+          label: "Overview",
         ),
         NavigationDestination(
           icon: Icon(Icons.assignment_outlined),
           selectedIcon: Icon(Icons.assignment_rounded),
-          label: "Works",
+          label: "Projects",
         ),
         NavigationDestination(
           icon: Icon(Icons.local_offer_outlined),
@@ -98,7 +99,7 @@ class _MainShellState extends State<MainShell> {
           label: "Offers",
         ),
         NavigationDestination(
-          icon: Icon(Icons.person_outline),
+          icon: Icon(Icons.person_outline_rounded),
           selectedIcon: Icon(Icons.person_rounded),
           label: "Profile",
         ),
@@ -143,7 +144,7 @@ class _MainShellState extends State<MainShell> {
           label: "Contractors",
         ),
         NavigationDestination(
-          icon: Icon(Icons.person_outline),
+          icon: Icon(Icons.person_outline_rounded),
           selectedIcon: Icon(Icons.person_rounded),
           label: "Profile",
         ),
@@ -153,44 +154,16 @@ class _MainShellState extends State<MainShell> {
     // ====================================================
 
     return Scaffold(
-      backgroundColor: const Color(0xFF0F261F),
-
-      // ✅ IndexedStack يحافظ على حالة الصفحات، الـ Keys المضافة فوق تضمن تحديث المحتوى
+      // IndexedStack keeps each tab alive; keys above force a rebuild when the photo changes
       body: IndexedStack(index: _index, children: pages),
-
-      // ✅ عرض البار السفلي المناسب حسب الدور
-      bottomNavigationBar: NavigationBarTheme(
-        data: NavigationBarThemeData(
-          backgroundColor: const Color(0xFF0F261F),
-          indicatorColor: const Color(0xFF9EE7B7).withOpacity(0.2),
-          labelTextStyle: WidgetStateProperty.resolveWith((states) {
-            if (states.contains(WidgetState.selected)) {
-              return const TextStyle(
-                color: Color(0xFF9EE7B7),
-                fontSize: 12,
-                fontWeight: FontWeight.bold,
-              );
-            }
-            return const TextStyle(
-              color: Colors.white60,
-              fontSize: 12,
-              fontWeight: FontWeight.w500,
-            );
-          }),
-          iconTheme: WidgetStateProperty.resolveWith((states) {
-            if (states.contains(WidgetState.selected)) {
-              return const IconThemeData(color: Color(0xFF9EE7B7), size: 26);
-            }
-            return const IconThemeData(color: Colors.white60, size: 24);
-          }),
-        ),
+      bottomNavigationBar: DecoratedBox(
+        decoration: const BoxDecoration(border: Border(top: BorderSide(color: DColors.hairline))),
         child: NavigationBar(
-          height: 70,
-          elevation: 0,
           selectedIndex: _index,
+          labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
           onDestinationSelected: (i) {
             setState(() => _index = i);
-            _loadUser(); // تحديث البيانات عند التنقل لضمان مزامنة الصورة في البار
+            _loadUser();
           },
           destinations: destinations,
         ),
@@ -202,37 +175,5 @@ class _MainShellState extends State<MainShell> {
 class _LoadingPage extends StatelessWidget {
   const _LoadingPage();
   @override
-  Widget build(BuildContext context) {
-    return const SafeArea(
-      child: Center(child: CircularProgressIndicator(color: Color(0xFF9EE7B7))),
-    );
-  }
-}
-
-class _Placeholder extends StatelessWidget {
-  final String title;
-  const _Placeholder({required this.title});
-  @override
-  Widget build(BuildContext context) {
-    return SafeArea(
-      child: Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              Icons.construction,
-              size: 60,
-              color: Colors.white.withOpacity(0.2),
-            ),
-            const SizedBox(height: 16),
-            Text(
-              "$title\n(Coming Soon)",
-              textAlign: TextAlign.center,
-              style: const TextStyle(color: Colors.white54, fontSize: 16),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => const SafeArea(child: DLoading());
 }

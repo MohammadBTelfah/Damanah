@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../widgets/ui.dart';
 
 class MaterialsScreen extends StatefulWidget {
   final String projectId;
@@ -21,9 +22,9 @@ class _MaterialsScreenState extends State<MaterialsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    const bg = Color(0xFF0E1814);
-    const card = Color(0xFF2F463D);
-    const green = Color(0xFF9EE7B7);
+    const bg = DColors.bg;
+    const card = DColors.raised;
+    const green = DColors.accent;
 
     return Scaffold(
       backgroundColor: bg,
@@ -41,7 +42,7 @@ class _MaterialsScreenState extends State<MaterialsScreen> {
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
                 color: card,
-                borderRadius: BorderRadius.circular(18),
+                borderRadius: BorderRadius.circular(DRadius.card),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -49,9 +50,9 @@ class _MaterialsScreenState extends State<MaterialsScreen> {
                   Text(
                     cat.key,
                     style: const TextStyle(
-                      color: Colors.white,
+                      color: DColors.text,
                       fontSize: 16,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
                   const SizedBox(height: 10),
@@ -75,19 +76,19 @@ class _MaterialsScreenState extends State<MaterialsScreen> {
                           padding: const EdgeInsets.symmetric(
                               horizontal: 12, vertical: 10),
                           decoration: BoxDecoration(
-                            color: isOn ? green.withOpacity(0.95) : Colors.white10,
+                            color: isOn ? green.withValues(alpha: 0.95) : DColors.textMuted,
                             borderRadius: BorderRadius.circular(14),
                             border: Border.all(
                               color: isOn
                                   ? Colors.transparent
-                                  : Colors.white.withOpacity(0.10),
+                                  : Colors.white.withValues(alpha: 0.10),
                             ),
                           ),
                           child: Text(
                             m,
                             style: TextStyle(
-                              color: isOn ? Colors.black : Colors.white,
-                              fontWeight: FontWeight.w700,
+                              color: isOn ? Colors.black : DColors.text,
+                              fontWeight: FontWeight.w500,
                             ),
                           ),
                         ),
@@ -107,15 +108,15 @@ class _MaterialsScreenState extends State<MaterialsScreen> {
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
                     content: Text("Selected: ${selected.join(', ')}"),
-                    backgroundColor: Colors.green,
+                    backgroundColor: DColors.positive,
                   ),
                 );
               },
               style: ElevatedButton.styleFrom(
                 backgroundColor: green,
-                foregroundColor: Colors.black,
+                foregroundColor: DColors.onAccent,
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(18),
+                  borderRadius: BorderRadius.circular(DRadius.card),
                 ),
               ),
               child: const Text("Continue"),

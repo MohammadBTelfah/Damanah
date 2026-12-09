@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart'; 
-import 'package:url_launcher/url_launcher.dart'; // ✅ تم إضافة المكتبة
+import 'package:url_launcher/url_launcher.dart';
+
 import '../services/contract_service.dart';
 import '../services/session_service.dart';
+import '../widgets/project_card.dart';
+import '../widgets/ui.dart';
 
+/// Contracts for either side; the other party is worked out from the signed-in user.
 class ContractsPage extends StatefulWidget {
   const ContractsPage({super.key});
 
@@ -11,32 +14,32 @@ class ContractsPage extends StatefulWidget {
   State<ContractsPage> createState() => _ContractsPageState();
 }
 
-class _ContractsPageState extends State<ContractsPage>
-    with SingleTickerProviderStateMixin {
+class _ContractsPageState extends State<ContractsPage> {
   final _service = ContractService();
-  late TabController _tabController;
-
   bool _loading = true;
+  String? _error;
   String? _myId;
-  List<dynamic> _allContracts = [];
+  List<Map<String, dynamic>> _all = [];
+  String _tab = 'current';
 
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 2, vsync: this);
     _load();
   }
 
   Future<void> _load() async {
-    setState(() => _loading = true);
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
     try {
       final user = await SessionService.getUser();
-      _myId = user?["_id"] ?? user?["id"];
-
+      _myId = (user?['_id'] ?? user?['id'])?.toString();
       final list = await _service.getMyContracts();
-      setState(() => _allContracts = list);
+      _all = list.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
     } catch (e) {
-      debugPrint("Error loading contracts: $e");
+      _error = e.toString();
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -44,234 +47,125 @@ class _ContractsPageState extends State<ContractsPage>
 
   @override
   Widget build(BuildContext context) {
-    // تصفية القوائم بناءً على الـ status
-    final activeList = _allContracts.where((c) {
-      final s = (c["status"] ?? "").toString().toLowerCase();
-      return s == "active" || s == "pending";
-    }).toList();
-
-    final historyList = _allContracts.where((c) {
-      final s = (c["status"] ?? "").toString().toLowerCase();
-      return s == "completed" || s == "cancelled";
-    }).toList();
+    bool current(Map c) => const ['active', 'pending'].contains('${c['status']}'.toLowerCase());
+    final list = _all.where((c) => _tab == 'current' ? current(c) : !current(c)).toList();
 
     return Scaffold(
-      backgroundColor: const Color(0xFF0E1814),
-      appBar: AppBar(
-        backgroundColor: const Color(0xFF0E1814),
-        elevation: 0,
-        centerTitle: true,
-        title: const Text("My Contracts",
-            style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
-        iconTheme: const IconThemeData(color: Colors.white),
-        bottom: TabBar(
-          controller: _tabController,
-          labelColor: const Color(0xFF9EE7B7),
-          unselectedLabelColor: Colors.white54,
-          indicatorColor: const Color(0xFF9EE7B7),
-          tabs: const [
-            Tab(text: "Active & Pending"),
-            Tab(text: "History"),
-          ],
-        ),
-      ),
-      body: _loading
-          ? const Center(child: CircularProgressIndicator(color: Color(0xFF9EE7B7)))
-          : TabBarView(
-              controller: _tabController,
-              children: [
-                _buildList(activeList, "No active contracts"),
-                _buildList(historyList, "No past contracts"),
-              ],
+      appBar: AppBar(title: const Text('Contracts')),
+      body: Column(
+        children: [
+          const SizedBox(height: DSpace.x1),
+          DFilterBar(
+            options: const [('current', 'Current'), ('history', 'History')],
+            selected: _tab,
+            onSelect: (v) => setState(() => _tab = v),
+          ),
+          const SizedBox(height: DSpace.x3),
+          Expanded(
+            child: RefreshIndicator(
+              color: DColors.accent,
+              backgroundColor: DColors.raised,
+              onRefresh: _load,
+              child: _loading
+                  ? const DLoading()
+                  : _error != null
+                      ? ListView(children: [const SizedBox(height: 80), DErrorState(message: _error!, onRetry: _load)])
+                      : list.isEmpty
+                          ? ListView(children: [
+                              const SizedBox(height: 80),
+                              DEmptyState(
+                                icon: Icons.description_outlined,
+                                title: _tab == 'current' ? 'No current contracts' : 'No past contracts',
+                                message: _tab == 'current' ? 'A contract is created once an offer is accepted' : null,
+                              ),
+                            ])
+                          : ListView.separated(
+                              physics: const AlwaysScrollableScrollPhysics(),
+                              padding: const EdgeInsets.fromLTRB(DSpace.page, DSpace.x1, DSpace.page, DSpace.x8),
+                              itemCount: list.length,
+                              separatorBuilder: (context, i) => const SizedBox(height: DSpace.x3),
+                              itemBuilder: (context, i) =>
+                                  FadeRise(index: i, child: ContractCard(contract: list[i], myId: _myId)),
+                            ),
             ),
-    );
-  }
-
-  Widget _buildList(List<dynamic> list, String emptyMsg) {
-    if (list.isEmpty) {
-      return Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(Icons.assignment_outlined, size: 60, color: Colors.white12),
-            const SizedBox(height: 16),
-            Text(emptyMsg, style: const TextStyle(color: Colors.white38)),
-          ],
-        ),
-      );
-    }
-
-    return ListView.separated(
-      padding: const EdgeInsets.all(20),
-      itemCount: list.length,
-      separatorBuilder: (_, __) => const SizedBox(height: 16),
-      itemBuilder: (context, index) {
-        return _ContractCard(contract: list[index], myId: _myId);
-      },
+          ),
+        ],
+      ),
     );
   }
 }
 
-class _ContractCard extends StatelessWidget {
+class ContractCard extends StatelessWidget {
+  const ContractCard({super.key, required this.contract, required this.myId});
   final Map<String, dynamic> contract;
   final String? myId;
 
-  const _ContractCard({required this.contract, required this.myId});
-
-  // ✅ دالة جديدة لفتح رابط الـ PDF
-  Future<void> _openContractPdf(BuildContext context) async {
-    final String? pdfUrl = contract["contractFile"]; // الرابط من الباك إند
-
-    if (pdfUrl != null && pdfUrl.isNotEmpty) {
-      final Uri uri = Uri.parse(pdfUrl);
-      
-      try {
-        if (await canLaunchUrl(uri)) {
-          await launchUrl(uri, mode: LaunchMode.externalApplication);
-        } else {
-          if (context.mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text("Could not launch contract URL")),
-            );
-          }
-        }
-      } catch (e) {
-        debugPrint("Error launching URL: $e");
-      }
-    } else {
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text("Contract PDF not available yet")),
-        );
-      }
+  Future<void> _openPdf(BuildContext context) async {
+    final url = (contract['contractFile'] ?? '').toString();
+    if (url.isEmpty) {
+      showDSnack(context, 'The contract file is not ready yet');
+      return;
     }
+    final ok = await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+    if (!ok && context.mounted) showDSnack(context, 'Could not open the contract', tone: DTone.negative);
+  }
+
+  String _date(dynamic v) {
+    final d = DateTime.tryParse('${v ?? ''}');
+    if (d == null) return '—';
+    const m = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    return '${d.day} ${m[d.month - 1]} ${d.year}';
   }
 
   @override
   Widget build(BuildContext context) {
-    // 1. استخراج البيانات
-    final project = contract["project"] ?? {};
-    final projectTitle = project["title"] ?? "Untitled Project";
+    final project = contract['project'] is Map ? contract['project'] as Map : const {};
+    final client = contract['client'] is Map ? contract['client'] as Map : const {};
+    final contractor = contract['contractor'] is Map ? contract['contractor'] as Map : const {};
+    final meClient = '${client['_id'] ?? client['id']}' == '$myId';
+    final other = meClient ? contractor : client;
+    final price = contract['agreedPrice'] is num ? contract['agreedPrice'] as num : num.tryParse('${contract['agreedPrice']}');
 
-    // 2. معرفة الطرف الآخر
-    final client = contract["client"] ?? {};
-    final contractor = contract["contractor"] ?? {};
-    
-    // التحقق من الآيدي
-    final clientId = client["_id"] ?? client["id"];
-    final isMeClient = (clientId.toString() == myId.toString());
-
-    final otherParty = isMeClient ? contractor : client;
-    final otherRole = isMeClient ? "Contractor" : "Client";
-    
-    final otherName = otherParty["name"] ?? "Unknown User";
-    
-    // 3. البيانات المالية والزمنية
-    final price = contract["agreedPrice"]?.toString() ?? "0";
-    final startDate = contract["startDate"]?.toString().split("T").first ?? "-";
-    final status = (contract["status"] ?? "active").toString().toUpperCase();
-
-    // 4. تنسيق اللون حسب الحالة
-    Color statusColor;
-    switch (status.toLowerCase()) {
-      case "active": statusColor = Colors.greenAccent; break;
-      case "pending": statusColor = Colors.orangeAccent; break;
-      case "completed": statusColor = Colors.blueAccent; break;
-      case "cancelled": statusColor = Colors.redAccent; break;
-      default: statusColor = Colors.white54;
-    }
-
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: const Color(0xFF15221D),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: Colors.white.withOpacity(0.05)),
-        boxShadow: [
-          BoxShadow(color: Colors.black.withOpacity(0.2), blurRadius: 10, offset: const Offset(0, 4)),
-        ],
-      ),
+    return DCard(
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Header: Project & Status
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
-                child: Text(
-                  projectTitle,
-                  style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
+                child: Text('${project['title'] ?? 'Project'}',
+                    style: DText.bodyStrong, maxLines: 1, overflow: TextOverflow.ellipsis),
               ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                decoration: BoxDecoration(
-                  color: statusColor.withOpacity(0.1),
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: statusColor.withOpacity(0.3)),
-                ),
-                child: Text(
-                  status,
-                  style: TextStyle(color: statusColor, fontSize: 10, fontWeight: FontWeight.bold),
-                ),
-              ),
+              const SizedBox(width: DSpace.x3),
+              DStatus('${contract['status'] ?? 'active'}'),
             ],
           ),
-          
-          const SizedBox(height: 12),
-          Divider(color: Colors.white.withOpacity(0.05), height: 1),
-          const SizedBox(height: 12),
-
-          // Body: Info Rows
+          const SizedBox(height: DSpace.x4),
           Row(
             children: [
-              // Avatar for other party
-              CircleAvatar(
-                radius: 22,
-                backgroundColor: Colors.white10,
-                child: const Icon(Icons.person, color: Colors.white60),
-              ),
-              const SizedBox(width: 12),
+              DAvatar(name: '${other['name'] ?? '?'}', size: 36),
+              const SizedBox(width: DSpace.x3),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(otherName, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
-                    Text(otherRole, style: TextStyle(color: Colors.white.withOpacity(0.5), fontSize: 12)),
+                    Text('${other['name'] ?? 'Unknown'}', style: DText.body, maxLines: 1, overflow: TextOverflow.ellipsis),
+                    Text(meClient ? 'Contractor' : 'Client', style: DText.caption.copyWith(fontSize: 12)),
                   ],
                 ),
               ),
-              // Price
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Text("$price JOD", style: const TextStyle(color: Color(0xFF9EE7B7), fontWeight: FontWeight.bold, fontSize: 16)),
-                  const SizedBox(height: 2),
-                  Text("Start: $startDate", style: TextStyle(color: Colors.white.withOpacity(0.4), fontSize: 11)),
-                ],
-              ),
             ],
           ),
-
-          const SizedBox(height: 16),
-          
-          // Action Button
-          SizedBox(
-            width: double.infinity,
-            height: 40,
-            child: OutlinedButton(
-              onPressed: () => _openContractPdf(context), // ✅ استدعاء دالة فتح الرابط
-              style: OutlinedButton.styleFrom(
-                side: BorderSide(color: Colors.white.withOpacity(0.1)),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                foregroundColor: Colors.white70,
-              ),
-              child: const Text("View Contract PDF"), // ✅ تغيير النص ليكون أدق
-            ),
-          )
+          const DDivider(),
+          Row(
+            children: [
+              Expanded(child: DFigure(label: 'Agreed price', value: formatJod(price, withUnit: false), unit: 'JOD')),
+              DFigure(label: 'Start', value: _date(contract['startDate'])),
+            ],
+          ),
+          const SizedBox(height: DSpace.x4),
+          DSecondaryButton(label: 'Open contract', icon: Icons.picture_as_pdf_outlined, onPressed: () => _openPdf(context)),
         ],
       ),
     );

@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:carousel_slider/carousel_slider.dart'; // ✅ تأكد أنك أضفت المكتبة
 import '../services/session_service.dart';
 import '../services/notification_service.dart';
 import '../services/project_service.dart'; 
@@ -10,6 +9,8 @@ import 'contractors_page.dart';
 import 'notifications_page.dart';
 import 'contracts_page.dart';
 import 'project_details_page.dart';
+import '../widgets/plan_sketch.dart';
+import '../widgets/ui.dart';
 
 String _joinUrl(String base, String path) {
   final b = base.endsWith('/') ? base.substring(0, base.length - 1) : base;
@@ -90,19 +91,34 @@ class _ClientHomeScreenState extends State<ClientHomeScreen> {
     });
   }
 
+  Future<void> _openCreate() async {
+    final done = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: false,
+      backgroundColor: Colors.transparent,
+      builder: (context) => DraggableScrollableSheet(
+        initialChildSize: 0.94,
+        minChildSize: 0.7,
+        maxChildSize: 0.98,
+        builder: (_, sc) => CreateProjectFlow(scrollController: sc),
+      ),
+    );
+    if (done == true && mounted) {
+      showDSnack(context, 'Project saved', tone: DTone.positive);
+      _loadUnread();
+      _loadData();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    const bgTop = Color(0xFF0E221C);
-    const bgBottom = Color(0xFF0A1511);
     final user = _userLocal;
-    final name = (user?["name"] ?? "User").toString();
-    
-    // ✅ استخدام الدالة الذكية لبروفايل المستخدم
-    final String? profileUrl = _getSmartUrl(user?["profileImage"], widget.baseUrl);
+    final name = (user?['name'] ?? '').toString();
+    final profileUrl = _getSmartUrl(user?['profileImage'], widget.baseUrl);
 
     return Scaffold(
       key: _scaffoldKey,
-      backgroundColor: bgTop,
       drawer: user == null
           ? null
           : AppDrawer(
@@ -115,180 +131,145 @@ class _ClientHomeScreenState extends State<ClientHomeScreen> {
               },
             ),
       body: SafeArea(
-        child: Container(
-          decoration: const BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [bgTop, bgBottom],
-            ),
-          ),
-          child: RefreshIndicator(
-            onRefresh: () async {
-              await widget.onRefreshUser();
-              await _syncUser();
-              await _loadUnread();
-              _loadData(); 
-            },
-            child: ListView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
-              children: [
-                // Header
-                Row(
-                  children: [
-                    GestureDetector(
-                      onTap: () {
-                        if (user == null) return;
-                        _scaffoldKey.currentState?.openDrawer();
-                      },
-                      child: CircleAvatar(
-                        radius: 20,
-                        backgroundColor: Colors.white12,
-                        backgroundImage: profileUrl != null ? NetworkImage(profileUrl) : null,
-                        child: profileUrl == null ? const Icon(Icons.person, color: Colors.white) : null,
+        child: RefreshIndicator(
+          color: DColors.accent,
+          backgroundColor: DColors.raised,
+          onRefresh: () async {
+            await widget.onRefreshUser();
+            await _syncUser();
+            await _loadUnread();
+            _loadData();
+          },
+          child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(DSpace.page, DSpace.x3, DSpace.page, DSpace.x8),
+            children: [
+              _HomeHeader(
+                name: name,
+                profileUrl: profileUrl,
+                unread: _unreadCount,
+                onAvatar: user == null ? null : () => _scaffoldKey.currentState?.openDrawer(),
+                onBell: () async {
+                  setState(() => _unreadCount = 0);
+                  await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const NotificationsPage()));
+                  _loadUnread();
+                },
+              ),
+              const SizedBox(height: DSpace.x6),
+              FadeRise(child: DPageTitle('Your building projects', subtitle: 'Plan, estimate, offers and contract in one place')),
+              const SizedBox(height: DSpace.x6),
+
+              // The moment: start from a plan
+              FadeRise(index: 1, child: _NewProjectCard(onTap: _openCreate)),
+              const SizedBox(height: DSpace.x3),
+
+              FadeRise(
+                index: 2,
+                child: DCard(
+                  padding: const EdgeInsets.symmetric(vertical: DSpace.x1),
+                  child: Column(
+                    children: [
+                      _NavRow(
+                        icon: Icons.folder_open_rounded,
+                        title: 'My projects',
+                        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MyProjectsPage())),
                       ),
-                    ),
-                    const Expanded(
-                      child: Center(
-                        child: Text('Damanah', style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w700, letterSpacing: 1)),
+                      const Divider(height: 1, indent: 68),
+                      _NavRow(
+                        icon: Icons.description_outlined,
+                        title: 'Contracts',
+                        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ContractsPage())),
                       ),
-                    ),
-                    Stack(
-                      children: [
-                        IconButton(
-                          onPressed: () async {
-                            setState(() => _unreadCount = 0);
-                            await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const NotificationsPage()));
-                            _loadUnread();
-                          },
-                          icon: const Icon(Icons.notifications_outlined, color: Colors.white),
-                        ),
-                        if (_unreadCount > 0)
-                          Positioned(
-                            right: 8, top: 8,
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
-                              decoration: BoxDecoration(color: const Color(0xFF9EE7B7), borderRadius: BorderRadius.circular(10)),
-                              constraints: const BoxConstraints(minWidth: 16),
-                              child: Text(_unreadCount > 99 ? "99+" : "$_unreadCount", textAlign: TextAlign.center, style: const TextStyle(color: Colors.black, fontSize: 10, fontWeight: FontWeight.bold)),
-                            ),
+                      const Divider(height: 1, indent: 68),
+                      _NavRow(
+                        icon: Icons.engineering_outlined,
+                        title: 'Contractors',
+                        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ContractorsPage())),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: DSpace.x8),
+
+              const DSectionHeader('Latest offers'),
+              FutureBuilder<List<dynamic>>(
+                future: _offersFuture,
+                builder: (context, snapshot) {
+                  if (snapshot.connectionState == ConnectionState.waiting) {
+                    return const SizedBox(height: 72, child: DLoading());
+                  }
+                  final offers = (snapshot.data ?? []).take(3).toList();
+                  if (offers.isEmpty) {
+                    return DCard(
+                      child: Row(
+                        children: [
+                          const DIconBox(Icons.local_offer_outlined),
+                          const SizedBox(width: DSpace.x3),
+                          Expanded(
+                            child: Text('Offers from contractors appear here once a project is open',
+                                style: DText.secondary),
                           ),
+                        ],
+                      ),
+                    );
+                  }
+                  return DCard(
+                    padding: const EdgeInsets.symmetric(vertical: DSpace.x1),
+                    child: Column(
+                      children: [
+                        for (var i = 0; i < offers.length; i++) ...[
+                          if (i > 0) const Divider(height: 1, indent: 68),
+                          _OfferRow(
+                            contractor: (offers[i]['contractorName'] ?? 'Contractor').toString(),
+                            project: (offers[i]['projectTitle'] ?? 'Project').toString(),
+                            price: num.tryParse('${offers[i]['price']}'),
+                            imageUrl: _getSmartUrl(offers[i]['contractorImage'], widget.baseUrl),
+                            onTap: () {
+                              final pid = offers[i]['projectId'];
+                              if (pid != null) {
+                                Navigator.push(context, MaterialPageRoute(builder: (_) => ProjectDetailsPage(projectId: pid)));
+                              }
+                            },
+                          ),
+                        ],
                       ],
                     ),
-                  ],
-                ),
-                const SizedBox(height: 24),
-                
-                // Welcome
-                Text("Hello, $name 👋", style: const TextStyle(color: Colors.white, fontSize: 26, fontWeight: FontWeight.bold)),
-                const SizedBox(height: 4),
-                const Text("Manage your construction projects easily.", style: TextStyle(color: Colors.white54, fontSize: 14)),
-                const SizedBox(height: 24),
+                  );
+                },
+              ),
+              const SizedBox(height: DSpace.x8),
 
-                // Quick Actions
-                const Text("Quick Actions", style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
-                const SizedBox(height: 14),
-                GridView.count(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  crossAxisCount: 2,
-                  crossAxisSpacing: 12,
-                  mainAxisSpacing: 12,
-                  childAspectRatio: 1.5,
-                  children: [
-                    _GridActionCard(
-                      icon: Icons.add_circle_outline, title: "New Project", color: const Color(0xFF9EE7B7), textColor: Colors.black,
-                      onTap: () async {
-                        final done = await showModalBottomSheet<bool>(
-                          context: context,
-                          isScrollControlled: true,
-                          backgroundColor: Colors.transparent,
-                          builder: (context) => DraggableScrollableSheet(
-                            initialChildSize: 0.92, minChildSize: 0.7, maxChildSize: 0.98,
-                            builder: (_, sc) => CreateProjectFlow(scrollController: sc),
-                          ),
-                        );
-                        if (done == true) {
-                          if (!mounted) return;
-                          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Project created successfully"), backgroundColor: Colors.green));
-                          _loadUnread();
-                        }
-                      },
-                    ),
-                    _GridActionCard(icon: Icons.dashboard_outlined, title: "My Projects", onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const MyProjectsPage()))),
-                    _GridActionCard(icon: Icons.description_outlined, title: "Contracts", onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ContractsPage()))),
-                    _GridActionCard(icon: Icons.engineering_outlined, title: "Contractors", onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ContractorsPage()))),
-                  ],
-                ),
-                const SizedBox(height: 28),
-
-                // Recent Updates (Carousel)
-                const Text("Recent Updates", style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
-                const SizedBox(height: 12),
-                FutureBuilder<List<dynamic>>(
-                  future: _offersFuture,
+              const DSectionHeader('Building tips'),
+              SizedBox(
+                height: 212,
+                child: FutureBuilder<List<dynamic>>(
+                  future: _tipsFuture,
                   builder: (context, snapshot) {
-                    if (snapshot.connectionState == ConnectionState.waiting) return const Center(child: LinearProgressIndicator(color: Color(0xFF9EE7B7), backgroundColor: Colors.white10));
-                    final offers = snapshot.data ?? [];
-                    if (offers.isEmpty) return Container(padding: const EdgeInsets.all(20), decoration: BoxDecoration(color: const Color(0xFF15221D), borderRadius: BorderRadius.circular(20), border: Border.all(color: Colors.white.withOpacity(0.05))), child: const Row(children: [Icon(Icons.notifications_off_outlined, color: Colors.white38), SizedBox(width: 12), Text("No recent offers received.", style: TextStyle(color: Colors.white54))]));
-                    return CarouselSlider.builder(
-                      itemCount: offers.length,
-                      options: CarouselOptions(height: 110, autoPlay: true, autoPlayInterval: const Duration(seconds: 6), viewportFraction: 1.0, enableInfiniteScroll: offers.length > 1),
-                      itemBuilder: (context, index, _) {
-                        final offer = offers[index];
-                        // ✅ معالجة ذكية لصورة المقاول
-                        String? img = _getSmartUrl(offer["contractorImage"], widget.baseUrl);
-                        
-                        return _ProjectOfferCard(
-                          from: offer["contractorName"] ?? "Unknown",
-                          title: "Offer on: ${offer["projectTitle"] ?? "Project"}",
-                          subtitle: "Price: ${offer["price"]?.toString() ?? "0"} JOD",
-                          imageUrl: img,
-                          onTap: () {
-                            final pid = offer["projectId"];
-                            if (pid != null) Navigator.push(context, MaterialPageRoute(builder: (_) => ProjectDetailsPage(projectId: pid)));
-                          },
+                    if (snapshot.connectionState == ConnectionState.waiting) return const DLoading();
+                    final tips = snapshot.data ?? [];
+                    if (tips.isEmpty) return Center(child: Text('No tips yet', style: DText.caption));
+                    return ListView.separated(
+                      scrollDirection: Axis.horizontal,
+                      itemCount: tips.length,
+                      separatorBuilder: (_, __) => const SizedBox(width: DSpace.x3),
+                      itemBuilder: (context, i) {
+                        final item = tips[i];
+                        return _TipCard(
+                          imageUrl: _getSmartUrl(item['imageUrl'], widget.baseUrl) ?? '',
+                          title: (item['title'] ?? '').toString(),
+                          subtitle: (item['subtitle'] ?? '').toString(),
+                          onTap: () => Navigator.push(
+                            context,
+                            MaterialPageRoute(builder: (_) => TipDetailsPage(tip: item, baseUrl: widget.baseUrl)),
+                          ),
                         );
                       },
                     );
                   },
                 ),
-                const SizedBox(height: 28),
-
-                // Community Tips (Carousel)
-                const Text("Community & Tips", style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
-                const SizedBox(height: 12),
-                SizedBox(
-                  height: 220,
-                  child: FutureBuilder<List<dynamic>>(
-                    future: _tipsFuture,
-                    builder: (context, snapshot) {
-                      if (snapshot.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator(color: Color(0xFF9EE7B7)));
-                      if (snapshot.hasError || !snapshot.hasData || snapshot.data!.isEmpty) return const Center(child: Text("No tips available yet", style: TextStyle(color: Colors.white38)));
-                      final tips = snapshot.data!;
-                      return CarouselSlider.builder(
-                        itemCount: tips.length,
-                        options: CarouselOptions(height: 240, autoPlay: true, autoPlayInterval: const Duration(seconds: 5), enlargeCenterPage: true, viewportFraction: 0.6, aspectRatio: 2.0),
-                        itemBuilder: (context, i, _) {
-                          final item = tips[i];
-                          // ✅ معالجة ذكية لصورة النصيحة
-                          String? img = _getSmartUrl(item["imageUrl"], widget.baseUrl);
-
-                          return _CommunityCard(
-                            imageUrl: img ?? "",
-                            title: item["title"] ?? "No Title",
-                            subtitle: item["subtitle"] ?? "",
-                            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => TipDetailsPage(tip: item, baseUrl: widget.baseUrl))),
-                          );
-                        },
-                      );
-                    },
-                  ),
-                ),
-                const SizedBox(height: 20),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),
@@ -298,47 +279,240 @@ class _ClientHomeScreenState extends State<ClientHomeScreen> {
 
 // ===================== WIDGETS =====================
 
-class _GridActionCard extends StatelessWidget {
-  final IconData icon; final String title; final VoidCallback? onTap; final Color? color; final Color? textColor;
-  const _GridActionCard({required this.icon, required this.title, this.onTap, this.color, this.textColor});
+class _HomeHeader extends StatelessWidget {
+  const _HomeHeader({required this.name, this.profileUrl, required this.unread, this.onAvatar, required this.onBell});
+  final String name;
+  final String? profileUrl;
+  final int unread;
+  final VoidCallback? onAvatar;
+  final VoidCallback onBell;
+
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(onTap: onTap, borderRadius: BorderRadius.circular(20), child: Container(decoration: BoxDecoration(color: color ?? const Color(0xFF15221D), borderRadius: BorderRadius.circular(20), border: Border.all(color: Colors.white.withOpacity(0.05)), boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.2), blurRadius: 8, offset: const Offset(0, 4))]), child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [Container(padding: const EdgeInsets.all(10), decoration: BoxDecoration(color: (textColor ?? Colors.white).withOpacity(0.1), shape: BoxShape.circle), child: Icon(icon, color: textColor ?? const Color(0xFF9EE7B7), size: 28)), const SizedBox(height: 10), Text(title, style: TextStyle(color: textColor ?? Colors.white, fontWeight: FontWeight.w600, fontSize: 15))]))),
+    return Row(
+      children: [
+        Pressable(onTap: onAvatar, child: DAvatar(name: name, imageUrl: profileUrl, size: 36)),
+        const SizedBox(width: DSpace.x3),
+        Expanded(child: Image.asset('assets/images/logo.png', height: 22, alignment: Alignment.centerLeft)),
+        Stack(
+          clipBehavior: Clip.none,
+          children: [
+            IconButton(
+              tooltip: 'Notifications',
+              onPressed: onBell,
+              icon: const Icon(Icons.notifications_none_rounded),
+            ),
+            if (unread > 0)
+              Positioned(
+                right: 6,
+                top: 6,
+                child: Container(
+                  constraints: const BoxConstraints(minWidth: 16),
+                  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                  decoration: BoxDecoration(color: DColors.accent, borderRadius: BorderRadius.circular(8)),
+                  child: Text(
+                    unread > 99 ? '99+' : '$unread',
+                    textAlign: TextAlign.center,
+                    style: DText.meta.copyWith(fontSize: 10, color: DColors.onAccent, fontWeight: FontWeight.w500),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ],
     );
   }
 }
 
-class _ProjectOfferCard extends StatelessWidget {
-  final String from; final String title; final String subtitle; final String? imageUrl; final VoidCallback? onTap;
-  const _ProjectOfferCard({required this.from, required this.title, required this.subtitle, this.imageUrl, this.onTap});
+class _NewProjectCard extends StatelessWidget {
+  const _NewProjectCard({required this.onTap});
+  final VoidCallback onTap;
+
   @override
   Widget build(BuildContext context) {
-    return Material(color: Colors.transparent, child: InkWell(borderRadius: BorderRadius.circular(20), onTap: onTap, child: Container(decoration: BoxDecoration(color: const Color(0xFF15221D), borderRadius: BorderRadius.circular(20), border: Border.all(color: Colors.white.withOpacity(0.06))), padding: const EdgeInsets.all(12), child: Row(children: [ClipRRect(borderRadius: BorderRadius.circular(14), child: Container(height: 70, width: 70, color: Colors.white10, child: (imageUrl != null && imageUrl!.trim().isNotEmpty) ? Image.network(imageUrl!, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const Icon(Icons.broken_image, color: Colors.white54)) : const Icon(Icons.local_offer, color: Colors.white54))), const SizedBox(width: 14), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(from, style: const TextStyle(color: Color(0xFF9EE7B7), fontSize: 12, fontWeight: FontWeight.bold)), const SizedBox(height: 4), Text(title, style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)), const SizedBox(height: 4), Text(subtitle, style: const TextStyle(color: Colors.white54, fontSize: 13))])), const Icon(Icons.arrow_forward_ios, color: Colors.white24, size: 16), const SizedBox(width: 8)]))));
+    return DCard(
+      onTap: onTap,
+      padding: EdgeInsets.zero,
+      child: Column(
+        children: [
+          const SizedBox(height: 150, child: PlanSketch()),
+          const Divider(height: 1),
+          Padding(
+            padding: const EdgeInsets.all(DSpace.x4),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('New project', style: DText.bodyStrong),
+                      const SizedBox(height: 2),
+                      Text('Upload a plan and get quantities and costs', style: DText.caption),
+                    ],
+                  ),
+                ),
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(color: DColors.accent, borderRadius: BorderRadius.circular(DRadius.control)),
+                  child: const Icon(Icons.add_rounded, color: DColors.onAccent, size: 22),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }
 
-class _CommunityCard extends StatelessWidget {
-  final String imageUrl; final String title; final String subtitle; final VoidCallback? onTap;
-  const _CommunityCard({required this.imageUrl, required this.title, required this.subtitle, this.onTap});
+class _NavRow extends StatelessWidget {
+  const _NavRow({required this.icon, required this.title, required this.onTap});
+  final IconData icon;
+  final String title;
+  final VoidCallback onTap;
+
   @override
   Widget build(BuildContext context) {
-    return Material(color: Colors.transparent, child: InkWell(borderRadius: BorderRadius.circular(18), onTap: onTap, child: Container(width: 200, decoration: BoxDecoration(color: const Color(0xFF15221D), borderRadius: BorderRadius.circular(18), border: Border.all(color: Colors.white.withOpacity(0.06))), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [ClipRRect(borderRadius: const BorderRadius.vertical(top: Radius.circular(18)), child: Hero(tag: title, child: (imageUrl.isNotEmpty) ? Image.network(imageUrl, height: 110, width: double.infinity, fit: BoxFit.cover, errorBuilder: (_, __, ___) => Container(height: 110, color: Colors.white10, child: const Icon(Icons.image_not_supported, color: Colors.white24))) : Container(height: 110, color: Colors.white10, child: const Icon(Icons.image, color: Colors.white24)))), Padding(padding: const EdgeInsets.all(12), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.bold)), const SizedBox(height: 4), Text(subtitle, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white54, fontSize: 12, height: 1.3))]))]))));
+    return Pressable(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: DSpace.x4, vertical: DSpace.x3),
+        child: Row(
+          children: [
+            DIconBox(icon, size: 36),
+            const SizedBox(width: DSpace.x4),
+            Expanded(child: Text(title, style: DText.body)),
+            const Icon(Icons.chevron_right_rounded, size: 20, color: DColors.textMuted),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _OfferRow extends StatelessWidget {
+  const _OfferRow({required this.contractor, required this.project, this.price, this.imageUrl, this.onTap});
+  final String contractor;
+  final String project;
+  final num? price;
+  final String? imageUrl;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Pressable(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: DSpace.x4, vertical: DSpace.x3),
+        child: Row(
+          children: [
+            DAvatar(name: contractor, imageUrl: imageUrl, size: 36),
+            const SizedBox(width: DSpace.x4),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(contractor, style: DText.body, maxLines: 1, overflow: TextOverflow.ellipsis),
+                  Text(project, style: DText.caption, maxLines: 1, overflow: TextOverflow.ellipsis),
+                ],
+              ),
+            ),
+            Text(formatJod(price), style: DText.figureSmall),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _TipCard extends StatelessWidget {
+  const _TipCard({required this.imageUrl, required this.title, required this.subtitle, this.onTap});
+  final String imageUrl;
+  final String title;
+  final String subtitle;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 220,
+      child: DCard(
+        onTap: onTap,
+        padding: EdgeInsets.zero,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            ClipRRect(
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(DRadius.card - 1)),
+              child: SizedBox(
+                height: 116,
+                width: double.infinity,
+                child: imageUrl.isEmpty
+                    ? const ColoredBox(color: DColors.raised)
+                    : Image.network(
+                        imageUrl,
+                        fit: BoxFit.cover,
+                        cacheWidth: 660,
+                        errorBuilder: (context, e, s) => const ColoredBox(color: DColors.raised),
+                      ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(DSpace.x3),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: DText.bodyStrong.copyWith(fontSize: 14)),
+                  const SizedBox(height: 2),
+                  Text(subtitle, maxLines: 2, overflow: TextOverflow.ellipsis, style: DText.caption),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }
 
 class TipDetailsPage extends StatelessWidget {
-  final Map<String, dynamic> tip; final String baseUrl;
+  final Map<String, dynamic> tip;
+  final String baseUrl;
   const TipDetailsPage({super.key, required this.tip, required this.baseUrl});
-  
+
   @override
   Widget build(BuildContext context) {
-    // ✅ استخدام المعالجة الذكية في صفحة التفاصيل
-    final img = _getSmartUrl(tip["imageUrl"], baseUrl) ?? "";
-    final title = tip["title"] ?? "Details";
-    final content = tip["content"] ?? "No content available.";
-    
-    return Scaffold(backgroundColor: const Color(0xFF0E1814), extendBodyBehindAppBar: true, appBar: AppBar(backgroundColor: Colors.transparent, elevation: 0, leading: Container(margin: const EdgeInsets.all(8), decoration: BoxDecoration(color: Colors.black.withOpacity(0.4), shape: BoxShape.circle), child: IconButton(icon: const Icon(Icons.arrow_back, color: Colors.white, size: 20), onPressed: () => Navigator.pop(context)))), body: SingleChildScrollView(padding: EdgeInsets.zero, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [if (img.isNotEmpty) Hero(tag: title, child: ClipRRect(borderRadius: const BorderRadius.vertical(bottom: Radius.circular(30)), child: Image.network(img, width: double.infinity, height: 350, fit: BoxFit.cover, errorBuilder: (_, __, ___) => Container(height: 350, color: Colors.white10, child: const Icon(Icons.broken_image, size: 50, color: Colors.white54))))), Padding(padding: const EdgeInsets.all(24), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(title, style: const TextStyle(color: Colors.white, fontSize: 26, fontWeight: FontWeight.w900, height: 1.2)), const SizedBox(height: 16), Container(width: 60, height: 4, decoration: BoxDecoration(color: const Color(0xFF9EE7B7), borderRadius: BorderRadius.circular(2))), const SizedBox(height: 24), Text(content, style: TextStyle(color: Colors.white.withOpacity(0.85), fontSize: 16, height: 1.8, fontWeight: FontWeight.w400)), const SizedBox(height: 40)]))])));
+    final img = _getSmartUrl(tip['imageUrl'], baseUrl) ?? '';
+    final title = (tip['title'] ?? 'Tip').toString();
+    final content = (tip['content'] ?? '').toString();
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Building tip')),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(DSpace.page, DSpace.x2, DSpace.page, DSpace.x10),
+        children: [
+          if (img.isNotEmpty)
+            ClipRRect(
+              borderRadius: BorderRadius.circular(DRadius.card),
+              child: AspectRatio(
+                aspectRatio: 16 / 10,
+                child: Image.network(
+                  img,
+                  fit: BoxFit.cover,
+                  cacheWidth: 1200,
+                  errorBuilder: (context, e, s) => const ColoredBox(color: DColors.raised),
+                ),
+              ),
+            ),
+          const SizedBox(height: DSpace.x6),
+          Text(title, style: DText.title),
+          const SizedBox(height: DSpace.x4),
+          const DimensionLine(),
+          const SizedBox(height: DSpace.x4),
+          Text(content, style: DText.body.copyWith(height: 1.7, color: DColors.textSecondary)),
+        ],
+      ),
+    );
   }
 }

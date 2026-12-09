@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
+
 import '../services/auth_service.dart';
+import '../widgets/auth_layout.dart';
+import '../widgets/ui.dart';
 
 class NewPasswordScreen extends StatefulWidget {
   final String role;
@@ -21,12 +24,8 @@ class _NewPasswordScreenState extends State<NewPasswordScreen> {
   final _formKey = GlobalKey<FormState>();
   final _passController = TextEditingController();
   final _confirmController = TextEditingController();
-
   final _authService = AuthService();
-
   bool _isLoading = false;
-  bool _showPass = false;
-  bool _showConfirm = false;
 
   @override
   void dispose() {
@@ -35,59 +34,21 @@ class _NewPasswordScreenState extends State<NewPasswordScreen> {
     super.dispose();
   }
 
-  void _snack(String msg, Color c) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(msg, style: const TextStyle(color: Colors.white)),
-          backgroundColor: c,
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
-  }
-
-  bool _isValidPassword(String v) {
-    // حسب طلبك: لازم يحتوي @ وطويل
-    return v.length >= 8 && v.contains('@');
-  }
-
   Future<void> _reset() async {
     if (!_formKey.currentState!.validate()) return;
-
-    final pass = _passController.text.trim();
-    final confirm = _confirmController.text.trim();
-
-    if (pass != confirm) {
-      _snack("Passwords do not match", Colors.red);
-      return;
-    }
-
     setState(() => _isLoading = true);
     try {
+      final pass = _passController.text.trim();
       if (widget.role == 'client') {
-        await _authService.resetPasswordClient(
-          otp: widget.otp,
-          email: widget.email,
-          newPassword: pass,
-        );
+        await _authService.resetPasswordClient(otp: widget.otp, email: widget.email, newPassword: pass);
       } else {
-        await _authService.resetPasswordContractor(
-          otp: widget.otp,
-          email: widget.email,
-          newPassword: pass,
-        );
+        await _authService.resetPasswordContractor(otp: widget.otp, email: widget.email, newPassword: pass);
       }
-
       if (!mounted) return;
-      _snack("Password reset successfully", Colors.green);
-
-      // رجّعه للـ login (pop مرتين)
-      Navigator.pop(context); // يرجع لصفحة الـ OTP
-      Navigator.pop(context); // يرجع للصفحة اللي قبلها (login/forgot)
+      showDSnack(context, 'Password updated. Log in with the new password', tone: DTone.positive);
+      Navigator.pop(context);
     } catch (e) {
-      if (!mounted) return;
-      _snack(e.toString().replaceFirst("Exception: ", ""), Colors.red);
+      if (mounted) showDSnack(context, e.toString(), tone: DTone.negative);
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
@@ -95,122 +56,36 @@ class _NewPasswordScreenState extends State<NewPasswordScreen> {
 
   @override
   Widget build(BuildContext context) {
-    const bgColor = Color(0xFF0F261F);
-    const inputFill = Color(0xFF1B3A35);
-    const primaryButton = Color(0xFF8BE3B5);
-
-    return Scaffold(
-      backgroundColor: bgColor,
-      appBar: AppBar(
-        backgroundColor: bgColor,
-        elevation: 0,
-        iconTheme: const IconThemeData(color: Colors.white),
-        title: const Text("New Password", style: TextStyle(color: Colors.white)),
-      ),
-      body: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Form(
+    return AuthLayout(
+      eyebrow: 'Step 3 of 3',
+      title: 'Choose a new password',
+      subtitle: '8 or more characters with upper and lower case, a number and a symbol',
+      children: [
+        Form(
           key: _formKey,
           child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const SizedBox(height: 16),
-
-              TextFormField(
+              DPasswordField(
+                label: 'New password',
                 controller: _passController,
-                style: const TextStyle(color: Colors.white),
-                obscureText: !_showPass,
-                decoration: InputDecoration(
-                  filled: true,
-                  fillColor: inputFill,
-                  hintText: "New password",
-                  hintStyle: const TextStyle(color: Colors.white54),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide.none,
-                  ),
-                  suffixIcon: IconButton(
-                    onPressed: () => setState(() => _showPass = !_showPass),
-                    icon: Icon(
-                      _showPass ? Icons.visibility_off : Icons.visibility,
-                      color: Colors.white70,
-                    ),
-                  ),
-                ),
-                validator: (v) {
-                  if (v == null || v.trim().isEmpty) return "Password required";
-                  if (!_isValidPassword(v.trim())) {
-                    return "Min 8 chars and must include @";
-                  }
-                  return null;
-                },
+                validator: strongPasswordValidator,
+                textInputAction: TextInputAction.next,
+                autofillHints: const [AutofillHints.newPassword],
               ),
-
-              const SizedBox(height: 12),
-
-              TextFormField(
+              DPasswordField(
+                label: 'Repeat password',
                 controller: _confirmController,
-                style: const TextStyle(color: Colors.white),
-                obscureText: !_showConfirm,
-                decoration: InputDecoration(
-                  filled: true,
-                  fillColor: inputFill,
-                  hintText: "Confirm new password",
-                  hintStyle: const TextStyle(color: Colors.white54),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide.none,
-                  ),
-                  suffixIcon: IconButton(
-                    onPressed: () => setState(() => _showConfirm = !_showConfirm),
-                    icon: Icon(
-                      _showConfirm ? Icons.visibility_off : Icons.visibility,
-                      color: Colors.white70,
-                    ),
-                  ),
-                ),
-                validator: (v) {
-                  if (v == null || v.trim().isEmpty) return "Confirm password";
-                  return null;
-                },
+                autofillHints: const [AutofillHints.newPassword],
+                validator: (v) => v != _passController.text ? 'Passwords do not match' : null,
+                onSubmitted: (_) => _reset(),
               ),
-
-              const SizedBox(height: 20),
-
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  onPressed: _isLoading ? null : _reset,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: primaryButton,
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(40),
-                    ),
-                    elevation: 0,
-                  ),
-                  child: _isLoading
-                      ? const SizedBox(
-                          height: 20,
-                          width: 20,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: Colors.black,
-                          ),
-                        )
-                      : const Text(
-                          "Reset Password",
-                          style: TextStyle(
-                            color: Colors.black,
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                ),
-              ),
+              const SizedBox(height: DSpace.x4),
+              DPrimaryButton(label: 'Update password', loading: _isLoading, onPressed: _reset),
             ],
           ),
         ),
-      ),
+      ],
     );
   }
 }

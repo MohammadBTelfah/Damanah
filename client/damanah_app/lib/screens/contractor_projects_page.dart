@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../widgets/ui.dart';
 
 import '../services/project_service.dart';
 import '../services/session_service.dart';
@@ -196,7 +197,7 @@ class _ContractorProjectDetailsPageState
       );
 
       final isUpdate = _myOfferCache != null;
-      _snack(isUpdate ? "Offer updated ✅" : "Offer sent ✅");
+      _snack(isUpdate ? "Offer updated" : "Offer sent");
 
       await _load();
     } catch (e) {
@@ -216,14 +217,14 @@ class _ContractorProjectDetailsPageState
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF0E1814),
+      backgroundColor: DColors.bg,
       appBar: AppBar(
-        backgroundColor: const Color(0xFF0E1814),
+        backgroundColor: DColors.bg,
         elevation: 0,
-        iconTheme: const IconThemeData(color: Colors.white),
+        iconTheme: const IconThemeData(color: DColors.text),
         title: const Text(
           "Project Details",
-          style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800),
+          style: TextStyle(color: DColors.text, fontWeight: FontWeight.w500),
         ),
       ),
       body: _loading
@@ -239,12 +240,12 @@ class _ContractorProjectDetailsPageState
       padding: const EdgeInsets.all(16),
       children: [
         const SizedBox(height: 60),
-        Icon(Icons.error_outline, size: 46, color: Colors.white.withOpacity(0.7)),
+        Icon(Icons.error_outline, size: 46, color: Colors.white.withValues(alpha: 0.7)),
         const SizedBox(height: 12),
         Center(
           child: Text(
             _error!,
-            style: const TextStyle(color: Colors.white70),
+            style: const TextStyle(color: DColors.textSecondary),
             textAlign: TextAlign.center,
           ),
         ),
@@ -252,8 +253,8 @@ class _ContractorProjectDetailsPageState
         ElevatedButton(
           onPressed: _load,
           style: ElevatedButton.styleFrom(
-            backgroundColor: const Color(0xFF9EE7B7),
-            foregroundColor: Colors.black,
+            backgroundColor: DColors.accent,
+            foregroundColor: DColors.onAccent,
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
             minimumSize: const Size.fromHeight(48),
           ),
@@ -283,9 +284,9 @@ class _ContractorProjectDetailsPageState
           child: Text(
             title,
             style: const TextStyle(
-              color: Colors.white,
+              color: DColors.text,
               fontSize: 20,
-              fontWeight: FontWeight.w900,
+              fontWeight: FontWeight.w500,
             ),
           ),
         ),
@@ -316,20 +317,20 @@ class _ContractorProjectDetailsPageState
               children: [
                 const Text(
                   "Project Price (Agreed)",
-                  style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800),
+                  style: TextStyle(color: DColors.text, fontWeight: FontWeight.w500),
                 ),
                 const SizedBox(height: 10),
                 Row(
                   children: [
-                    const Icon(Icons.verified, color: Color(0xFF9EE7B7)),
+                    const Icon(Icons.verified, color: DColors.accent),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
                         "${_fmtNum(agreed)} $currency",
                         style: const TextStyle(
-                          color: Color(0xFF9EE7B7),
+                          color: DColors.accent,
                           fontSize: 20,
-                          fontWeight: FontWeight.w900,
+                          fontWeight: FontWeight.w500,
                         ),
                       ),
                     ),
@@ -348,20 +349,20 @@ class _ContractorProjectDetailsPageState
             children: [
               Text(
                 agreed != null ? "Program Estimate" : "Client Estimate",
-                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800),
+                style: const TextStyle(color: DColors.text, fontWeight: FontWeight.w500),
               ),
               const SizedBox(height: 10),
               Row(
                 children: [
-                  const Icon(Icons.payments_outlined, color: Color(0xFF9EE7B7)),
+                  const Icon(Icons.payments_outlined, color: DColors.accent),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
                       total == null ? "No estimate available." : "${_fmtNum(total)} $currency",
                       style: const TextStyle(
-                        color: Color(0xFF9EE7B7),
+                        color: DColors.accent,
                         fontSize: 18,
-                        fontWeight: FontWeight.w900,
+                        fontWeight: FontWeight.w500,
                       ),
                     ),
                   ),
@@ -387,7 +388,7 @@ class _ContractorProjectDetailsPageState
     if (items is! List || items.isEmpty) {
       return const Text(
         "No estimate breakdown available.",
-        style: TextStyle(color: Colors.white70),
+        style: TextStyle(color: DColors.textSecondary),
       );
     }
 
@@ -398,7 +399,7 @@ class _ContractorProjectDetailsPageState
         childrenPadding: const EdgeInsets.only(top: 8),
         title: Text(
           "Estimate Breakdown (${items.length} items)",
-          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
+          style: const TextStyle(color: DColors.text, fontWeight: FontWeight.w500),
         ),
         children: [
           ...items.map((it) {
@@ -415,32 +416,32 @@ class _ContractorProjectDetailsPageState
               margin: const EdgeInsets.only(bottom: 10),
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.06),
+                color: Colors.white.withValues(alpha: 0.06),
                 borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: Colors.white.withOpacity(0.08)),
+                border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(name,
                       style: const TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w800,
+                        color: DColors.text,
+                        fontWeight: FontWeight.w500,
                       )),
                   const SizedBox(height: 6),
                   Text(
                     "Qty: ${qty ?? "-"} ${unit.isEmpty ? "" : unit}",
-                    style: const TextStyle(color: Colors.white70),
+                    style: const TextStyle(color: DColors.textSecondary),
                   ),
                   const SizedBox(height: 2),
                   Text(
                     "Unit Price: ${_fmtNum(unitPrice)}",
-                    style: const TextStyle(color: Colors.white70),
+                    style: const TextStyle(color: DColors.textSecondary),
                   ),
                   const SizedBox(height: 2),
                   Text(
                     "Item Total: ${_fmtNum(total)}",
-                    style: const TextStyle(color: Colors.white70),
+                    style: const TextStyle(color: DColors.textSecondary),
                   ),
                 ],
               ),
@@ -458,23 +459,23 @@ class _ContractorProjectDetailsPageState
         children: [
           Text(
             isUpdate ? "Update Offer" : "Send Offer",
-            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800),
+            style: const TextStyle(color: DColors.text, fontWeight: FontWeight.w500),
           ),
           const SizedBox(height: 12),
 
           TextField(
             controller: _offerPriceCtrl,
             keyboardType: TextInputType.number,
-            style: const TextStyle(color: Colors.white),
+            style: const TextStyle(color: DColors.text),
             decoration: InputDecoration(
               labelText: "Offer Price",
-              labelStyle: const TextStyle(color: Colors.white70),
+              labelStyle: const TextStyle(color: DColors.textSecondary),
               filled: true,
-              fillColor: Colors.white.withOpacity(0.06),
+              fillColor: Colors.white.withValues(alpha: 0.06),
               border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(14),
-                borderSide: BorderSide(color: Colors.white.withOpacity(0.10)),
+                borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.10)),
               ),
             ),
           ),
@@ -482,16 +483,16 @@ class _ContractorProjectDetailsPageState
           TextField(
             controller: _offerMsgCtrl,
             maxLines: 3,
-            style: const TextStyle(color: Colors.white),
+            style: const TextStyle(color: DColors.text),
             decoration: InputDecoration(
               labelText: "Message (optional)",
-              labelStyle: const TextStyle(color: Colors.white70),
+              labelStyle: const TextStyle(color: DColors.textSecondary),
               filled: true,
-              fillColor: Colors.white.withOpacity(0.06),
+              fillColor: Colors.white.withValues(alpha: 0.06),
               border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(14),
-                borderSide: BorderSide(color: Colors.white.withOpacity(0.10)),
+                borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.10)),
               ),
             ),
           ),
@@ -502,8 +503,8 @@ class _ContractorProjectDetailsPageState
             child: ElevatedButton(
               onPressed: _submittingOffer ? null : _submitOffer,
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF9EE7B7),
-                foregroundColor: Colors.black,
+                backgroundColor: DColors.accent,
+                foregroundColor: DColors.onAccent,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                 minimumSize: const Size.fromHeight(48),
               ),
@@ -525,9 +526,9 @@ class _ContractorProjectDetailsPageState
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: const Color(0xFF0F261F).withOpacity(0.7),
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: Colors.white.withOpacity(0.06)),
+        color: DColors.bg.withValues(alpha: 0.7),
+        borderRadius: BorderRadius.circular(DRadius.card),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
       ),
       child: child,
     );
@@ -543,7 +544,7 @@ class _ContractorProjectDetailsPageState
             width: 120,
             child: Text(
               label,
-              style: const TextStyle(color: Colors.white70, fontWeight: FontWeight.w700),
+              style: const TextStyle(color: DColors.textSecondary, fontWeight: FontWeight.w500),
             ),
           ),
           Expanded(child: value),
@@ -555,7 +556,7 @@ class _ContractorProjectDetailsPageState
   Widget _rowText(String label, dynamic value) {
     return _row(
       label,
-      Text((value ?? "-").toString(), style: const TextStyle(color: Colors.white)),
+      Text((value ?? "-").toString(), style: const TextStyle(color: DColors.text)),
     );
   }
 
@@ -565,16 +566,16 @@ class _ContractorProjectDetailsPageState
     final isProgress = s == "in_progress";
 
     final bg = isOpen
-        ? Colors.green.withOpacity(0.18)
+        ? DColors.positive.withValues(alpha: 0.18)
         : isProgress
-            ? Colors.orange.withOpacity(0.18)
-            : Colors.white.withOpacity(0.12);
+            ? DColors.warning.withValues(alpha: 0.18)
+            : Colors.white.withValues(alpha: 0.12);
 
     final fg = isOpen
-        ? Colors.greenAccent
+        ? DColors.positive
         : isProgress
-            ? Colors.orangeAccent
-            : Colors.white70;
+            ? DColors.warning
+            : DColors.textSecondary;
 
     return Align(
       alignment: Alignment.centerLeft,
@@ -583,11 +584,11 @@ class _ContractorProjectDetailsPageState
         decoration: BoxDecoration(
           color: bg,
           borderRadius: BorderRadius.circular(99),
-          border: Border.all(color: fg.withOpacity(0.25)),
+          border: Border.all(color: fg.withValues(alpha: 0.25)),
         ),
         child: Text(
           s.replaceAll("_", " "),
-          style: TextStyle(color: fg, fontSize: 12, fontWeight: FontWeight.w700),
+          style: TextStyle(color: fg, fontSize: 12, fontWeight: FontWeight.w500),
         ),
       ),
     );

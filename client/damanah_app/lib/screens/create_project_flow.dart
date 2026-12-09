@@ -2,6 +2,10 @@ import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import '../widgets/auth_layout.dart';
+import '../widgets/estimate_view.dart';
+import '../widgets/plan_sketch.dart';
+import '../widgets/ui.dart';
 
 import '../services/project_service.dart';
 import 'estimate_loading_page.dart';
@@ -37,6 +41,7 @@ class _CreateProjectFlowState extends State<CreateProjectFlow> {
   final _titleCtrl = TextEditingController();
   final _descCtrl = TextEditingController();
   final _locationCtrl = TextEditingController();
+  final _plotCtrl = TextEditingController();
   String _finishing = "basic";
 
   String _buildingType = "House";
@@ -63,47 +68,15 @@ class _CreateProjectFlowState extends State<CreateProjectFlow> {
     _titleCtrl.dispose();
     _descCtrl.dispose();
     _locationCtrl.dispose();
+    _plotCtrl.dispose();
     super.dispose();
   }
 
-  void _snack(String msg, {Color color = Colors.red}) {
+  void _snack(String msg, {Color color = DColors.negative}) {
     if (!mounted) return;
-    final messenger = ScaffoldMessenger.maybeOf(context);
-    if (messenger == null) return;
-    messenger.showSnackBar(
-      SnackBar(content: Text(msg), backgroundColor: color),
-    );
+    showDSnack(context, msg, tone: color == DColors.positive ? DTone.positive : color == DColors.negative ? DTone.negative : DTone.neutral);
   }
 
-  InputDecoration _dec(String hint, {Widget? suffix, EdgeInsets? padding}) {
-    return InputDecoration(
-      hintText: hint, // Placeholder
-      hintStyle: TextStyle(color: Colors.white.withOpacity(0.3)),
-      filled: true,
-      fillColor: const Color(0xFF2F463D),
-      suffixIcon: suffix,
-      contentPadding:
-          padding ?? const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(18),
-        borderSide: BorderSide.none,
-      ),
-    );
-  }
-
-  Widget _fieldLabel(String text) {
-    return Padding(
-      padding: const EdgeInsets.only(left: 6, bottom: 6),
-      child: Text(
-        text,
-        style: TextStyle(
-          color: Colors.white.withOpacity(0.75),
-          fontSize: 13,
-          fontWeight: FontWeight.w600,
-        ),
-      ),
-    );
-  }
 
   // --- Helpers ---
   int? _toInt(dynamic v) {
@@ -180,7 +153,7 @@ class _CreateProjectFlowState extends State<CreateProjectFlow> {
   }
 
   void _goManualReview({String? msg}) {
-    if (msg != null) _snack(msg, color: Colors.orange);
+    if (msg != null) _snack(msg, color: DColors.warning);
     setState(() {
       _analysis = {};
       if (_floorsCtrl.text.trim().isEmpty) _floorsCtrl.text = "1";
@@ -194,7 +167,7 @@ class _CreateProjectFlowState extends State<CreateProjectFlow> {
     if (_loading) return;
 
     if (_planFile == null) {
-      _goManualReview(msg: "No file selected. Please fill details manually.");
+      _goManualReview(msg: 'Enter the figures yourself');
       return;
     }
 
@@ -244,7 +217,7 @@ class _CreateProjectFlowState extends State<CreateProjectFlow> {
         _step = 1;
       });
     } catch (e) {
-      _goManualReview(msg: "Auto analysis failed. Please fill details manually.");
+      _goManualReview(msg: 'Could not read the plan. Enter the figures yourself');
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -308,6 +281,7 @@ class _CreateProjectFlowState extends State<CreateProjectFlow> {
         finishingLevel: _finishing,
         buildingType: _buildingType,
         planAnalysis: sanitizedAnalysis,
+        plotArea: double.tryParse(_plotCtrl.text.trim()),
       );
 
       final mats = await _service.getMaterials();
@@ -332,7 +306,7 @@ class _CreateProjectFlowState extends State<CreateProjectFlow> {
     }
 
     if (_checkedMaterials.isEmpty) {
-      _snack("Please choose at least one material", color: Colors.orange);
+      _snack('Choose at least one material', color: DColors.warning);
       return;
     }
 
@@ -343,7 +317,7 @@ class _CreateProjectFlowState extends State<CreateProjectFlow> {
       if (variantKey == null) {
         final m = _materials.firstWhere((e) => e["_id"] == id, orElse: () => {});
         final name = m["name"] ?? "Selected Material";
-        _snack("Please select a type for '$name'", color: Colors.orange);
+        _snack("Choose a grade for $name", color: DColors.warning);
         return;
       }
       selections.add({"materialId": id, "variantKey": variantKey});
@@ -377,7 +351,7 @@ class _CreateProjectFlowState extends State<CreateProjectFlow> {
     setState(() => _loading = true);
     try {
       final filePath = await _service.downloadEstimateToFile(projectId: _projectId!);
-      _snack("Downloaded ✅\n$filePath", color: Colors.green);
+      _snack("Downloaded ✅\n$filePath", color: DColors.positive);
     } catch (e) {
       _snack("Download failed: $e");
     } finally {
@@ -391,7 +365,7 @@ class _CreateProjectFlowState extends State<CreateProjectFlow> {
     try {
       await _service.publishProject(projectId: _projectId!);
       if (!mounted) return;
-      _snack("Published to all contractors ✅", color: Colors.green);
+      _snack('Published. Contractors can now send offers', color: DColors.positive);
       Navigator.pop(context, true);
     } catch (e) {
       _snack("Publish failed: $e");
@@ -411,16 +385,12 @@ class _CreateProjectFlowState extends State<CreateProjectFlow> {
       setState(() => _loading = false);
 
       if (contractors.isEmpty) {
-        _snack("No active contractors found.", color: Colors.orange);
+        _snack("No active contractors found.", color: DColors.warning);
         return;
       }
 
       showModalBottomSheet(
         context: context,
-        backgroundColor: const Color(0xFF0E1814),
-        shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
-        ),
         builder: (ctx) {
           return Container(
             padding: const EdgeInsets.all(20),
@@ -428,19 +398,13 @@ class _CreateProjectFlowState extends State<CreateProjectFlow> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  "Select a Contractor",
-                  style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold),
-                ),
+                Text('Choose a contractor', style: DText.heading),
                 const SizedBox(height: 16),
                 Expanded(
                   child: ListView.separated(
                     itemCount: contractors.length,
                     separatorBuilder: (_, __) =>
-                        Divider(color: Colors.white.withOpacity(0.1)),
+                        const Divider(height: 1),
                     itemBuilder: (ctx, index) {
                       final c = contractors[index];
                       final name = c["name"] ?? "Unknown";
@@ -448,16 +412,11 @@ class _CreateProjectFlowState extends State<CreateProjectFlow> {
 
                       return ListTile(
                         contentPadding: EdgeInsets.zero,
-                        leading: CircleAvatar(
-                          backgroundColor: const Color(0xFF2F463D),
-                          child: Text(
-                              name.toString().substring(0, 1).toUpperCase(),
-                              style: const TextStyle(color: Colors.white)),
-                        ),
+                        leading: DAvatar(name: name.toString(), size: 36),
                         title: Text(name,
-                            style: const TextStyle(color: Colors.white)),
+                            style: const TextStyle(color: DColors.text)),
                         trailing: const Icon(Icons.arrow_forward_ios,
-                            size: 14, color: Colors.white54),
+                            size: 14, color: DColors.textSecondary),
                         onTap: () {
                           Navigator.pop(ctx);
                           _confirmAssign(id, name);
@@ -478,32 +437,12 @@ class _CreateProjectFlowState extends State<CreateProjectFlow> {
     }
   }
 
-  void _confirmAssign(String contractorId, String name) {
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF0E1814),
-        title:
-            const Text("Confirm Assignment", style: TextStyle(color: Colors.white)),
-        content: Text(
-            "Are you sure you want to assign project to '$name'?\nOther contractors won't see this project.",
-            style: const TextStyle(color: Colors.white70)),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text("Cancel", style: TextStyle(color: Colors.grey)),
-          ),
-          TextButton(
-            onPressed: () async {
-              Navigator.pop(ctx);
-              await _assignContractorApi(contractorId);
-            },
-            child: const Text("Assign",
-                style: TextStyle(color: Color(0xFF9EE7B7))),
-          ),
-        ],
-      ),
-    );
+  Future<void> _confirmAssign(String contractorId, String name) async {
+    final ok = await confirmDialog(context,
+        title: 'Send to $name?',
+        message: 'Only this contractor will see the project.',
+        confirm: 'Send');
+    if (ok) await _assignContractorApi(contractorId);
   }
 
   Future<void> _assignContractorApi(String contractorId) async {
@@ -514,7 +453,7 @@ class _CreateProjectFlowState extends State<CreateProjectFlow> {
           projectId: _projectId!, contractorId: contractorId);
 
       if (!mounted) return;
-      _snack("Project assigned successfully! ✅", color: Colors.green);
+      _snack('Sent to the contractor', color: DColors.positive);
       Navigator.pop(context, true);
     } catch (e) {
       _snack("Assign failed: $e");
@@ -523,77 +462,99 @@ class _CreateProjectFlowState extends State<CreateProjectFlow> {
     }
   }
 
-  Widget _sheetShell({required Widget child}) {
-    return Container(
-      decoration: const BoxDecoration(
-        color: Color(0xFF0E1814),
-        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
-      ),
-      child: child,
-    );
-  }
+  static const _stepNames = ['Plan', 'Takeoff', 'Details', 'Materials', 'Estimate'];
 
   @override
   Widget build(BuildContext context) {
     final sc = widget.scrollController;
-    return _sheetShell(
+    return Container(
+      decoration: const BoxDecoration(
+        color: DColors.bg,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(DRadius.panel)),
+        border: Border(top: BorderSide(color: DColors.hairlineStrong)),
+      ),
       child: SafeArea(
         top: false,
         child: Column(
           children: [
+            const SizedBox(height: DSpace.x2),
+            Container(
+              width: 36,
+              height: 4,
+              decoration: BoxDecoration(color: DColors.hairlineStrong, borderRadius: BorderRadius.circular(2)),
+            ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(10, 10, 10, 6),
+              padding: const EdgeInsets.fromLTRB(DSpace.x2, DSpace.x2, DSpace.x2, 0),
               child: Row(
                 children: [
                   IconButton(
-                    icon: const Icon(Icons.close, color: Colors.white),
+                    tooltip: 'Close',
+                    icon: const Icon(Icons.close_rounded),
                     onPressed: () => Navigator.pop(context, false),
                   ),
-                  const Expanded(
-                    child: Text(
-                      "New Project",
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 18,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
+                  Expanded(child: Text('New project', textAlign: TextAlign.center, style: DText.heading)),
                   const SizedBox(width: 48),
                 ],
               ),
             ),
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 18),
+              padding: const EdgeInsets.fromLTRB(DSpace.page, DSpace.x2, DSpace.page, DSpace.x2),
               child: Row(
-                children: List.generate(5, (i) {
-                  final active = i <= _step;
-                  return Expanded(
-                    child: Container(
-                      margin: EdgeInsets.only(right: i == 4 ? 0 : 8),
-                      height: 6,
-                      decoration: BoxDecoration(
-                        color: active ? const Color(0xFF9EE7B7) : Colors.white10,
-                        borderRadius: BorderRadius.circular(99),
+                children: [
+                  for (var i = 0; i < 5; i++) ...[
+                    if (i > 0) const SizedBox(width: DSpace.x1),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          AnimatedContainer(
+                            duration: DMotion.base,
+                            curve: DMotion.curve,
+                            height: 3,
+                            decoration: BoxDecoration(
+                              color: i <= _step ? DColors.accent : DColors.hairlineStrong,
+                              borderRadius: BorderRadius.circular(2),
+                            ),
+                          ),
+                          const SizedBox(height: DSpace.x2),
+                          Text(
+                            _stepNames[i],
+                            style: DText.meta.copyWith(
+                              fontSize: 11,
+                              color: i == _step ? DColors.text : DColors.textMuted,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                  );
-                }),
+                  ],
+                ],
               ),
             ),
-            const SizedBox(height: 10),
             Expanded(
-              child: ListView(
-                controller: sc,
-                padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
-                children: [
-                  if (_step == 0) _buildStepUpload(),
-                  if (_step == 1) _buildStepReview(),
-                  if (_step == 2) _buildStepProjectInfo(),
-                  if (_step == 3) _buildStepMaterials(),
-                  if (_step == 4) _buildStepEstimate(),
-                ],
+              child: AnimatedSwitcher(
+                duration: DMotion.base,
+                switchInCurve: DMotion.curve,
+                switchOutCurve: DMotion.curve,
+                transitionBuilder: (child, anim) => FadeTransition(
+                  opacity: anim,
+                  child: SlideTransition(
+                    position: Tween(begin: const Offset(0, 0.02), end: Offset.zero).animate(anim),
+                    child: child,
+                  ),
+                ),
+                child: ListView(
+                  key: ValueKey(_step),
+                  controller: sc,
+                  padding: const EdgeInsets.fromLTRB(DSpace.page, DSpace.x4, DSpace.page, DSpace.x8),
+                  children: [
+                    if (_step == 0) _buildStepUpload(),
+                    if (_step == 1) _buildStepReview(),
+                    if (_step == 2) _buildStepProjectInfo(),
+                    if (_step == 3) _buildStepMaterials(),
+                    if (_step == 4) _buildStepEstimate(),
+                  ],
+                ),
               ),
             ),
           ],
@@ -602,656 +563,367 @@ class _CreateProjectFlowState extends State<CreateProjectFlow> {
     );
   }
 
-  Widget _buildPrimaryButton(String text, VoidCallback onPressed) {
-    return SizedBox(
-      height: 54,
-      child: ElevatedButton(
-        onPressed: _loading ? null : onPressed,
-        style: ElevatedButton.styleFrom(
-          backgroundColor: const Color(0xFF9EE7B7),
-          foregroundColor: Colors.black,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(18),
-          ),
+  Widget _stepTitle(String title, String subtitle) => Padding(
+        padding: const EdgeInsets.only(bottom: DSpace.x6),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(title, style: DText.title),
+            const SizedBox(height: DSpace.x1),
+            Text(subtitle, style: DText.secondary),
+          ],
         ),
-        child: _loading
-            ? const SizedBox(
-                width: 22,
-                height: 22,
-                child: CircularProgressIndicator(strokeWidth: 2, color: Colors.black),
-              )
-            : Text(text,
-                style:
-                    const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
-      ),
-    );
-  }
+      );
 
-  Widget _buildSecondaryButton(String text, VoidCallback onPressed, {IconData? icon}) {
-    return SizedBox(
-      height: 48,
-      child: OutlinedButton.icon(
-        onPressed: _loading ? null : onPressed,
-        icon: Icon(icon ?? Icons.circle_outlined, color: Colors.white70, size: 18),
-        label: Text(text, style: const TextStyle(color: Colors.white)),
-        style: OutlinedButton.styleFrom(
-          side: BorderSide(color: Colors.white.withOpacity(0.2)),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+  Widget _navRow({VoidCallback? onBack, required String next, required VoidCallback onNext}) => Padding(
+        padding: const EdgeInsets.only(top: DSpace.x4),
+        child: Row(
+          children: [
+            if (onBack != null) ...[
+              Expanded(child: DSecondaryButton(label: 'Back', onPressed: _loading ? null : onBack)),
+              const SizedBox(width: DSpace.x3),
+            ],
+            Expanded(
+              flex: 2,
+              child: DPrimaryButton(label: next, loading: _loading, onPressed: _loading ? null : onNext),
+            ),
+          ],
         ),
-      ),
-    );
-  }
+      );
 
+  Widget _numField(String label, TextEditingController c, {String? hint, String? helper, bool decimal = false}) => DField(
+        label: label,
+        controller: c,
+        hint: hint,
+        helper: helper,
+        keyboardType: TextInputType.numberWithOptions(decimal: decimal),
+      );
+
+  Widget _pair(Widget a, Widget b) => Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [Expanded(child: a), const SizedBox(width: DSpace.x3), Expanded(child: b)],
+      );
+
+  // ---------- Step 1 ----------
   Widget _buildStepUpload() {
+    final name = _planFile?.path.split(RegExp(r'[\\/]')).last;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Text("Step 1: Upload your floor plan",
-            style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w700)),
-        const SizedBox(height: 6),
-        const Text("Optional: If auto-analysis fails, you can enter details manually.",
-            style: TextStyle(color: Colors.white60, fontSize: 12)),
-        const SizedBox(height: 10),
-        Container(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: const Color(0xFF0F261F).withOpacity(0.6),
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: Colors.white.withOpacity(0.06)),
-          ),
+        _stepTitle('Upload your floor plan', 'An image or PDF of one floor. We read the area, walls, rooms and openings from it'),
+        DCard(
+          onTap: _loading ? null : _pickPlan,
+          padding: EdgeInsets.zero,
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                _planFile == null
-                    ? "No file selected"
-                    : _planFile!.path.split(Platform.pathSeparator).last,
-                style: const TextStyle(color: Colors.white70),
-              ),
-              const SizedBox(height: 10),
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: _loading ? null : _pickPlan,
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: Colors.white,
-                        side: BorderSide(color: Colors.white.withOpacity(0.2)),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+              const SizedBox(height: 160, child: PlanSketch()),
+              const Divider(height: 1),
+              Padding(
+                padding: const EdgeInsets.all(DSpace.x4),
+                child: Row(
+                  children: [
+                    DIconBox(name == null ? Icons.upload_file_rounded : Icons.check_rounded,
+                        size: 36, color: name == null ? DColors.textSecondary : DColors.accent),
+                    const SizedBox(width: DSpace.x3),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(name ?? 'Choose a file', style: DText.body, maxLines: 1, overflow: TextOverflow.ellipsis),
+                          Text(name == null ? 'PNG, JPG, WEBP or PDF' : 'Tap to choose another', style: DText.caption),
+                        ],
                       ),
-                      child: const Text("Choose File"),
                     ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(child: _buildPrimaryButton("Analyze", _analyzePlan)),
-                ],
-              ),
-              const SizedBox(height: 10),
-              Center(
-                child: TextButton(
-                  onPressed: _loading ? null : () => _goManualReview(msg: "Manual entry mode."),
-                  child: const Text("Skip to manual entry", style: TextStyle(color: Color(0xFF9EE7B7), fontSize: 13)),
+                  ],
                 ),
-              )
+              ),
             ],
           ),
         ),
+        const SizedBox(height: DSpace.x6),
+        DPrimaryButton(label: 'Read the plan', loading: _loading, onPressed: _planFile == null || _loading ? null : _analyzePlan),
+        const SizedBox(height: DSpace.x2),
+        TextButton(
+          onPressed: _loading ? null : () => _goManualReview(),
+          child: const Text('I will enter the figures myself'),
+        ),
       ],
     );
   }
 
+  // ---------- Step 2 ----------
   Widget _buildStepReview() {
+    final fromAi = _analysis != null && _analysis!.isNotEmpty;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Text("Step 2: Architecture Takeoff",
-            style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w700)),
-        const SizedBox(height: 12),
-
-        _fieldLabel("Area (m²) *"),
-        TextFormField(
-          controller: _areaCtrl,
-          style: const TextStyle(color: Colors.white),
-          keyboardType: TextInputType.number,
-          decoration: _dec("e.g. 314.80"), // Placeholder
+        _stepTitle(
+          'Check the takeoff',
+          fromAi ? 'Read from your plan. Correct anything that looks off' : 'Enter what you know. Blank fields are estimated from the area',
         ),
-        const SizedBox(height: 12),
-
-        _fieldLabel("Floors *"),
-        TextFormField(
-          controller: _floorsCtrl,
-          style: const TextStyle(color: Colors.white),
-          keyboardType: TextInputType.number,
-          decoration: _dec("e.g. 1"), // Placeholder
-        ),
-        const SizedBox(height: 12),
-
-        Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _fieldLabel("Windows Count"),
-                  TextFormField(
-                    controller: _windowsCountCtrl,
-                    style: const TextStyle(color: Colors.white),
-                    keyboardType: TextInputType.number,
-                    decoration: _dec("e.g. 12"), // Placeholder
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _fieldLabel("Internal Doors"),
-                  TextFormField(
-                    controller: _internalDoorsCtrl,
-                    style: const TextStyle(color: Colors.white),
-                    keyboardType: TextInputType.number,
-                    decoration: _dec("e.g. 8"), // Placeholder
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 12),
-
-        _fieldLabel("Wall Perimeter (m)"),
-        TextFormField(
-          controller: _perimeterCtrl,
-          style: const TextStyle(color: Colors.white),
-          keyboardType: TextInputType.number,
-          decoration: _dec("Linear meters (e.g. 150)"), // Placeholder
-        ),
-        const SizedBox(height: 12),
-
-        _fieldLabel("Ceiling Height (m)"),
-        TextFormField(
-          controller: _heightCtrl,
-          style: const TextStyle(color: Colors.white),
-          keyboardType: TextInputType.number,
-          decoration: _dec("Typical 3.0"), // Placeholder
-        ),
-        const SizedBox(height: 12),
-
-        _fieldLabel("Rooms (optional)"),
-        TextFormField(
-          controller: _roomsCtrl,
-          style: const TextStyle(color: Colors.white),
-          keyboardType: TextInputType.number,
-          decoration: _dec("e.g. 4"), // Placeholder
-        ),
-        const SizedBox(height: 12),
-
-        _fieldLabel("Bathrooms (optional)"),
-        TextFormField(
-          controller: _bathsCtrl,
-          style: const TextStyle(color: Colors.white),
-          keyboardType: TextInputType.number,
-          decoration: _dec("e.g. 3"), // Placeholder
-        ),
-        const SizedBox(height: 16),
-
-        Row(
-          children: [
-            Expanded(
-              child: OutlinedButton(
-                onPressed: _loading ? null : () => setState(() => _step = 0),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: Colors.white,
-                  side: BorderSide(color: Colors.white.withOpacity(0.2)),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                ),
-                child: const Text("Back"),
-              ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(child: _buildPrimaryButton("Next", _goProjectInfo)),
-          ],
-        ),
+        const DFormSection('Size', first: true),
+        _pair(_numField('Floor area, m²', _areaCtrl, hint: '240', decimal: true), _numField('Floors', _floorsCtrl, hint: '2')),
+        _pair(_numField('Rooms per floor', _roomsCtrl), _numField('Bathrooms per floor', _bathsCtrl)),
+        const DFormSection('Walls and openings'),
+        _pair(_numField('Wall length, m', _perimeterCtrl, decimal: true), _numField('Ceiling height, m', _heightCtrl, hint: '3.0', decimal: true)),
+        _pair(_numField('Windows', _windowsCountCtrl), _numField('Internal doors', _internalDoorsCtrl)),
+        _navRow(onBack: () => setState(() => _step = 0), next: 'Continue', onNext: _goProjectInfo),
       ],
     );
   }
 
+  // ---------- Step 3 ----------
   Widget _buildStepProjectInfo() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Text("Step 3: Project details",
-            style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w700)),
-        const SizedBox(height: 12),
-        TextFormField(controller: _titleCtrl, style: const TextStyle(color: Colors.white), decoration: _dec("Project Title (e.g. My Villa)")),
-        const SizedBox(height: 12),
-        TextFormField(controller: _descCtrl, style: const TextStyle(color: Colors.white), maxLines: 2, decoration: _dec("Description (e.g. Ground floor only)", padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10))),
-        const SizedBox(height: 12),
-        TextFormField(controller: _locationCtrl, style: const TextStyle(color: Colors.white), decoration: _dec("Location (e.g. Amman, Jordan)")),
-        const SizedBox(height: 12),
-        DropdownButtonFormField<String>(
+        _stepTitle('Project details', 'Contractors see these when you publish'),
+        DField(label: 'Title', controller: _titleCtrl, hint: 'House in Khalda'),
+        DField(label: 'Location', controller: _locationCtrl, hint: 'Amman, Khalda'),
+        _numField('Plot area, m²', _plotCtrl,
+            hint: 'Optional', helper: 'Used to price the yard paving. Leave blank if you do not know it', decimal: true),
+        DField(label: 'Notes', controller: _descCtrl, hint: 'Optional', maxLines: 3, textInputAction: TextInputAction.newline),
+        const DFormSection('Building type'),
+        _Segmented(
+          options: const [('House', 'House'), ('villa', 'Villa'), ('commercial', 'Commercial')],
           value: _buildingType,
-          decoration: _dec("Building Type"),
-          dropdownColor: const Color(0xFF2F463D),
-          iconEnabledColor: Colors.white,
-          style: const TextStyle(color: Colors.white),
-          items: const [
-            DropdownMenuItem(value: "House", child: Text("House")),
-            DropdownMenuItem(value: "villa", child: Text("Villa")),
-            DropdownMenuItem(value: "commercial", child: Text("Commercial")),
-          ],
-          onChanged: (v) => setState(() => _buildingType = v ?? "House"),
+          onChanged: (v) => setState(() => _buildingType = v),
         ),
-        const SizedBox(height: 12),
-        DropdownButtonFormField<String>(
+        const DFormSection('Finishing'),
+        _Segmented(
+          options: const [('basic', 'Basic'), ('medium', 'Medium'), ('premium', 'Premium')],
           value: _finishing,
-          decoration: _dec("Finishing Level"),
-          dropdownColor: const Color(0xFF2F463D),
-          iconEnabledColor: Colors.white,
-          style: const TextStyle(color: Colors.white),
-          items: const [
-            DropdownMenuItem(value: "basic", child: Text("Basic")),
-            DropdownMenuItem(value: "medium", child: Text("Medium")),
-            DropdownMenuItem(value: "premium", child: Text("Premium")),
-          ],
-          onChanged: (v) => setState(() => _finishing = v ?? "basic"),
+          onChanged: (v) => setState(() => _finishing = v),
         ),
-        const SizedBox(height: 16),
-        Row(
-          children: [
-            Expanded(
-              child: OutlinedButton(
-                onPressed: _loading ? null : () => setState(() => _step = 1),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: Colors.white,
-                  side: BorderSide(color: Colors.white.withOpacity(0.2)),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                ),
-                child: const Text("Back"),
-              ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(child: _buildPrimaryButton("Next", _createProjectThenLoadMaterials)),
-          ],
-        ),
+        const SizedBox(height: DSpace.x4),
+        _navRow(onBack: () => setState(() => _step = 1), next: 'Continue', onNext: _createProjectThenLoadMaterials),
       ],
     );
   }
 
-Widget _buildStepMaterials() {
+  // ---------- Step 4 ----------
+  Widget _buildStepMaterials() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Text("Step 4: Choose materials",
-            style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w700)),
-        const SizedBox(height: 6),
-        const Text("Check the box to include the material in your estimate.",
-            style: TextStyle(color: Colors.white54, fontSize: 12)),
-        const SizedBox(height: 12),
-        if (_materials.isEmpty) ...[
-          const Text("No materials found", style: TextStyle(color: Colors.white60)),
-          const SizedBox(height: 12),
-          _buildSecondaryButton("Retry Load", _createProjectThenLoadMaterials, icon: Icons.refresh),
-        ] else
-          ..._materials.map((m) {
-            final mat = (m is Map) ? Map<String, dynamic>.from(m) : <String, dynamic>{};
-            final id = mat["_id"]?.toString() ?? "";
-            final name = mat["name"]?.toString() ?? "Material";
-
-            final variants = (mat["variants"] is List) ? List.from(mat["variants"]) : <dynamic>[];
-            final fallbackVariants = [
-              {"key": "basic", "label": "Basic", "pricePerUnit": 0},
-              {"key": "medium", "label": "Medium", "pricePerUnit": 0},
-              {"key": "premium", "label": "Premium", "pricePerUnit": 0},
-            ];
-            final list = variants.isNotEmpty ? variants : fallbackVariants;
-
-            final isChecked = _checkedMaterials.contains(id);
-            final String? current = _selectedVariant[id];
-
-            return Container(
-              margin: const EdgeInsets.only(bottom: 10),
-              padding: const EdgeInsets.fromLTRB(8, 12, 12, 12),
-              decoration: BoxDecoration(
-                color: const Color(0xFF0F261F).withOpacity(0.6),
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(
-                  color: isChecked
-                      ? const Color(0xFF9EE7B7).withOpacity(0.5)
-                      : Colors.white.withOpacity(0.06),
-                ),
-              ),
-              child: Row(
-                children: [
-                  Checkbox(
-                    value: isChecked,
-                    activeColor: const Color(0xFF9EE7B7),
-                    checkColor: Colors.black,
-                    side: const BorderSide(color: Colors.white54, width: 2),
-                    onChanged: (val) {
-                      setState(() {
-                        if (val == true) {
-                          _checkedMaterials.add(id);
-                        } else {
-                          _checkedMaterials.remove(id);
-                          _selectedVariant.remove(id);
-                        }
-                      });
-                    },
-                  ),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          name,
-                          style: TextStyle(
-                            color: isChecked ? Colors.white : Colors.white54,
-                            fontWeight: FontWeight.w700,
-                            fontSize: 15,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        const SizedBox(height: 8),
-                        SizedBox(
-                          height: 44,
-                          child: DropdownButtonFormField<String>(
-                            value: current,
-                            isExpanded: true,
-                            hint: Text(
-                              isChecked ? "Select Type & Price" : "Not Selected",
-                              style: TextStyle(
-                                  color: Colors.white.withOpacity(0.4),
-                                  fontSize: 13),
-                            ),
-                            decoration: InputDecoration(
-                              contentPadding: const EdgeInsets.symmetric(horizontal: 12),
-                              fillColor: isChecked ? const Color(0xFF2F463D) : Colors.black12,
-                              filled: true,
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(10),
-                                borderSide: BorderSide.none,
-                              ),
-                            ),
-                            dropdownColor: const Color(0xFF2F463D),
-                            iconEnabledColor: isChecked ? Colors.white : Colors.white24,
-                            style: const TextStyle(color: Colors.white),
-                            items: !isChecked
-                                ? []
-                                : list.map((v) {
-                                    final vm = (v is Map)
-                                        ? Map<String, dynamic>.from(v)
-                                        : <String, dynamic>{};
-                                    
-                                    // استخراج السعر والوحدة مباشرة من بيانات قاعدة البيانات
-                                    final price = vm["pricePerUnit"]?.toString() ?? "0";
-                                    final label = vm["label"]?.toString() ?? vm["key"]?.toString() ?? "";
-                                    final unit = mat["unit"]?.toString() ?? "Unit";
-
-                                    return DropdownMenuItem<String>(
-                                      value: vm["key"]?.toString(),
-                                      child: Row(
-                                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                        children: [
-                                          Expanded(
-                                            child: Text(
-                                              label,
-                                              overflow: TextOverflow.ellipsis,
-                                              style: const TextStyle(fontSize: 13),
-                                            ),
-                                          ),
-                                          // عرض السعر بشكل احترافي جهة اليمين
-                                          Container(
-                                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                            decoration: BoxDecoration(
-                                              color: const Color(0xFF9EE7B7).withOpacity(0.15),
-                                              borderRadius: BorderRadius.circular(4),
-                                            ),
-                                            child: Text(
-                                              "$price JOD/$unit",
-                                              style: const TextStyle(
-                                                color: Color(0xFF9EE7B7),
-                                                fontSize: 11,
-                                                fontWeight: FontWeight.bold,
-                                              ),
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    );
-                                  }).toList(),
-                            onChanged: !isChecked
-                                ? null
-                                : (v) {
-                                    if (id.isEmpty || v == null) return;
-                                    setState(() => _selectedVariant[id] = v);
-                                  },
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            );
-          }),
-        if (_materials.isNotEmpty) ...[
-          const SizedBox(height: 16),
+        _stepTitle('Choose materials', 'Pick what goes into the estimate and the grade of each'),
+        if (_materials.isEmpty)
+          DEmptyState(
+            icon: Icons.inventory_2_outlined,
+            title: 'No materials loaded',
+            action: 'Try again',
+            onAction: _createProjectThenLoadMaterials,
+          )
+        else ...[
           Row(
             children: [
-              Expanded(
-                child: OutlinedButton(
-                  onPressed: _loading ? null : () => setState(() => _step = 2),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: Colors.white,
-                    side: BorderSide(color: Colors.white.withOpacity(0.2)),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                  ),
-                  child: const Text("Back"),
-                ),
+              Text('${_checkedMaterials.length} of ${_materials.length} selected', style: DText.meta),
+              const Spacer(),
+              TextButton(
+                onPressed: () => setState(() {
+                  final all = _checkedMaterials.length == _materials.length;
+                  if (all) {
+                    _checkedMaterials.clear();
+                    _selectedVariant.clear();
+                  } else {
+                    for (final m in _materials.whereType<Map>()) {
+                      final id = '${m['_id']}';
+                      _checkedMaterials.add(id);
+                      final vs = m['variants'] is List ? m['variants'] as List : const [];
+                      if (!_selectedVariant.containsKey(id) && vs.isNotEmpty) {
+                        _selectedVariant[id] = '${(vs.first as Map)['key']}';
+                      }
+                    }
+                  }
+                }),
+                child: Text(_checkedMaterials.length == _materials.length ? 'Clear all' : 'Select all'),
               ),
-              const SizedBox(width: 10),
-              Expanded(child: _buildPrimaryButton("Calculate Selected", _runEstimate)),
             ],
           ),
-        ],
-      ],
-    );
-  }
-
-  Widget _buildStepEstimate() {
-    final items = (_estimate?["items"] is List)
-        ? List.from(_estimate?["items"])
-        : <dynamic>[];
-    final total = _estimate?["totalCost"] ?? _estimate?["total"] ?? "0";
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const Text(
-          "Step 5: Estimate result",
-          style: TextStyle(
-            color: Colors.white,
-            fontSize: 16,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-        const SizedBox(height: 12),
-        if (_estimate == null)
-          const Text("No estimate yet", style: TextStyle(color: Colors.white60))
-        else ...[
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                colors: [Color(0xFF2F463D), Color(0xFF0F261F)],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-              borderRadius: BorderRadius.circular(22),
-              border: Border.all(color: const Color(0xFF9EE7B7).withOpacity(0.3)),
-            ),
+          const SizedBox(height: DSpace.x2),
+          DCard(
+            padding: EdgeInsets.zero,
             child: Column(
               children: [
-                const Text("Estimated Total Cost", style: TextStyle(color: Colors.white70)),
-                const SizedBox(height: 6),
-                Text(
-                  "$total JOD",
-                  style: const TextStyle(
-                    color: Color(0xFF9EE7B7),
-                    fontWeight: FontWeight.w800,
-                    fontSize: 28,
-                  ),
-                ),
+                for (var i = 0; i < _materials.length; i++) ...[
+                  if (i > 0) const Divider(height: 1),
+                  _materialRow(_materials[i] is Map ? Map<String, dynamic>.from(_materials[i]) : <String, dynamic>{}),
+                ],
               ],
             ),
           ),
-          const SizedBox(height: 16),
+        ],
+        _navRow(onBack: () => setState(() => _step = 2), next: 'Calculate estimate', onNext: _runEstimate),
+      ],
+    );
+  }
 
-          const Text("Breakdown:", style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
-          const SizedBox(height: 10),
+  Widget _materialRow(Map<String, dynamic> mat) {
+    final id = '${mat['_id'] ?? ''}';
+    final name = '${mat['name'] ?? 'Material'}';
+    final unit = '${mat['unit'] ?? 'unit'}';
+    final variants = (mat['variants'] is List ? mat['variants'] as List : const [])
+        .whereType<Map>()
+        .toList();
+    final list = variants.isNotEmpty
+        ? variants
+        : const [
+            {'key': 'basic', 'label': 'Basic', 'pricePerUnit': 0},
+            {'key': 'medium', 'label': 'Medium', 'pricePerUnit': 0},
+            {'key': 'premium', 'label': 'Premium', 'pricePerUnit': 0},
+          ];
+    final checked = _checkedMaterials.contains(id);
+    final current = _selectedVariant[id];
 
-          ...items.map((it) {
-            final m = (it is Map) ? Map<String, dynamic>.from(it) : <String, dynamic>{};
-            final name = m["name"] ?? "Item";
-            final variantLabel = m["variantLabel"] ?? "";
-            final qty = m["quantity"] ?? "0";
-            final unit = m["unit"] ?? "";
-            final price = m["total"] ?? "0";
+    void toggle() => setState(() {
+          if (checked) {
+            _checkedMaterials.remove(id);
+            _selectedVariant.remove(id);
+          } else {
+            _checkedMaterials.add(id);
+            _selectedVariant[id] ??= '${list.first['key']}';
+          }
+        });
 
-            return Container(
-              margin: const EdgeInsets.only(bottom: 10),
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: const Color(0xFF0F261F).withOpacity(0.6),
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: Colors.white.withOpacity(0.06)),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Expanded(
-                        child: Text(
-                          name,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.w700,
-                            fontSize: 15,
-                          ),
-                        ),
-                      ),
-                      Text(
-                        "$price JOD",
-                        style: const TextStyle(
-                          color: Color(0xFF9EE7B7),
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 4),
-                  if (variantLabel.toString().isNotEmpty)
-                    Text(
-                      "Type: $variantLabel",
-                      style: TextStyle(
-                        color: Colors.white.withOpacity(0.9),
-                        fontSize: 13,
-                        fontStyle: FontStyle.italic,
-                      ),
-                    ),
-                  const SizedBox(height: 6),
-                  Divider(color: Colors.white.withOpacity(0.05), height: 16),
-                  Row(
-                    children: [
-                      Icon(Icons.layers_outlined, color: Colors.white.withOpacity(0.5), size: 16),
-                      const SizedBox(width: 6),
-                      Text(
-                        "$qty $unit",
-                        style: TextStyle(color: Colors.white.withOpacity(0.6), fontSize: 13),
-                      ),
-                    ],
-                  )
-                ],
-              ),
-            );
-          }),
-
-          const SizedBox(height: 24),
-
-          _buildSecondaryButton("Download Details (PDF/JSON)", _downloadEstimate, icon: Icons.download),
-
-          const SizedBox(height: 20),
-
-          Row(
-            children: [
-              Expanded(
-                child: SizedBox(
-                  height: 58,
-                  child: OutlinedButton(
-                    onPressed: _loading ? null : _showContractorPicker,
-                    style: OutlinedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(vertical: 4),
-                      side: const BorderSide(color: Color(0xFF9EE7B7)),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-                    ),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: const [
-                        Icon(Icons.person_add_alt_1, color: Color(0xFF9EE7B7), size: 22),
-                        SizedBox(height: 2),
-                        Text(
-                          "Assign Specific",
-                          style: TextStyle(
-                            color: Color(0xFF9EE7B7),
-                            fontSize: 11,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Pressable(
+          onTap: toggle,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(DSpace.x2, DSpace.x2, DSpace.x4, DSpace.x2),
+            child: Row(
+              children: [
+                Checkbox(value: checked, onChanged: (_) => toggle()),
+                Expanded(
+                  child: Text(name, style: DText.body.copyWith(color: checked ? DColors.text : DColors.textSecondary)),
                 ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                flex: 2,
-                child: SizedBox(
-                  height: 58,
-                  child: ElevatedButton.icon(
-                    onPressed: _loading ? null : _publishProject,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF9EE7B7),
-                      foregroundColor: Colors.black,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(18),
-                      ),
-                    ),
-                    icon: _loading
-                        ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.black))
-                        : const Icon(Icons.public, size: 22),
-                    label: const Text("Publish to All",
-                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          const Center(
-            child: Text(
-              "Publish to get offers from everyone, or Assign to start immediately.",
-              style: TextStyle(color: Colors.white38, fontSize: 11),
-              textAlign: TextAlign.center,
+                Text('per $unit', style: DText.meta.copyWith(fontSize: 11)),
+              ],
             ),
           ),
-        ],
+        ),
+        AnimatedSize(
+          duration: DMotion.base,
+          curve: DMotion.curve,
+          alignment: Alignment.topCenter,
+          child: !checked
+              ? const SizedBox(width: double.infinity)
+              : Padding(
+                  padding: const EdgeInsets.fromLTRB(DSpace.x4, 0, DSpace.x4, DSpace.x3),
+                  child: Wrap(
+                    spacing: DSpace.x2,
+                    runSpacing: DSpace.x2,
+                    children: [
+                      for (final v in list)
+                        _VariantChip(
+                          label: '${v['label'] ?? v['key']}',
+                          price: v['pricePerUnit'] is num ? v['pricePerUnit'] as num : num.tryParse('${v['pricePerUnit']}'),
+                          selected: current == '${v['key']}',
+                          onTap: () => setState(() => _selectedVariant[id] = '${v['key']}'),
+                        ),
+                    ],
+                  ),
+                ),
+        ),
       ],
+    );
+  }
+
+  // ---------- Step 5 ----------
+  Widget _buildStepEstimate() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _stepTitle('Your estimate', 'Saved to the project. Publish it so contractors can send offers, or send it to one contractor'),
+        if (_estimate == null)
+          const DEmptyState(icon: Icons.calculate_outlined, title: 'No estimate yet')
+        else
+          EstimateView(estimation: _estimate!, onDownload: _loading ? null : _downloadEstimate),
+        const SizedBox(height: DSpace.x6),
+        DPrimaryButton(label: 'Publish to all contractors', loading: _loading, onPressed: _loading ? null : _publishProject),
+        const SizedBox(height: DSpace.x3),
+        DSecondaryButton(label: 'Send to one contractor', onPressed: _loading ? null : _showContractorPicker),
+        const SizedBox(height: DSpace.x2),
+        TextButton(
+          onPressed: _loading ? null : () => Navigator.pop(context, true),
+          child: const Text('Keep as draft'),
+        ),
+      ],
+    );
+  }
+}
+
+class _Segmented extends StatelessWidget {
+  const _Segmented({required this.options, required this.value, required this.onChanged});
+  final List<(String, String)> options;
+  final String value;
+  final ValueChanged<String> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(DSpace.x1),
+      decoration: BoxDecoration(
+        color: DColors.card,
+        borderRadius: BorderRadius.circular(DRadius.control + DSpace.x1),
+        border: Border.all(color: DColors.hairline),
+      ),
+      child: Row(
+        children: [
+          for (final (v, label) in options)
+            Expanded(
+              child: Pressable(
+                onTap: () => onChanged(v),
+                child: AnimatedContainer(
+                  duration: DMotion.fast,
+                  curve: DMotion.curve,
+                  height: 36,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: v == value ? DColors.raised : Colors.transparent,
+                    borderRadius: BorderRadius.circular(DRadius.control),
+                    border: Border.all(color: v == value ? DColors.hairlineStrong : Colors.transparent),
+                  ),
+                  child: Text(label, style: DText.label.copyWith(color: v == value ? DColors.text : DColors.textSecondary)),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _VariantChip extends StatelessWidget {
+  const _VariantChip({required this.label, this.price, required this.selected, required this.onTap});
+  final String label;
+  final num? price;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Pressable(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: DMotion.fast,
+        curve: DMotion.curve,
+        padding: const EdgeInsets.symmetric(horizontal: DSpace.x3, vertical: DSpace.x2),
+        decoration: BoxDecoration(
+          color: selected ? DColors.accentSoft : DColors.raised,
+          borderRadius: BorderRadius.circular(DRadius.control),
+          border: Border.all(color: selected ? DColors.accent.withValues(alpha: 0.5) : DColors.hairline),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(label, style: DText.label.copyWith(color: selected ? DColors.text : DColors.textSecondary)),
+            if (price != null && price! > 0)
+              Text(formatJod(price), style: DText.meta.copyWith(fontSize: 11)),
+          ],
+        ),
+      ),
     );
   }
 }

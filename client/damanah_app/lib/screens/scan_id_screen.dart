@@ -1,5 +1,7 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
+import '../widgets/auth_layout.dart';
+import '../widgets/ui.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart';
 
@@ -77,29 +79,18 @@ class _ScanIdScreenState extends State<ScanIdScreen> {
       });
 
       if (extracted == null && mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(
-              "Could not detect ID automatically. Please enter it manually.",
-            ),
-            duration: Duration(seconds: 2),
-          ),
-        );
+        showDSnack(context, "Could not read the number. Type it below", tone: DTone.negative);
       }
     } catch (e) {
       setState(() => _loading = false);
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text("Scan failed: $e")));
+      showDSnack(context, "Scan failed: $e", tone: DTone.negative);
     }
   }
 
   void _confirm() {
     if (_image == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Please scan your ID first")),
-      );
+      showDSnack(context, "Scan your ID first", tone: DTone.negative);
       return;
     }
 
@@ -108,16 +99,12 @@ class _ScanIdScreenState extends State<ScanIdScreen> {
 
     // ✅ التحقق من الطول (10 أرقام)
     if (!RegExp(r'^[0-9]{10}$').hasMatch(nid)) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("National ID must be exactly 10 digits")),
-      );
+      showDSnack(context, "National ID must be exactly 10 digits", tone: DTone.negative);
       return;
     }
     // ✅ التحقق من الاسم الكامل
     if (fullName.isEmpty || fullName.length < 5) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Please enter your full name (English)")),
-      );
+      showDSnack(context, "Enter your full name in English", tone: DTone.negative);
       return;
     }
 
@@ -141,107 +128,63 @@ class _ScanIdScreenState extends State<ScanIdScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text("Scan Identity Document")),
-      body: Padding(
-        padding: const EdgeInsets.all(16),
-        child: SingleChildScrollView(
-          // إضافة Scroll لتجنب overflow
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              // زر الالتقاط
-              ElevatedButton.icon(
-                onPressed: _loading ? null : _pickAndScan,
-                icon: const Icon(Icons.camera_alt),
-                label: Text(_image == null ? "Take Photo" : "Retake Photo"),
-                style: ElevatedButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                ),
-              ),
-
-              const SizedBox(height: 12),
-
-              if (_loading) const LinearProgressIndicator(),
-
-              const SizedBox(height: 12),
-
-              // عرض الصورة الملتقطة
-              if (_image != null)
-                Container(
-                  height: 200,
-                  decoration: BoxDecoration(
-                    border: Border.all(color: Colors.grey),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(8),
-                    child: Image.file(_image!, fit: BoxFit.cover),
-                  ),
-                )
-              else
-                Container(
-                  height: 200,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: Colors.grey[200],
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: Colors.grey.shade400),
-                  ),
-                  child: const Text(
-                    "No image captured",
-                    style: TextStyle(color: Colors.grey),
-                  ),
-                ),
-
-              const SizedBox(height: 20),
-
-              // حقل الاسم الإنجليزي
-              const SizedBox(height: 20),
-
-              // ===== Full Name (Editable) =====
-              TextField(
-                controller: _fullNameCtrl,
-                textCapitalization: TextCapitalization.words,
-                decoration: const InputDecoration(
-                  labelText: "Full Name (English)",
-                  hintText: "e.g. MOHAMMAD BASAM TELFAH",
-                  border: OutlineInputBorder(),
-                  prefixIcon: Icon(Icons.person),
-                ),
-              ),
-
-              // حقل الرقم الوطني
-              TextField(
-                controller: _nationalIdCtrl,
-                keyboardType: TextInputType.number,
-                decoration: const InputDecoration(
-                  labelText: "National ID Number",
-                  hintText: "Scanned number (editable)",
-                  border: OutlineInputBorder(),
-                  prefixIcon: Icon(Icons.badge),
-                ),
-              ),
-
-              const SizedBox(height: 20),
-
-              // زر التأكيد
-              ElevatedButton(
-                onPressed: _loading ? null : _confirm,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.green, // لون مميز للتأكيد
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                ),
-                child: const Text(
-                  "Confirm & Use This ID",
-                  style: TextStyle(fontSize: 16),
-                ),
-              ),
-            ],
+    return AuthLayout(
+      title: 'Scan your ID',
+      subtitle: 'Photograph the front of your national ID in good light. Check the number and name before you confirm',
+      children: [
+        AspectRatio(
+          aspectRatio: 1.586, // ID-1 card
+          child: DCard(
+            padding: EdgeInsets.zero,
+            onTap: _loading ? null : _pickAndScan,
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(DRadius.card - 1),
+              child: _image == null
+                  ? Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const DIconBox(Icons.photo_camera_outlined, size: 48),
+                        const SizedBox(height: DSpace.x3),
+                        Text('Tap to open the camera', style: DText.secondary),
+                      ],
+                    )
+                  : Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        Image.file(_image!, fit: BoxFit.cover, cacheWidth: 1200),
+                        if (_loading)
+                          const ColoredBox(color: Color(0x99141415), child: DLoading()),
+                      ],
+                    ),
+            ),
           ),
         ),
-      ),
+        const SizedBox(height: DSpace.x3),
+        if (_image != null)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: _loading ? null : _pickAndScan,
+              icon: const Icon(Icons.refresh_rounded, size: 18),
+              label: const Text('Scan again'),
+            ),
+          ),
+        const SizedBox(height: DSpace.x4),
+        DField(
+          label: 'National ID number',
+          controller: _nationalIdCtrl,
+          hint: '10 digits',
+          keyboardType: TextInputType.number,
+        ),
+        DField(
+          label: 'Full name in English',
+          controller: _fullNameCtrl,
+          hint: 'As written on the ID',
+          textInputAction: TextInputAction.done,
+        ),
+        const SizedBox(height: DSpace.x4),
+        DPrimaryButton(label: 'Use this ID', onPressed: _loading ? null : _confirm),
+      ],
     );
   }
 }

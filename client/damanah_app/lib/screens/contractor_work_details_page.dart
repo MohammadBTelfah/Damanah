@@ -1,5 +1,6 @@
-import 'dart:async';
 import 'package:flutter/material.dart';
+import '../widgets/estimate_view.dart';
+import '../widgets/ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../config/api_config.dart';
@@ -53,19 +54,6 @@ String? get _profileUrl {
     return ApiConfig.join(finalPath);
   }
   
-  Color _getStatusColor(String status) {
-    switch (status.toLowerCase()) {
-      case 'in_progress':
-        return Colors.blueAccent;
-      case 'completed':
-        return Colors.green;
-      case 'cancelled':
-        return Colors.red;
-      default:
-        return Colors.grey;
-    }
-  }
-
   Future<void> _changeStatus(String? newStatus) async {
     if (newStatus == null || newStatus == _currentStatus) return;
 
@@ -82,19 +70,12 @@ String? get _profileUrl {
         _isUpdating = false;
       });
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text("Status updated!"), backgroundColor: Colors.green),
-        );
+        showDSnack(context, 'Status updated', tone: DTone.positive);
       }
     } catch (e) {
       setState(() => _isUpdating = false);
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(e.toString().replaceFirst("Exception: ", "")),
-            backgroundColor: Colors.red,
-          ),
-        );
+        showDSnack(context, e.toString().replaceFirst('Exception: ', ''), tone: DTone.negative);
       }
     }
   }
@@ -105,325 +86,168 @@ String? get _profileUrl {
     }
   }
 
+  Future<void> _confirmStatus(String status) async {
+    final completing = status == 'completed';
+    final ok = await confirmDialog(
+      context,
+      title: completing ? 'Mark as completed?' : 'Cancel this project?',
+      message: completing ? 'The client is told the work is finished.' : 'The client is told and the contract is cancelled.',
+      confirm: completing ? 'Mark completed' : 'Cancel project',
+      danger: !completing,
+    );
+    if (ok) await _changeStatus(status);
+  }
+
   @override
   Widget build(BuildContext context) {
-    final project = widget.project;
-    
-    // --- استخراج البيانات ---
-    final title = project['title'] ?? "Untitled";
-    final description = project['description'] ?? "No description.";
-    final location = project['location'] ?? "Unknown";
-    final area = project['area']?.toString() ?? "-";
-    final floors = project['floors']?.toString() ?? "-";
-    final buildingType = project['buildingType'] ?? "-";
-    final finishingLevel = project['finishingLevel'] ?? "-";
-
-    // استخراج تفاصيل المخطط
-    String rooms = "-";
-    String bathrooms = "-";
-    if (project['planAnalysis'] != null && project['planAnalysis'] is Map) {
-      rooms = project['planAnalysis']['rooms']?.toString() ?? "-";
-      bathrooms = project['planAnalysis']['bathrooms']?.toString() ?? "-";
+    final p = widget.project;
+    String cap(dynamic x) {
+      final s = (x ?? '').toString().replaceAll('_', ' ');
+      return s.isEmpty ? '—' : s[0].toUpperCase() + s.substring(1);
     }
 
-    // البيانات المالية
-    final estimation = project['estimation'];
-    final totalCost = (estimation is Map) ? estimation['totalCost']?.toString() : "0";
-    final currency = (estimation is Map) ? (estimation['currency'] ?? "JOD") : "JOD";
-    
-    List<dynamic> materialsList = [];
-    if (estimation is Map && estimation['items'] is List) {
-      materialsList = estimation['items'];
-    }
-
-    // بيانات العميل
-    final owner = project['owner'];
-    final clientName = (owner is Map) ? (owner['name'] ?? "Client") : "Unknown";
-    final clientPhone = (owner is Map) ? (owner['phone'] ?? "") : "";
-    final clientImageUrl = _profileUrl;
+    final title = (p['title'] ?? 'Project').toString();
+    final location = (p['location'] ?? '').toString();
+    final desc = (p['description'] ?? '').toString().trim();
+    final pa = p['planAnalysis'] is Map ? p['planAnalysis'] as Map : const {};
+    final est = p['estimation'] is Map ? Map<String, dynamic>.from(p['estimation']) : null;
+    final hasEst = est != null && est['items'] is List && (est['items'] as List).isNotEmpty;
+    final agreed = p['agreedPrice'] is num ? p['agreedPrice'] as num : num.tryParse('${p['agreedPrice']}');
+    final owner = p['owner'] is Map ? p['owner'] as Map : const {};
+    final clientName = (owner['name'] ?? 'Client').toString();
+    final clientPhone = (owner['phone'] ?? '').toString().trim();
+    final inProgress = _currentStatus == 'in_progress';
 
     return Scaffold(
-      backgroundColor: const Color(0xFF0F261F),
       appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        title: const Text("Project Details", style: TextStyle(color: Colors.white)),
-        iconTheme: const IconThemeData(color: Colors.white),
+        title: const Text('Project'),
+        actions: [
+          if (inProgress)
+            PopupMenuButton<String>(
+              tooltip: 'More',
+              icon: const Icon(Icons.more_horiz_rounded),
+              onSelected: _confirmStatus,
+              itemBuilder: (_) => [
+                PopupMenuItem(
+                  value: 'cancelled',
+                  child: Text('Cancel project', style: DText.body.copyWith(color: DColors.negative)),
+                ),
+              ],
+            ),
+        ],
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // 🔥 إضافة العنوان هنا 🔥
-            const Text(
-              "Client Details",
-              style: TextStyle(
-                color: Colors.white,
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-              ),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(DSpace.page, DSpace.x2, DSpace.page, DSpace.x10),
+        children: [
+          FadeRise(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(title, style: DText.title),
+                      if (location.isNotEmpty) ...[
+                        const SizedBox(height: DSpace.x1),
+                        Text(location, style: DText.secondary),
+                      ],
+                    ],
+                  ),
+                ),
+                const SizedBox(width: DSpace.x3),
+                Padding(padding: const EdgeInsets.only(top: 6), child: DStatus(_currentStatus)),
+              ],
             ),
-            const SizedBox(height: 12),
-
-            // ===========================
-            // 1. كارت العميل
-            // ===========================
-            Container(
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                color: const Color(0xFF1B3A35),
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: Colors.white10),
-              ),
-              child: Column(
-                children: [
-                  Row(
-                    children: [
-                      CircleAvatar(
-                        radius: 35,
-                        backgroundImage: clientImageUrl != null
-                            ? NetworkImage(clientImageUrl)
-                            : null,
-                        child: clientImageUrl == null
-                            ? const Icon(Icons.person, size: 35, color: Colors.white70)
-                            : null,
-                      ),
-                      const SizedBox(width: 16),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(clientName, style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
-                            const Text("Project Owner", style: TextStyle(color: Color(0xFF9EE7B7), fontSize: 12)),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 20),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: _ActionButton(
-                          icon: Icons.call,
-                          label: "Call",
-                          color: const Color(0xFF4CAF50),
-                          onTap: () { if (clientPhone.isNotEmpty) _launchUri(Uri.parse("tel:$clientPhone")); },
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: _ActionButton(
-                          icon: Icons.chat,
-                          label: "WhatsApp",
-                          color: const Color(0xFF25D366),
-                          onTap: () { if (clientPhone.isNotEmpty) _launchUri(Uri.parse("https://wa.me/${clientPhone.replaceAll(' ', '')}")); },
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-            
-            const SizedBox(height: 24),
-
-            // ===========================
-            // 2. تفاصيل المشروع
-            // ===========================
-            const Text("Project Information", style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
-            const SizedBox(height: 12),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                color: const Color(0xFF1B3A35),
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: Colors.white10),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _InfoRow(label: "Project Name", value: title),
-                  const SizedBox(height: 16),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      const Text("Status", style: TextStyle(color: Colors.white54, fontSize: 13)),
-                      _isUpdating
-                          ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                          : Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 12),
-                              decoration: BoxDecoration(
-                                color: _getStatusColor(_currentStatus).withOpacity(0.2),
-                                borderRadius: BorderRadius.circular(8),
-                                border: Border.all(color: _getStatusColor(_currentStatus).withOpacity(0.5)),
-                              ),
-                              child: DropdownButtonHideUnderline(
-                                child: DropdownButton<String>(
-                                  value: _currentStatus,
-                                  dropdownColor: const Color(0xFF1B3A35),
-                                  icon: Icon(Icons.arrow_drop_down, color: _getStatusColor(_currentStatus)),
-                                  items: const [
-                                    DropdownMenuItem(value: "in_progress", child: Text("IN PROGRESS", style: TextStyle(color: Colors.blueAccent))),
-                                    DropdownMenuItem(value: "completed", child: Text("COMPLETED", style: TextStyle(color: Colors.green))),
-                                    DropdownMenuItem(value: "cancelled", child: Text("CANCELLED", style: TextStyle(color: Colors.red))),
-                                  ],
-                                  onChanged: _changeStatus,
-                                ),
-                              ),
-                            ),
-                    ],
-                  ),
-                  
-                  const Divider(color: Colors.white24, height: 30),
-
-                  _InfoRow(label: "Location", value: location),
-                  const SizedBox(height: 16),
-                  Row(
-                    children: [
-                      Expanded(child: _InfoRow(label: "Area", value: "$area m²")),
-                      Expanded(child: _InfoRow(label: "Floors", value: floors)),
-                    ],
-                  ),
-
-                  const Divider(color: Colors.white24, height: 30),
-
-                  const Text("Construction Specs", style: TextStyle(color: Color(0xFF9EE7B7), fontSize: 12, fontWeight: FontWeight.bold)),
-                  const SizedBox(height: 10),
-                  Row(
-                    children: [
-                      Expanded(child: _InfoRow(label: "Building Type", value: buildingType)),
-                      Expanded(child: _InfoRow(label: "Finishing Level", value: finishingLevel)),
-                    ],
-                  ),
-
-                  const Divider(color: Colors.white24, height: 30),
-
-                  const Text("Plan Details", style: TextStyle(color: Color(0xFF9EE7B7), fontSize: 12, fontWeight: FontWeight.bold)),
-                  const SizedBox(height: 10),
-                  Row(
-                    children: [
-                      Expanded(child: _InfoRow(label: "Rooms", value: rooms)),
-                      Expanded(child: _InfoRow(label: "Bathrooms", value: bathrooms)),
-                    ],
-                  ),
-
-                  const Divider(color: Colors.white24, height: 30),
-
-                  const Text("Description", style: TextStyle(color: Colors.white54, fontSize: 13)),
-                  const SizedBox(height: 6),
-                  Text(description, style: const TextStyle(color: Colors.white, height: 1.5)),
-                ],
-              ),
-            ),
-
-            const SizedBox(height: 24),
-
-            // ===========================
-            // 3. الأمور المالية
-            // ===========================
-            const Text("Financial & Materials", style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
-            const SizedBox(height: 12),
-            Container(
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                color: const Color(0xFF1B3A35),
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: Colors.white10),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      const Text("Estimated Cost", style: TextStyle(color: Colors.white54)),
-                      Text("$totalCost $currency", style: const TextStyle(color: Color(0xFF9EE7B7), fontSize: 18, fontWeight: FontWeight.bold)),
-                    ],
-                  ),
-                  const Divider(color: Colors.white10, height: 24),
-                  
-                  const Text("Materials", style: TextStyle(color: Colors.white54)),
-                  const SizedBox(height: 12),
-                  
-                  if (materialsList.isEmpty)
-                    const Text("No materials specified.", style: TextStyle(color: Colors.white30, fontStyle: FontStyle.italic))
-                  else
-                    Wrap(
-                      spacing: 8, 
-                      runSpacing: 8,
-                      children: materialsList.map((item) {
-                        String name = item is Map ? (item['name'] ?? "Material") : item.toString();
-                        return Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                          decoration: BoxDecoration(
-                            color: Colors.white.withOpacity(0.1),
-                            borderRadius: BorderRadius.circular(8),
-                            border: Border.all(color: Colors.white24),
-                          ),
-                          child: Text(
-                            name,
-                            style: const TextStyle(color: Colors.white, fontSize: 13),
-                          ),
-                        );
-                      }).toList(),
-                    ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 40),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _InfoRow extends StatelessWidget {
-  final String label;
-  final String value;
-  const _InfoRow({required this.label, required this.value});
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(label, style: const TextStyle(color: Colors.white54, fontSize: 13)),
-        const SizedBox(height: 4),
-        Text(value, style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w600)),
-      ],
-    );
-  }
-}
-
-class _ActionButton extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final Color color;
-  final VoidCallback onTap;
-  const _ActionButton({required this.icon, required this.label, required this.color, required this.onTap});
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: color.withOpacity(0.2),
-      borderRadius: BorderRadius.circular(12),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 12),
-          alignment: Alignment.center,
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(icon, color: color, size: 20),
-              const SizedBox(width: 8),
-              Text(label, style: TextStyle(color: color, fontWeight: FontWeight.bold)),
-            ],
           ),
-        ),
+          const SizedBox(height: DSpace.x6),
+          if (agreed != null && agreed > 0) ...[
+            DCard(child: DFigure(label: 'Agreed price', value: formatJod(agreed, withUnit: false), unit: 'JOD', large: true)),
+            const SizedBox(height: DSpace.x3),
+          ],
+          if (inProgress) ...[
+            DPrimaryButton(
+              label: 'Mark as completed',
+              loading: _isUpdating,
+              onPressed: _isUpdating ? null : () => _confirmStatus('completed'),
+            ),
+            const SizedBox(height: DSpace.x3),
+          ],
+          const SizedBox(height: DSpace.x5),
+          const DSectionHeader('Client'),
+          DCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    DAvatar(name: clientName, imageUrl: _profileUrl, size: 40),
+                    const SizedBox(width: DSpace.x3),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(clientName, style: DText.bodyStrong),
+                          if (clientPhone.isNotEmpty) Text(clientPhone, style: DText.meta),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                if (clientPhone.isNotEmpty) ...[
+                  const SizedBox(height: DSpace.x4),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: DSecondaryButton(
+                          label: 'Call',
+                          icon: Icons.call_outlined,
+                          onPressed: () => _launchUri(Uri(scheme: 'tel', path: clientPhone)),
+                        ),
+                      ),
+                      const SizedBox(width: DSpace.x3),
+                      Expanded(
+                        child: DSecondaryButton(
+                          label: 'WhatsApp',
+                          icon: Icons.chat_outlined,
+                          onPressed: () {
+                            var n = clientPhone.replaceAll(RegExp(r'[\s-]+'), '');
+                            if (n.startsWith('0')) n = '962${n.substring(1)}';
+                            _launchUri(Uri.parse('https://wa.me/$n'));
+                          },
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(height: DSpace.x8),
+          const DSectionHeader('Details'),
+          DCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                DInfoRow('Floor area', p['area'] == null ? '—' : '${p['area']} m²', mono: true),
+                DInfoRow('Floors', '${p['floors'] ?? '—'}', mono: true),
+                DInfoRow('Rooms per floor', '${pa['rooms'] ?? '—'}', mono: true),
+                DInfoRow('Bathrooms per floor', '${pa['bathrooms'] ?? '—'}', mono: true),
+                DInfoRow('Building type', cap(p['buildingType'])),
+                DInfoRow('Finishing', cap(p['finishingLevel'])),
+                if (desc.isNotEmpty) ...[
+                  const DDivider(),
+                  Text(desc, style: DText.secondary.copyWith(height: 1.5)),
+                ],
+              ],
+            ),
+          ),
+          if (hasEst) ...[
+            const SizedBox(height: DSpace.x8),
+            const DSectionHeader('Estimate'),
+            EstimateView(estimation: est),
+          ],
+        ],
       ),
     );
   }
