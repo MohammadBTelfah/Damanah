@@ -3,7 +3,8 @@ import 'new_password_screen.dart';
 
 class TokenScreen extends StatefulWidget {
   final String role; // client / contractor
-  const TokenScreen({super.key, required this.role});
+  final String email; // the reset code is checked against this account
+  const TokenScreen({super.key, required this.role, required this.email});
 
   @override
   State<TokenScreen> createState() => _TokenScreenState();
@@ -94,7 +95,8 @@ class _TokenScreenState extends State<TokenScreen> {
                       MaterialPageRoute(
                         builder: (_) => NewPasswordScreen(
                           role: widget.role,
-                          otp: otp, // ✅ بدل token
+                          otp: otp,
+                          email: widget.email,
                         ),
                       ),
                     );

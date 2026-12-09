@@ -1,4 +1,6 @@
 const router = require("express").Router();
+const { validate } = require("../../middleware/validate");
+const { loginLimiter, registerLimiter, emailLimiter } = require("../../middleware/rateLimiters");
 const contractorAuth = require("../../controllers/Auth/contractorAuthcontroller");
 
 // ✅ التعديل 1: استدعاء الأداة المناسبة (uploadContractorDoc)
@@ -10,6 +12,7 @@ const { uploadContractorDoc } = require("../../utils/upload");
 // register
 router.post(
   "/register",
+  registerLimiter,
   // ✅ التعديل 2: استخدام uploadContractorDoc بدلاً من upload
   // هذه الأداة مهيأة لقبول الصور والملفات (PDF) معاً
   uploadContractorDoc.fields([
@@ -21,12 +24,12 @@ router.post(
 );
 
 // login
-router.post("/login", contractorAuth.login);
+router.post("/login", loginLimiter, validate("login"), contractorAuth.login);
 
 // ✅ email verification
 router.get("/verify-email/:token", contractorAuth.verifyEmail);
 
 // ✅ resend verification email
-router.post("/resend-verification", contractorAuth.resendVerificationEmail);
+router.post("/resend-verification", emailLimiter, validate("resendVerification"), contractorAuth.resendVerificationEmail);
 
 module.exports = router;

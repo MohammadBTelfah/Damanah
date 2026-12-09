@@ -1,4 +1,5 @@
 const router = require("express").Router();
+const { validate } = require("../../middleware/validate");
 const me = require("../../controllers/meController");
 const {
   protect,
@@ -35,7 +36,7 @@ router.put(
   me.changePassword
 );
 
-router.post("/forgot-password", forgotPasswordLimiter, me.forgotPassword);
-router.post("/reset-password", resetPasswordLimiter, me.resetPassword);
+router.post("/forgot-password", forgotPasswordLimiter, validate("forgotPassword"), me.forgotPassword);
+router.post("/reset-password", resetPasswordLimiter, validate("resetPassword"), me.resetPassword);
 
 module.exports = router;

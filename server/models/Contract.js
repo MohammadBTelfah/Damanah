@@ -1,4 +1,5 @@
 const mongoose = require("mongoose");
+const { signPrivateUrl } = require("../utils/privateAsset");
 
 const contractSchema = new mongoose.Schema(
   {
@@ -63,12 +64,14 @@ const contractSchema = new mongoose.Schema(
       default: null,
     },
 
+    // Stored as the private Cloudinary URL; read as a short-lived download link
     contractFile: {
       type: String,
       default: null,
+      get: signPrivateUrl,
     },
   },
-  { timestamps: true }
+  { timestamps: true, toJSON: { getters: true }, toObject: { getters: true } }
 );
 
 module.exports = mongoose.model("Contract", contractSchema);

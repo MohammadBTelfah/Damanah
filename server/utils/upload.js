@@ -15,8 +15,10 @@ const profileStorage = new CloudinaryStorage({
 const docStorage = new CloudinaryStorage({
   cloudinary: cloudinary,
   params: {
-    folder: "damanah/documents", // غيرت الاسم ليكون عاماً أكثر
-    resource_type: "auto", 
+    folder: "damanah/documents",
+    resource_type: "auto",
+    // ID cards and licences are private: only reachable through short-lived signed links (utils/privateAsset.js)
+    type: "authenticated",
     allowed_formats: ["jpg", "png", "jpeg", "pdf"],
   },
 });
@@ -30,10 +32,26 @@ const planStorage = new CloudinaryStorage({
   },
 });
 
-const uploadProfileImage = multer({ storage: profileStorage });
-const uploadIdentityDoc = multer({ storage: docStorage });   // ✅ يدعم PDF
-const uploadContractorDoc = multer({ storage: docStorage }); // ✅ يدعم PDF الآن
-const uploadPlan = multer({ storage: planStorage });
+const MB = 1024 * 1024;
+// By extension: the Flutter http client sends application/octet-stream.
+// Cloudinary allowed_formats still verifies the real format.
+const IMAGE_TYPES = ["jpg", "jpeg", "png", "webp"];
+const DOC_TYPES = ["jpg", "jpeg", "png", "pdf"];
+
+// Size/count limits and a type check before anything is sent to Cloudinary
+function uploader(storage, allowed, fileSizeMb, files) {
+  return multer({
+    storage,
+    limits: { fileSize: fileSizeMb * MB, files, fields: 30 },
+    fileFilter: (req, file, cb) =>
+      allowed.includes(String(file.originalname || "").split(".").pop().toLowerCase()) ? cb(null, true) : cb(new Error("Unsupported file type")),
+  });
+}
+
+const uploadProfileImage = uploader(profileStorage, IMAGE_TYPES, 5, 1);
+const uploadIdentityDoc = uploader(docStorage, DOC_TYPES, 10, 2);
+const uploadContractorDoc = uploader(docStorage, DOC_TYPES, 10, 3);
+const uploadPlan = uploader(planStorage, DOC_TYPES, 15, 1);
 module.exports = {
   uploadProfileImage,
   uploadIdentityDoc,

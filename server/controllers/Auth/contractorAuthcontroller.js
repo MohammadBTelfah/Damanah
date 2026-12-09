@@ -1,5 +1,5 @@
 const bcrypt = require("bcryptjs");
-const jwt = require("jsonwebtoken");
+const { signToken: signTokenFor } = require("../../utils/token");
 const crypto = require("crypto");
 
 const Contractor = require("../../models/Contractor");
@@ -46,9 +46,7 @@ async function ensureUniqueAcrossAll({ email, phone }) {
 }
 
 function signToken(userId) {
-  return jwt.sign({ id: userId, role: "contractor" }, process.env.JWT_SECRET, {
-    expiresIn: "30d",
-  });
+  return signTokenFor(userId, "contractor");
 }
 
 // ✅ helper: send verification email

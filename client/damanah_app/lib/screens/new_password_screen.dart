@@ -4,11 +4,13 @@ import '../services/auth_service.dart';
 class NewPasswordScreen extends StatefulWidget {
   final String role;
   final String otp;
+  final String email;
 
   const NewPasswordScreen({
     super.key,
     required this.role,
     required this.otp,
+    required this.email,
   });
 
   @override
@@ -66,11 +68,13 @@ class _NewPasswordScreenState extends State<NewPasswordScreen> {
       if (widget.role == 'client') {
         await _authService.resetPasswordClient(
           otp: widget.otp,
+          email: widget.email,
           newPassword: pass,
         );
       } else {
         await _authService.resetPasswordContractor(
           otp: widget.otp,
+          email: widget.email,
           newPassword: pass,
         );
       }

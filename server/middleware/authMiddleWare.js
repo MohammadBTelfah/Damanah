@@ -1,4 +1,4 @@
-const jwt = require("jsonwebtoken");
+const { verifyToken } = require("../utils/token");
 
 const Client = require("../models/Client");
 const Contractor = require("../models/Contractor");
@@ -22,7 +22,7 @@ exports.protect = async (req, res, next) => {
       return res.status(401).json({ message: "No token provided" });
     }
 
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    const decoded = verifyToken(token);
 
     if (!decoded?.role || !decoded?.id) {
       return res.status(401).json({ message: "Invalid token payload" });
@@ -36,6 +36,11 @@ exports.protect = async (req, res, next) => {
     const user = await Model.findById(decoded.id).select("-password");
     if (!user) {
       return res.status(401).json({ message: "User not found" });
+    }
+
+    // Tokens issued before the last password change are no longer valid
+    if (user.passwordChangedAt && decoded.iat * 1000 < user.passwordChangedAt.getTime() - 1000) {
+      return res.status(401).json({ message: "Session expired. Please log in again." });
     }
 
     // ✅ نخلي role موجود حتى لو مش مخزن بالـ DB

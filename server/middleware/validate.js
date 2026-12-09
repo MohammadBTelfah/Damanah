@@ -1,0 +1,54 @@
+// Request body validation (zod). Unknown keys are dropped; types are coerced where the app sends strings.
+const { z } = require("zod");
+
+const objectId = z.string().regex(/^[a-f\d]{24}$/i, "Invalid id");
+const email = z.string().trim().toLowerCase().email().max(254);
+const role = z.enum(["client", "contractor", "admin"]);
+const text = (max) => z.string().trim().max(max);
+// "" and null from forms mean "not given"
+const blankable = (schema) => z.preprocess((v) => (v === "" || v === null ? undefined : v), schema.optional());
+
+const schemas = {
+  login: z.object({ email, password: z.string().min(1).max(128) }),
+  resendVerification: z.object({ email }),
+  forgotPassword: z.object({ role, email }),
+  resetPassword: z.object({
+    role,
+    email,
+    otp: z.string().trim().regex(/^[1-9]\d{5}$/, "OTP must be 6 digits"),
+    newPassword: z.string().min(8).max(128),
+  }),
+  offer: z.object({
+    price: z.coerce.number().positive().max(100_000_000),
+    message: text(1000).optional().default(""),
+  }),
+  contractorRef: z.object({ contractorId: objectId }),
+  projectStatus: z.object({ status: z.enum(["completed", "cancelled"]) }),
+  createContract: z.object({
+    project: objectId,
+    durationMonths: blankable(z.coerce.number().int().min(1).max(120)),
+    paymentTerms: text(3000).optional(),
+    projectDescription: text(3000).optional(),
+    terms: text(5000).optional(),
+    startDate: blankable(z.coerce.date()),
+    endDate: blankable(z.coerce.date()),
+    materialsAndServices: z.array(text(300)).max(200).optional(),
+  }),
+};
+
+function validate(name) {
+  const schema = schemas[name];
+  if (!schema) throw new Error(`Unknown schema ${name}`);
+  return (req, res, next) => {
+    const result = schema.safeParse(req.body ?? {});
+    if (!result.success) {
+      const issue = result.error.issues[0];
+      const field = issue.path.join(".") || "body";
+      return res.status(400).json({ message: `Invalid ${field}: ${issue.message}` });
+    }
+    req.body = result.data;
+    next();
+  };
+}
+
+module.exports = { validate, schemas };

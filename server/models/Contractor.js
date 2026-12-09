@@ -1,4 +1,5 @@
 const mongoose = require("mongoose");
+const { signPrivateUrl } = require("../utils/privateAsset");
 
 const contractorSchema = new mongoose.Schema(
   {
@@ -14,7 +15,7 @@ const contractorSchema = new mongoose.Schema(
     /* ================= Identity (الهوية الشخصية) ================= */
 
     // 1. صورة الهوية (رابط Cloudinary)
-    identityDocument: { type: String, default: null },
+    identityDocument: { type: String, default: null, get: signPrivateUrl }, // private: signed link on read
 
     // 2. الرقم الوطني النهائي المعتمد (يدوي أو موافقة أدمن)
     nationalId: { type: String, default: null },
@@ -44,7 +45,7 @@ const contractorSchema = new mongoose.Schema(
     /* ================= Contractor Documents (الوثائق المهنية) ================= */
 
     // وثيقة المقاول المهنية (رخصة مهن / سجل تجاري) - رابط Cloudinary
-    contractorDocument: { type: String, default: null },
+    contractorDocument: { type: String, default: null, get: signPrivateUrl }, // private: signed link on read
 
     // حالة التحقق من وثائق المقاولة (منفصلة عن الهوية الشخصية)
     contractorStatus: {
@@ -62,9 +63,11 @@ const contractorSchema = new mongoose.Schema(
     emailVerificationExpires: { type: Date, default: null },
 
     resetPasswordToken: { type: String, default: null },
+    resetPasswordAttempts: { type: Number, default: 0 },
+    passwordChangedAt: { type: Date, default: null },
     resetPasswordExpires: { type: Date, default: null },
   },
-  { timestamps: true }
+  { timestamps: true, toJSON: { getters: true }, toObject: { getters: true } }
 );
 
 module.exports = mongoose.model("Contractor", contractorSchema);

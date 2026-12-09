@@ -1,4 +1,5 @@
 const mongoose = require("mongoose");
+const { signPrivateUrl } = require("../utils/privateAsset");
 
 const clientSchema = new mongoose.Schema(
   {
@@ -13,7 +14,7 @@ const clientSchema = new mongoose.Schema(
     /* ================= Identity (الهوية) ================= */
 
     // 1. صورة الهوية (رابط Cloudinary)
-    identityDocument: { type: String, default: null },
+    identityDocument: { type: String, default: null, get: signPrivateUrl }, // private: signed link on read
 
     // 2. الرقم الوطني النهائي المعتمد (يوضع يدوياً أو يُعتمد من الأدمن)
     nationalId: { type: String, default: null },
@@ -53,9 +54,11 @@ const clientSchema = new mongoose.Schema(
     emailVerificationExpires: { type: Date, default: null },
 
     resetPasswordToken: { type: String, default: null },
+    resetPasswordAttempts: { type: Number, default: 0 },
+    passwordChangedAt: { type: Date, default: null },
     resetPasswordExpires: { type: Date, default: null },
   },
-  { timestamps: true }
+  { timestamps: true, toJSON: { getters: true }, toObject: { getters: true } }
 );
 
 module.exports = mongoose.model("Client", clientSchema);

@@ -225,6 +225,7 @@ class AuthService {
 
   // ✅ Reset Password (Client)
   Future<Map<String, dynamic>> resetPasswordClient({
+    required String email,
     required String otp,
     required String newPassword,
   }) async {
@@ -235,6 +236,7 @@ class AuthService {
       headers: {'Content-Type': 'application/json'},
       body: jsonEncode({
         'role': 'client',
+        'email': email.trim(),
         'otp': otp,
         'newPassword': newPassword,
       }),
@@ -430,6 +432,7 @@ Future<Map<String, dynamic>> registerContractor({
 
   // ✅ Reset Password (Contractor)
   Future<Map<String, dynamic>> resetPasswordContractor({
+    required String email,
     required String otp,
     required String newPassword,
   }) async {
@@ -440,6 +443,7 @@ Future<Map<String, dynamic>> registerContractor({
       headers: {'Content-Type': 'application/json'},
       body: jsonEncode({
         'role': 'contractor',
+        'email': email.trim(),
         'otp': otp,
         'newPassword': newPassword,
       }),

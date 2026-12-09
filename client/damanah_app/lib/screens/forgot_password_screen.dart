@@ -68,7 +68,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
         if (!mounted) return;
         Navigator.pushReplacement(
           context,
-          MaterialPageRoute(builder: (_) => TokenScreen(role: widget.role)),
+          MaterialPageRoute(builder: (_) => TokenScreen(role: widget.role, email: email)),
         );
       });
     } catch (e) {

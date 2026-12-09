@@ -179,7 +179,8 @@ exports.changePassword = async (req, res) => {
       });
     }
 
-    user.password = await bcrypt.hash(newPassword, 10);
+    user.password = await bcrypt.hash(newPassword, 12);
+    user.passwordChangedAt = new Date();
     await user.save();
 
     return res.json({ message: "Password changed successfully" });
@@ -206,18 +207,18 @@ exports.forgotPassword = async (req, res) => {
 
     // ✅ Security: same response whether user exists or not
     if (!user) {
-      console.log("forgotPassword: email not found:", role, emailNorm);
       return res.json({ message: "If the email exists, an OTP was sent." });
     }
 
-    // ✅ OTP 6 digits, never starts with 0
-    const otp = String(Math.floor(100000 + Math.random() * 900000));
+    // OTP: 6 digits, never starts with 0, cryptographically random
+    const otp = String(crypto.randomInt(100000, 1000000));
 
     // ✅ hash OTP before storing
     const otpHash = crypto.createHash("sha256").update(otp).digest("hex");
 
     user.resetPasswordToken = otpHash;
     user.resetPasswordExpires = new Date(Date.now() + 15 * 60 * 1000); // 15 minutes
+    user.resetPasswordAttempts = 0;
     await user.save();
 
     // ✅ send email
@@ -233,8 +234,7 @@ exports.forgotPassword = async (req, res) => {
         `,
       });
 
-      console.log("✅ OTP email sent to:", user.email);
-      if (info) console.log("Email info:", info);
+      console.log("OTP email sent");
     } catch (e) {
       console.error("❌ sendEmail failed:", e);
       return res.status(500).json({ message: "Failed to send reset email" });
@@ -251,13 +251,14 @@ exports.forgotPassword = async (req, res) => {
 // ================== Reset Passowrd ================== //
 exports.resetPassword = async (req, res) => {
   try {
-    const { role, otp, newPassword } = req.body;
+    const { role, otp, newPassword, email } = req.body;
+    const emailNorm = String(email || "").trim().toLowerCase();
 
-    // ✅ validate required
-    if (!role || !otp || !newPassword) {
+    // e-mail is required so an OTP can only be tried against one account
+    if (!role || !otp || !newPassword || !emailNorm) {
       return res
         .status(400)
-        .json({ message: "role, otp, newPassword required" });
+        .json({ message: "role, email, otp, newPassword required" });
     }
 
     // ✅ validate OTP format (6 digits and not start with 0)
@@ -280,19 +281,36 @@ exports.resetPassword = async (req, res) => {
     // ✅ hash otp and compare
     const otpHash = crypto.createHash("sha256").update(otpStr).digest("hex");
 
+    const MAX_ATTEMPTS = 5;
     const user = await Model.findOne({
-      resetPasswordToken: otpHash,
+      email: emailNorm,
+      resetPasswordToken: { $ne: null },
       resetPasswordExpires: { $gt: new Date() },
     });
 
-    if (!user) {
+    const stored = Buffer.from(user?.resetPasswordToken || "", "hex");
+    const given = Buffer.from(otpHash, "hex");
+    const matches = stored.length === given.length && crypto.timingSafeEqual(stored, given);
+
+    if (!user || !matches) {
+      if (user) {
+        // Too many wrong codes: the OTP is burned and a new one must be requested
+        user.resetPasswordAttempts = (user.resetPasswordAttempts || 0) + 1;
+        if (user.resetPasswordAttempts >= MAX_ATTEMPTS) {
+          user.resetPasswordToken = null;
+          user.resetPasswordExpires = null;
+        }
+        await user.save();
+      }
       return res.status(400).json({ message: "Invalid or expired OTP" });
     }
 
     // ✅ update password + clear reset fields
-    user.password = await bcrypt.hash(String(newPassword), 10);
+    user.password = await bcrypt.hash(String(newPassword), 12);
     user.resetPasswordToken = null;
     user.resetPasswordExpires = null;
+    user.resetPasswordAttempts = 0;
+    user.passwordChangedAt = new Date();
     await user.save();
 
     return res.json({ message: "Password reset successfully" });

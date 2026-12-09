@@ -1,5 +1,5 @@
 const bcrypt = require("bcryptjs");
-const jwt = require("jsonwebtoken");
+const { signToken: signTokenFor } = require("../../utils/token");
 const crypto = require("crypto");
 
 const Admin = require("../../models/Admin");
@@ -10,9 +10,7 @@ const sendEmail = require("../../utils/sendEmail");
 const isStrongPassword = require("../../utils/checkPassword");
 
 function signToken(adminId) {
-  return jwt.sign({ id: adminId, role: "admin" }, process.env.JWT_SECRET, {
-    expiresIn: "30d",
-  });
+  return signTokenFor(adminId, "admin");
 }
 
 function normalizeEmail(email) {
@@ -80,6 +78,21 @@ async function sendVerificationEmailForAdmin(admin) {
   });
 }
 
+// Constant-time check of the admin sign-up secret (disabled unless >= 24 chars)
+function adminSecretOk(secret) {
+  const expected = String(process.env.ADMIN_REGISTER_SECRET || "");
+  const given = String(secret || "");
+  return (
+    expected.length >= 24 &&
+    given.length === expected.length &&
+    crypto.timingSafeEqual(Buffer.from(given), Buffer.from(expected))
+  );
+}
+
+// Runs before the file upload, so nothing reaches Cloudinary without the secret
+exports.requireAdminSecret = (req, res, next) =>
+  adminSecretOk(req.headers["x-admin-secret"]) ? next() : res.status(403).json({ message: "Forbidden" });
+
 // ✅ ADMIN REGISTER (Protected by secret)
 exports.register = async (req, res) => {
   try {
@@ -88,7 +101,7 @@ exports.register = async (req, res) => {
 
     const secret = secretFromBody || secretFromHeader;
 
-    if (!secret || secret !== process.env.ADMIN_REGISTER_SECRET) {
+    if (!adminSecretOk(secret)) {
       return res.status(403).json({ message: "Forbidden" });
     }
 

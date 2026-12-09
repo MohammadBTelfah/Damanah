@@ -1,5 +1,6 @@
 const express = require("express");
 const router = express.Router();
+const { validate } = require("../middleware/validate");
 
 const projectController = require("../controllers/projectController");
 const flow = require("../controllers/projectFlowController");
@@ -8,6 +9,7 @@ const {
   clientOnly,
   contractorOnly,
 } = require("../middleware/authMiddleWare");
+const { aiLimiter } = require("../middleware/rateLimiters");
 
 // ✅ التعديل 1: استدعاء الأداة المناسبة (uploadPlan)
 // نستخدمها لأنها تدعم رفع الصور والملفات (PDF) وهو المناسب للمخططات
@@ -59,8 +61,8 @@ router.patch(
 router.post("/:id/estimate", protect, clientOnly, projectController.estimateProject);
 router.patch("/:id/save", protect, clientOnly, projectController.saveProject);
 router.get("/:id/estimate/download", protect, clientOnly, projectController.downloadEstimate);
-router.post("/:id/share", protect, clientOnly, flow.shareProject);
-router.patch("/:id/assign", protect, clientOnly, flow.assignContractor);
+router.post("/:id/share", protect, clientOnly, validate("contractorRef"), flow.shareProject);
+router.patch("/:id/assign", protect, clientOnly, validate("contractorRef"), flow.assignContractor);
 router.patch("/:id/cancel", protect, clientOnly, flow.cancelProject);
 
 // ================================
@@ -70,6 +72,7 @@ router.post(
   "/:projectId/offers",
   protect,
   contractorOnly,
+  validate("offer"),
   flow.createOffer
 );
 
@@ -107,6 +110,7 @@ router.post(
   "/plan/analyze",
   protect,
   clientOnly,
+  aiLimiter,
   // ✅ التعديل 2: استخدام uploadPlan بدلاً من upload
   uploadPlan.single("planFile"),
   projectController.analyzePlanOnly
@@ -125,6 +129,6 @@ router.get("/client/recent-offers", protect, projectController.getClientRecentOf
 
 router.get("/:projectId", protect, projectController.getProjectById);
 
-router.patch('/:id/status', protect, contractorOnly, flow.updateProjectStatus);
+router.patch('/:id/status', protect, contractorOnly, validate("projectStatus"), flow.updateProjectStatus);
 
 module.exports = router;

@@ -1,4 +1,6 @@
 const router = require("express").Router();
+const { validate } = require("../../middleware/validate");
+const { loginLimiter, registerLimiter, emailLimiter } = require("../../middleware/rateLimiters");
 const clientAuth = require("../../controllers/Auth/clientauthcontroller");
 
 // ✅ التعديل 1: استدعاء الأداة المحددة بدلاً من الملف كاملاً
@@ -10,6 +12,7 @@ const { uploadIdentityDoc } = require("../../utils/upload");
 // register
 router.post(
   "/register",
+  registerLimiter,
   // ✅ التعديل 2: استخدام uploadIdentityDoc بدلاً من upload
   uploadIdentityDoc.fields([
     { name: "profileImage", maxCount: 1 },
@@ -19,12 +22,12 @@ router.post(
 );
 
 // login
-router.post("/login", clientAuth.login);
+router.post("/login", loginLimiter, validate("login"), clientAuth.login);
 
 // ✅ email verification
 router.get("/verify-email/:token", clientAuth.verifyEmail);
 
 // ✅ resend verification email
-router.post("/resend-verification", clientAuth.resendVerificationEmail);
+router.post("/resend-verification", emailLimiter, validate("resendVerification"), clientAuth.resendVerificationEmail);
 
 module.exports = router;

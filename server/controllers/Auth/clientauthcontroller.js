@@ -1,5 +1,5 @@
 const bcrypt = require("bcryptjs");
-const jwt = require("jsonwebtoken");
+const { signToken: signTokenFor } = require("../../utils/token");
 const crypto = require("crypto");
 
 const Client = require("../../models/Client");
@@ -27,9 +27,7 @@ function isJordanNationalId(id) {
 }
 
 function signToken(userId) {
-  return jwt.sign({ id: userId, role: "client" }, process.env.JWT_SECRET, {
-    expiresIn: "30d",
-  });
+  return signTokenFor(userId, "client");
 }
 
 // ✅ Ensure email/phone is unique across ALL collections

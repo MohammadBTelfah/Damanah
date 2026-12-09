@@ -62,6 +62,10 @@ const adminSchema = new mongoose.Schema(
       default: null,
     },
 
+    resetPasswordAttempts: { type: Number, default: 0 },
+
+    passwordChangedAt: { type: Date, default: null },
+
     resetPasswordExpires: {
       type: Date,
       default: null,

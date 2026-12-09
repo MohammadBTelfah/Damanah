@@ -186,7 +186,7 @@ exports.createContract = async (req, res) => {
       uploadResult = await cloudinary.uploader.upload(tempFilePath, {
         folder: "damanah_contracts",
         resource_type: "raw",
-        access_mode: "public",
+        type: "authenticated", // private: served only as short-lived links (utils/privateAsset.js)
         public_id: `contract_${newContract._id}`,
       });
     } catch (pdfErr) {
