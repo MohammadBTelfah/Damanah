@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import axios from 'axios';
+import axios from '../Service/adminApi'; // sends the admin token
 import * as XLSX from 'xlsx'; // 1. استدعاء مكتبة الإكسل
 import {
   Box, Button, Container, Paper, Table, TableBody, TableCell,

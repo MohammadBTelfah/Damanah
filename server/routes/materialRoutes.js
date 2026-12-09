@@ -10,11 +10,14 @@ const {
   bulkInsertMaterials
 } = require("../controllers/materialController");
 
-router.post("/", createMaterial);
+const { protect, adminOnly } = require("../middleware/authMiddleWare");
+
+// Public read; writes are admin-only
 router.get("/", getMaterials);
 router.get("/:id", getMaterialById);
-router.put("/:id", updateMaterial);
-router.delete("/:id", deleteMaterial);
-router.post("/bulk", bulkInsertMaterials);
+router.post("/", protect, adminOnly, createMaterial);
+router.put("/:id", protect, adminOnly, updateMaterial);
+router.delete("/:id", protect, adminOnly, deleteMaterial);
+router.post("/bulk", protect, adminOnly, bulkInsertMaterials);
 
 module.exports = router;

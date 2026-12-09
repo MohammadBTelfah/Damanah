@@ -1,5 +1,6 @@
 const Project = require("../models/Project");
-const Contract = require("../models/Contract"); // ✅ تأكد من استدعاء موديل العقودconst Contractor = require("../models/Contractor");
+const Contract = require("../models/Contract");
+const Contractor = require("../models/Contractor");
 const Notification = require("../models/Notification");
 const generateContractPdf = require("../utils/pdf/generateContractPdf");
 
@@ -384,6 +385,23 @@ exports.getProjectById = async (req, res) => {
       .populate("offers.contractor", "_id name email phone profileImage");
 
     if (!project) return res.status(404).json({ message: "Project not found" });
+
+    // Access: owner, admin, assigned/offering/shared contractor, or any contractor if open & unassigned
+    const uid = String(req.user._id);
+    const role = req.user.role;
+    const idOf = (x) => String(x?._id ?? x);
+    const allowed =
+      role === "admin" ||
+      (role === "client" && idOf(project.owner) === uid) ||
+      (role === "contractor" &&
+        ((project.status === "open" && !project.contractor) ||
+          idOf(project.contractor) === uid ||
+          project.offers.some((o) => idOf(o.contractor) === uid) ||
+          (project.sharedWith || []).some((s) => idOf(s) === uid)));
+    if (!allowed) {
+      return res.status(403).json({ message: "Not allowed to view this project" });
+    }
+
     return res.json(project);
   } catch (err) {
     console.error("getProjectById error:", err);
@@ -417,89 +435,37 @@ exports.createOffer = async (req, res) => {
 
     const contractorId = req.user._id.toString();
 
-    // If offer exists -> بدل update: create contract
+    // If this contractor already has an offer -> update it (only while pending)
     const existing = project.offers.find(
       (o) => o.contractor.toString() === contractorId
     );
 
     if (existing) {
-      // ✅ امنع تكرار العقد لنفس المشروع
-      const already = await Contract.findOne({ project: project._id });
-      if (already) {
-        return res.status(200).json({
-          message: "Contract already exists for this project",
-          project,
-          contract: already,
-        });
+      if (existing.status !== "pending") {
+        return res
+          .status(400)
+          .json({ message: "This offer can no longer be changed" });
       }
-
-      // (اختياري) لو بدك تثبيت السعر المتفق عليه في نفس الـ Offer:
       existing.price = priceNum;
       existing.message = message;
-
-      // اربط المقاول بالمشروع وغيّر الحالة
-      project.contractor = req.user._id;
-      project.status = "in_progress";
-      project.agreedPrice = priceNum;
-
-      // snapshot اختياري مثل acceptOffer عندك
-      project.acceptedOffer = {
-        contractor: req.user._id,
-        price: priceNum,
-        message: message || "",
-        offerId: existing._id,
-        acceptedAt: new Date(),
-      };
-
-      // علّم عرض هذا المقاول accepted والباقي rejected (اختياري)
-      project.offers.forEach((o) => {
-        o.status =
-          o.contractor.toString() === contractorId ? "accepted" : "rejected";
-      });
-
+      existing.createdAt = new Date();
       await project.save();
 
-      // ✅ Create Contract (واحد للطرفين)
-      const contract = await Contract.create({
-        project: project._id,
-        client: project.owner,
-        contractor: req.user._id,
-        agreedPrice: priceNum,
-        terms: message || "",
-        status: "active",
-        startDate: new Date(),
-      });
-
-      // Notifications للطرفين
       try {
         await Notification.create({
           user: project.owner,
           userModel: "Client",
-          title: "Contract created",
-          body: `A contract was created for "${project.title}".`,
-          type: "contract_created",
-          projectId: project._id,
-          read: false,
-        });
-
-        await Notification.create({
-          user: req.user._id,
-          userModel: "Contractor",
-          title: "Contract created",
-          body: `A contract was created for "${project.title}".`,
-          type: "contract_created",
+          title: "Offer updated",
+          body: `A contractor updated their offer on "${project.title}".`,
+          type: "offer_created",
           projectId: project._id,
           read: false,
         });
       } catch (e) {
-        console.error("notification contract_created failed:", e.message);
+        console.error("notification offer_updated failed:", e.message);
       }
 
-      return res.status(201).json({
-        message: "Contract created (instead of updating offer)",
-        project,
-        contract,
-      });
+      return res.status(200).json({ message: "Offer updated", project });
     }
 
     // Otherwise -> create new offer (مثل ما هو عندك)

@@ -12,6 +12,10 @@ const cloudinary = require("../config/cloudinaryConfig");
 // ========================
 // Helpers
 // ========================
+// Never expose secrets or ID images of contract parties
+const PARTY_SAFE_FIELDS =
+  "-password -emailVerificationToken -emailVerificationExpires -resetPasswordToken -resetPasswordExpires -identityDocument";
+
 function safeId(id) {
   return mongoose.Types.ObjectId.isValid(id);
 }
@@ -33,8 +37,8 @@ exports.getMyContracts = async (req, res) => {
       $or: [{ client: userId }, { contractor: userId }],
     })
       .populate("project")
-      .populate("client")
-      .populate("contractor")
+      .populate("client", PARTY_SAFE_FIELDS)
+      .populate("contractor", PARTY_SAFE_FIELDS)
       .sort({ createdAt: -1 });
 
     return res.status(200).json({ contracts });
@@ -60,8 +64,8 @@ exports.getContractById = async (req, res) => {
 
     const contract = await Contract.findById(id)
       .populate("project")
-      .populate("client")
-      .populate("contractor");
+      .populate("client", PARTY_SAFE_FIELDS)
+      .populate("contractor", PARTY_SAFE_FIELDS);
 
     if (!contract) {
       return res
@@ -95,9 +99,6 @@ exports.createContract = async (req, res) => {
   try {
     const {
       project: projectId,
-      client,
-      contractor,
-      agreedPrice,
       durationMonths,
       paymentTerms,
       projectDescription,
@@ -107,11 +108,38 @@ exports.createContract = async (req, res) => {
     } = req.body;
 
     // 1. جلب المشروع للوصول إلى تفاصيل التقدير (Estimation)
+    if (!safeId(projectId)) {
+      return res.status(400).json({ message: "Invalid project id" });
+    }
+
     const projectData = await Project.findById(projectId);
 
     if (!projectData) {
       return res.status(404).json({ message: "Project not found" });
     }
+
+    // Only the contractor whose offer was accepted may create the contract
+    if (
+      req.user.role !== "contractor" ||
+      String(projectData.contractor) !== String(req.user._id) ||
+      projectData.status !== "in_progress" ||
+      !projectData.acceptedOffer?.offerId
+    ) {
+      return res
+        .status(403)
+        .json({ message: "Only the accepted contractor can create this contract" });
+    }
+
+    if (await Contract.exists({ project: projectData._id })) {
+      return res
+        .status(409)
+        .json({ message: "A contract already exists for this project" });
+    }
+
+    // Parties and price come from the project, never from the request body
+    const client = projectData.owner;
+    const contractor = projectData.contractor;
+    const agreedPrice = projectData.agreedPrice;
 
     // 2. تجهيز قائمة المواد تلقائياً من المشروع
     let finalMaterials = [];
@@ -151,15 +179,21 @@ exports.createContract = async (req, res) => {
     const pdfName = `contract-${newContract._id}.pdf`;
     const tempFilePath = path.join(tempDir, pdfName);
 
-    await generateContractPdf(populatedContract, tempFilePath);
-
-    // 6. الرفع إلى Cloudinary
-    const uploadResult = await cloudinary.uploader.upload(tempFilePath, {
-      folder: "damanah_contracts",
-      resource_type: "raw",
-      access_mode: "public",
-      public_id: `contract_${newContract._id}`,
-    });
+    // 6. PDF + الرفع إلى Cloudinary — إذا فشل، نحذف العقد حتى ما يضل عقد بدون ملف ويمنع إعادة المحاولة
+    let uploadResult;
+    try {
+      await generateContractPdf(populatedContract, tempFilePath);
+      uploadResult = await cloudinary.uploader.upload(tempFilePath, {
+        folder: "damanah_contracts",
+        resource_type: "raw",
+        access_mode: "public",
+        public_id: `contract_${newContract._id}`,
+      });
+    } catch (pdfErr) {
+      await Contract.deleteOne({ _id: newContract._id });
+      if (fs.existsSync(tempFilePath)) fs.unlinkSync(tempFilePath);
+      throw pdfErr;
+    }
 
     populatedContract.contractFile = uploadResult.secure_url;
     await populatedContract.save();
@@ -194,8 +228,8 @@ exports.getContractPdf = async (req, res) => {
 
     const contract = await Contract.findById(id)
       .populate("project")
-      .populate("client")
-      .populate("contractor");
+      .populate("client", PARTY_SAFE_FIELDS)
+      .populate("contractor", PARTY_SAFE_FIELDS);
 
     if (!contract) {
       return res
