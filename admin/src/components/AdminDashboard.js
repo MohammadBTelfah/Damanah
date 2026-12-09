@@ -23,6 +23,8 @@ import AdminPendingContractorsPage from "./AdminPendingContractorsPage"; // تأ
 import AdminDashboardHome from "../components/AdminDashboardHome";
 import MaterialsPage from "../components/MaterialsPage";
 import CostEstimator from "../components/CostEstimator";
+import PricingPage from "../components/PricingPage";
+import PriceChangeIcon from "@mui/icons-material/PriceChange";
 import AdminInactiveUsersPage from "../components/AdminInactiveUsersPage";
 const NAVIGATION = [
   {
@@ -54,6 +56,11 @@ const NAVIGATION = [
     segment: "materials",
     title: "Materials",
     icon: <FoundationIcon />,
+  },
+  {
+    segment: "pricing",
+    title: "Pricing",
+    icon: <PriceChangeIcon />,
   },
   {
     segment: "cost-estimator",
@@ -110,6 +117,9 @@ function PageSwitch({ pathname, navigate }) {
   }
   if (pathname === "/materials") {
     return <MaterialsPage />;
+  }
+  if (pathname === "/pricing") {
+    return <PricingPage />;
   }
   if (pathname === "/cost-estimator") {
     return <CostEstimator />;

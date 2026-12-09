@@ -350,8 +350,7 @@ class _CreateProjectFlowState extends State<CreateProjectFlow> {
     if (_projectId == null) return _snack("No projectId");
     setState(() => _loading = true);
     try {
-      final filePath = await _service.downloadEstimateToFile(projectId: _projectId!);
-      _snack("Downloaded ✅\n$filePath", color: DColors.positive);
+      await _service.openEstimateExcel(projectId: _projectId!);
     } catch (e) {
       _snack("Download failed: $e");
     } finally {

@@ -4,6 +4,7 @@ const { validate } = require("../middleware/validate");
 
 const projectController = require("../controllers/projectController");
 const flow = require("../controllers/projectFlowController");
+const boq = require("../controllers/boqController");
 const {
   protect,
   clientOnly,
@@ -61,6 +62,10 @@ router.patch(
 router.post("/:id/estimate", protect, clientOnly, projectController.estimateProject);
 router.patch("/:id/save", protect, clientOnly, projectController.saveProject);
 router.get("/:id/estimate/download", protect, clientOnly, projectController.downloadEstimate);
+router.post("/:id/estimate/preview", protect, clientOnly, validate("estimatePreview"), boq.previewEstimate);
+router.post("/:id/estimate/export-link", protect, clientOnly, boq.exportLink);
+// No auth header here: the short-lived ?t= token from export-link is checked instead
+router.get("/:id/estimate.xlsx", boq.exportXlsx);
 router.post("/:id/share", protect, clientOnly, validate("contractorRef"), flow.shareProject);
 router.patch("/:id/assign", protect, clientOnly, validate("contractorRef"), flow.assignContractor);
 router.patch("/:id/cancel", protect, clientOnly, flow.cancelProject);

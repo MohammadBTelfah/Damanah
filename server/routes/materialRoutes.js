@@ -11,13 +11,14 @@ const {
 } = require("../controllers/materialController");
 
 const { protect, adminOnly } = require("../middleware/authMiddleWare");
+const { validate } = require("../middleware/validate");
 
 // Public read; writes are admin-only
 router.get("/", getMaterials);
 router.get("/:id", getMaterialById);
-router.post("/", protect, adminOnly, createMaterial);
-router.put("/:id", protect, adminOnly, updateMaterial);
+router.post("/", protect, adminOnly, validate("material"), createMaterial);
+router.put("/:id", protect, adminOnly, validate("material"), updateMaterial);
 router.delete("/:id", protect, adminOnly, deleteMaterial);
-router.post("/bulk", protect, adminOnly, bulkInsertMaterials);
+router.post("/bulk", protect, adminOnly, validate("materialBulk"), bulkInsertMaterials);
 
 module.exports = router;

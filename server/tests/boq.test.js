@@ -141,3 +141,25 @@ test("normalizer maps AI, app and legacy field names", () => {
   assert.deepEqual(n.voids, { count: 1, area: 4, perimeter: 8 });
   assert.equal(normalizePlanAnalysis(null), null);
 });
+
+// ---- Labour ----
+const { computeLabour, DEFAULT_LABOUR_RATES } = require("../utils/boq");
+
+test("labour includes only trades whose materials are selected", () => {
+  const work = { structure: 100, blockwork: 200, plaster: 300, tiling: 150, painting: 400, stone: 120, insulation: 90, interlock: 50 };
+  const l = computeLabour(work, ["readymix", "steel", "paint"], DEFAULT_LABOUR_RATES);
+  assert.deepEqual(l.items.map((i) => i.trade), ["structure", "painting"]);
+  assert.equal(l.total, 100 * DEFAULT_LABOUR_RATES.structure + 400 * DEFAULT_LABOUR_RATES.painting);
+});
+
+test("labour uses the rates passed in", () => {
+  const l = computeLabour({ blockwork: 10 }, ["hollow_block"], { ...DEFAULT_LABOUR_RATES, blockwork: 7 });
+  assert.equal(l.total, 70);
+  assert.equal(l.items[0].rate, 7);
+});
+
+test("labour skips zero quantities", () => {
+  const l = computeLabour({ interlock: 0 }, ["interlock"], DEFAULT_LABOUR_RATES);
+  assert.equal(l.items.length, 0);
+  assert.equal(l.total, 0);
+});

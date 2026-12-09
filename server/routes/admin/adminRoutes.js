@@ -44,6 +44,14 @@ router.patch("/users/:role/:id/identity-status", updateIdentityStatus);
 
 /* Contractors */
 router.get("/contractors/pending", getPendingContractors);
+
+// Pricing: labour rates, price history, re-estimating open projects
+const pricing = require("../../controllers/pricingController");
+const { validate } = require("../../middleware/validate");
+router.get("/pricing/labour", pricing.getLabour);
+router.put("/pricing/labour", validate("labourRates"), pricing.updateLabour);
+router.get("/pricing/history", pricing.getHistory);
+router.post("/pricing/reestimate", validate("reestimate"), pricing.reestimate);
 router.patch("/contractors/:id/status", updateContractorStatus);
 
 module.exports = router;

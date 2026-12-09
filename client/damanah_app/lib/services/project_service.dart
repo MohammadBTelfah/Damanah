@@ -1,11 +1,10 @@
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:http/http.dart' as http;
-import 'package:path_provider/path_provider.dart';
 import 'package:flutter/foundation.dart';
 import '../services/session_service.dart';
 import '../config/api_config.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class ProjectService {
   // =========================
@@ -298,25 +297,35 @@ class ProjectService {
     throw Exception("(${res.statusCode}) ${_errMsg(res)}");
   }
 
-  /// GET /api/projects/:id/estimate/download
-  Future<String> downloadEstimateToFile({required String projectId}) async {
+  /// POST /api/projects/:id/estimate/preview — prices other materials without saving
+  Future<Map<String, dynamic>> previewEstimate({
+    required String projectId,
+    required List<Map<String, String>> selections,
+  }) async {
     final token = await _mustToken();
-    final uri = Uri.parse(
-      ApiConfig.join("/api/projects/$projectId/estimate/download"),
-    );
-
+    final uri = Uri.parse(ApiConfig.join("/api/projects/$projectId/estimate/preview"));
     final res = await http
-        .get(uri, headers: _authHeaders(token))
+        .post(uri, headers: _authHeaders(token, json: true), body: jsonEncode({"selections": selections}))
         .timeout(const Duration(seconds: 60));
-
-    if (res.statusCode != 200) {
-      throw Exception("(${res.statusCode}) ${_errMsg(res)}");
+    final data = _safeJsonMap(res.body);
+    if (res.statusCode == 200 && data["estimation"] is Map) {
+      return Map<String, dynamic>.from(data["estimation"] as Map);
     }
+    throw Exception("(${res.statusCode}) ${data["message"] ?? "Could not price these materials"}");
+  }
 
-    final dir = await getApplicationDocumentsDirectory();
-    final file = File("${dir.path}/estimate_$projectId.json");
-    await file.writeAsBytes(res.bodyBytes, flush: true);
-    return file.path;
+  /// Opens the BOQ as an Excel file. The server gives a two-minute link,
+  /// so the file opens in the browser or the phone's file handler without the auth header.
+  Future<void> openEstimateExcel({required String projectId}) async {
+    final token = await _mustToken();
+    final uri = Uri.parse(ApiConfig.join("/api/projects/$projectId/estimate/export-link"));
+    final res = await http.post(uri, headers: _authHeaders(token)).timeout(const Duration(seconds: 30));
+    final data = _safeJsonMap(res.body);
+    if (res.statusCode != 200 || data["url"] is! String) {
+      throw Exception("(${res.statusCode}) ${data["message"] ?? "Could not prepare the file"}");
+    }
+    final ok = await launchUrl(Uri.parse(ApiConfig.join(data["url"] as String)), mode: LaunchMode.externalApplication);
+    if (!ok) throw Exception("Could not open the file");
   }
 
   // 🔥 NEW: Publish Project

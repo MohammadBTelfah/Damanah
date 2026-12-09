@@ -4,6 +4,7 @@ import 'contract_progress_page.dart';
 import '../widgets/ui.dart';
 import '../widgets/rating.dart';
 import '../widgets/offer_compare.dart';
+import '../widgets/what_if_sheet.dart';
 import 'contractor_details_page.dart';
 import '../services/project_service.dart';
 import '../config/api_config.dart'; // ✅ استيراد ملف الإعدادات
@@ -70,10 +71,7 @@ class _ProjectDetailsPageState extends State<ProjectDetailsPage> {
     if (_downloading) return;
     setState(() => _downloading = true);
     try {
-      await _service.downloadEstimateToFile(projectId: widget.projectId);
-
-      if (!mounted) return;
-      showDSnack(context, 'Estimate saved', tone: DTone.positive);
+      await _service.openEstimateExcel(projectId: widget.projectId);
     } catch (e) {
       if (!mounted) return;
       showDSnack(context, 'Download failed: $e', tone: DTone.negative);
@@ -191,7 +189,14 @@ class _ProjectDetailsPageState extends State<ProjectDetailsPage> {
         FadeRise(
           index: i++,
           child: hasEstimate
-              ? EstimateView(estimation: est, onDownload: _downloadEstimateFile, downloading: _downloading)
+              ? EstimateView(
+                  estimation: est,
+                  onDownload: _downloadEstimateFile,
+                  downloading: _downloading,
+                  onTryOptions: const ['draft', 'open', 'in_progress'].contains(status)
+                      ? () => _openWhatIf(Map<String, dynamic>.from(est), status)
+                      : null,
+                )
               : const DCard(
                   child: Row(
                     children: [
@@ -395,7 +400,31 @@ class _ProjectDetailsPageState extends State<ProjectDetailsPage> {
 
   static num? _numOf(dynamic v) => v is num ? v : num.tryParse('${v ?? ''}');
 
-  num? get _estimateTotal => _numOf(_data?['estimation'] is Map ? _data!['estimation']['totalCost'] : null);
+  // Offers include labour, so compare them with materials + labour when the estimate has it
+  num? get _estimateTotal {
+    final e = _data?['estimation'];
+    if (e is! Map) return null;
+    final g = _numOf(e['grandTotal']);
+    return (g != null && g > 0) ? g : _numOf(e['totalCost']);
+  }
+
+  Future<void> _openWhatIf(Map<String, dynamic> est, String status) async {
+    final saved = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: DColors.card,
+      builder: (_) => WhatIfSheet(
+        projectId: widget.projectId,
+        estimation: est,
+        canSave: status == 'draft' || status == 'open',
+      ),
+    );
+    if (saved == true && mounted) {
+      showDSnack(context, 'Estimate updated', tone: DTone.positive);
+      await _load();
+    }
+  }
 
   Future<void> _openCompare(List<Map> pending) async {
     final id = await showModalBottomSheet<String>(

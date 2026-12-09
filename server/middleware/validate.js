@@ -8,6 +8,23 @@ const text = (max) => z.string().trim().max(max);
 // "" and null from forms mean "not given"
 const blankable = (schema) => z.preprocess((v) => (v === "" || v === null ? undefined : v), schema.optional());
 
+// An empty variant key falls back to the label, so the admin form can leave it blank
+const variantKeyFromLabel = (v) =>
+  v && typeof v === "object" && !String(v.key ?? "").trim()
+    ? { ...v, key: String(v.label ?? "").trim().toLowerCase().replace(/\s+/g, "_") }
+    : v;
+const materialSchema = z.object({
+  name: text(120).min(1),
+  unit: text(30).min(1),
+  category: blankable(text(40)),
+  variants: z.array(z.preprocess(variantKeyFromLabel, z.object({
+    key: text(60).min(1),
+    label: text(120).min(1),
+    pricePerUnit: z.coerce.number().min(0).max(1000000),
+    quantityPerM2: z.coerce.number().min(0).max(100000).optional().default(0),
+  }))).max(30).default([]),
+});
+
 const schemas = {
   login: z.object({ email, password: z.string().min(1).max(128) }),
   resendVerification: z.object({ email }),
@@ -24,6 +41,15 @@ const schemas = {
     durationMonths: blankable(z.coerce.number().int().min(1).max(120)),
   }),
   contractorRef: z.object({ contractorId: objectId }),
+  labourRates: z.object({
+    rates: z.partialRecord(z.enum(["structure", "blockwork", "plaster", "tiling", "painting", "stone", "insulation", "interlock"]), z.coerce.number().min(0).max(10000)),
+  }),
+  reestimate: z.object({ dryRun: z.boolean().optional() }),
+  material: materialSchema,
+  materialBulk: z.array(materialSchema).min(1).max(200),
+  estimatePreview: z.object({
+    selections: z.array(z.object({ materialId: objectId, variantKey: text(60).min(1) })).min(1).max(60),
+  }),
   projectStatus: z.object({ status: z.enum(["completed", "cancelled"]) }),
   milestoneNote: z.object({ note: text(1000).optional().default("") }),
   milestoneReject: z.object({ note: z.string().trim().min(3, "Say what needs to change").max(1000) }),

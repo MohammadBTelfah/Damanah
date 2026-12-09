@@ -465,7 +465,9 @@ class _ContractorProjectDetailsPageState
 
   Widget _offerCard({required bool isUpdate, required String status}) {
     final est = _estimationOf(_project ?? {});
-    final estTotal = est['totalCost'] is num ? est['totalCost'] as num : null;
+    final estTotal = (est['grandTotal'] is num && est['grandTotal'] > 0)
+        ? est['grandTotal'] as num
+        : (est['totalCost'] is num ? est['totalCost'] as num : null);
     return DCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

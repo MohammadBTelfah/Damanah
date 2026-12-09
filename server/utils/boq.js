@@ -16,6 +16,7 @@
 // detailed structural take-off). It is NOT a substitute for structural drawings.
 // =====================================================================
 const Material = require("../models/Material");
+const PricingSettings = require("../models/PricingSettings");
 const { normalizePlanAnalysis } = require("./planAnalysis");
 
 const DEFAULTS = {
@@ -70,6 +71,43 @@ const DEFAULTS = {
 };
 
 const GALLON_L = 3.785;
+
+// Labour by trade, priced per unit of net work (no waste). A trade is included
+// only when one of the material categories it installs is in the estimate.
+// Default rates are typical Amman subcontract rates; admins change them in the panel.
+// Doors, windows and tanks are priced supplied-and-installed, so they have no line here.
+const LABOUR_TRADES = [
+  { key: "structure", label: "Structure: formwork, steel fixing, pouring", unit: "m3", needs: ["readymix", "cement", "steel"], rate: 50 },
+  { key: "blockwork", label: "Blockwork", unit: "m2", needs: ["hollow_block"], rate: 3.5 },
+  { key: "plaster", label: "Plastering", unit: "m2", needs: ["cement"], rate: 3 },
+  { key: "tiling", label: "Floor tiling and skirting", unit: "m2", needs: ["porcelain"], rate: 5 },
+  { key: "painting", label: "Painting", unit: "m2", needs: ["paint"], rate: 1.5 },
+  { key: "stone", label: "Stone cladding", unit: "m2", needs: ["stone"], rate: 12 },
+  { key: "insulation", label: "Roof insulation", unit: "m2", needs: ["roof_insulation"], rate: 2 },
+  { key: "interlock", label: "Interlock paving", unit: "m2", needs: ["interlock"], rate: 3 },
+];
+const DEFAULT_LABOUR_RATES = Object.fromEntries(LABOUR_TRADES.map((t) => [t.key, t.rate]));
+
+// Defaults overlaid with whatever the admin saved
+async function loadLabourRates() {
+  const doc = await PricingSettings.findOne({ key: "default" }).lean();
+  const saved = doc?.labourRates || {};
+  const out = { ...DEFAULT_LABOUR_RATES };
+  for (const k of Object.keys(out)) if (typeof saved[k] === "number" && saved[k] >= 0) out[k] = saved[k];
+  return out;
+}
+
+function computeLabour(work, cats, rates) {
+  const items = [];
+  for (const t of LABOUR_TRADES) {
+    if (!t.needs.some((c) => cats.includes(c))) continue;
+    const quantity = r2(work[t.key] || 0);
+    if (quantity <= 0) continue;
+    const rate = Number(rates[t.key] ?? t.rate);
+    items.push({ trade: t.key, label: t.label, quantity, unit: t.unit, rate, total: r2(quantity * rate) });
+  }
+  return { items, total: r2(items.reduce((s, i) => s + i.total, 0)) };
+}
 
 function normalizeBuildingType(t) {
   const v = String(t || "").trim().toLowerCase();
@@ -283,6 +321,17 @@ function computeQuantities(g, { readyMixSelected = false } = {}) {
       basis: "One tank per floor (dwelling unit)",
     },
     _totals: { concreteNet, steelKg, cementParts, conc },
+    // Net work quantities for labour (no waste)
+    _work: {
+      structure: concreteNet,
+      blockwork: blockWallArea,
+      plaster: plasterArea,
+      tiling: floorTileArea + skirting,
+      painting: paintArea,
+      stone: g.stoneA,
+      insulation: g.roofA,
+      interlock: g.paved,
+    },
   };
 }
 
@@ -407,10 +456,16 @@ async function generateBoqForProject(project, options = {}) {
 
   const totalCost = r2(items.reduce((s, i) => s + i.total, 0));
   const totalArea = g.A * g.F;
+  const rates = options.labourRates || (await loadLabourRates());
+  const labour = computeLabour(q._work, items.map((i) => i.category), rates);
+  const grandTotal = r2(totalCost + labour.total);
 
   return {
     items,
-    totalCost,
+    totalCost, // materials only
+    labour,
+    labourCost: labour.total,
+    grandTotal, // materials + labour, what a contractor's offer should be compared with
     currency: "JOD",
     buildingType,
     metadata: {
@@ -427,6 +482,7 @@ async function generateBoqForProject(project, options = {}) {
       concretePerM2: r2(q._totals.concreteNet / totalArea),
       steelKgPerM2: r2(q._totals.steelKg / totalArea),
       costPerM2: r2(totalCost / totalArea),
+      grandCostPerM2: r2(grandTotal / totalArea),
       assumptions: g.assumptions,
       warnings: g.warnings,
       accuracyNote: "Preliminary estimate (±10–15%). Final quantities require structural drawings.",
@@ -443,4 +499,8 @@ module.exports = {
   normalizeBuildingType,
   DEFAULTS,
   CATEGORIES,
+  LABOUR_TRADES,
+  DEFAULT_LABOUR_RATES,
+  loadLabourRates,
+  computeLabour,
 };

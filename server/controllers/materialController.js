@@ -3,9 +3,31 @@ const Material = require("../models/Material");
 // =======================
 // إضافة Material
 // =======================
+const PriceChange = require("../models/PriceChange");
+
+// Records added, removed and re-priced variants. Never blocks the save.
+async function logPriceChanges(before, after, adminId) {
+  try {
+    const old = new Map((before?.variants || []).map((v) => [v.key, v]));
+    const now = new Map((after?.variants || []).map((v) => [v.key, v]));
+    const rows = [];
+    const base = { kind: "material", material: after?._id || before?._id, name: (after || before).name, unit: (after || before).unit, admin: adminId };
+    for (const [k, v] of now) {
+      const o = old.get(k);
+      if (!o || Number(o.pricePerUnit) !== Number(v.pricePerUnit))
+        rows.push({ ...base, variantKey: k, variantLabel: v.label, oldPrice: o ? Number(o.pricePerUnit) : null, newPrice: Number(v.pricePerUnit) });
+    }
+    for (const [k, o] of old) if (!now.has(k)) rows.push({ ...base, variantKey: k, variantLabel: o.label, oldPrice: Number(o.pricePerUnit), newPrice: null });
+    if (rows.length) await PriceChange.insertMany(rows);
+  } catch (e) {
+    console.error("logPriceChanges:", e.message);
+  }
+}
+
 exports.createMaterial = async (req, res) => {
   try {
     const material = await Material.create(req.body);
+    await logPriceChanges(null, material, req.user?._id);
     res.status(201).json(material);
   } catch (err) {
     res.status(400).json({ error: err.message });
@@ -44,11 +66,10 @@ exports.getMaterialById = async (req, res) => {
 // =======================
 exports.updateMaterial = async (req, res) => {
   try {
-    const material = await Material.findByIdAndUpdate(
-      req.params.id,
-      req.body,
-      { new: true }
-    );
+    const before = await Material.findById(req.params.id).lean();
+    if (!before) return res.status(404).json({ message: "Material not found" });
+    const material = await Material.findByIdAndUpdate(req.params.id, req.body, { new: true, runValidators: true });
+    await logPriceChanges(before, material, req.user?._id);
     res.json(material);
   } catch (err) {
     res.status(400).json({ error: err.message });
@@ -60,7 +81,8 @@ exports.updateMaterial = async (req, res) => {
 // =======================
 exports.deleteMaterial = async (req, res) => {
   try {
-    await Material.findByIdAndDelete(req.params.id);
+    const removed = await Material.findByIdAndDelete(req.params.id);
+    if (removed) await logPriceChanges(removed, { ...removed.toObject(), variants: [] }, req.user?._id);
     res.json({ message: "Material deleted" });
   } catch (err) {
     res.status(500).json({ error: err.message });

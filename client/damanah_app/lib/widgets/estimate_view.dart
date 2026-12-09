@@ -9,6 +9,10 @@ String _fmtQty(num? v) {
   return r;
 }
 
+// Rates like 3.5 must not round to 4
+String _fmtRate(num? v) =>
+    v == null ? '—' : (v == v.roundToDouble() ? v.toInt().toString() : v.toStringAsFixed(2).replaceAll(RegExp(r'0+$'), ''));
+
 const _catLabels = {
   'concrete': 'Concrete',
   'steel': 'Steel',
@@ -29,10 +33,12 @@ const _catLabels = {
 /// The estimate: total as the key figure, per-m² rate, line items by category,
 /// and the basis + assumptions the server used (so the user can check them).
 class EstimateView extends StatefulWidget {
-  const EstimateView({super.key, required this.estimation, this.onDownload, this.downloading = false});
+  const EstimateView({super.key, required this.estimation, this.onDownload, this.downloading = false, this.onTryOptions});
   final Map<String, dynamic> estimation;
   final VoidCallback? onDownload;
   final bool downloading;
+  /// Opens the "try other materials" sheet; hidden when null
+  final VoidCallback? onTryOptions;
 
   @override
   State<EstimateView> createState() => _EstimateViewState();
@@ -46,6 +52,13 @@ class _EstimateViewState extends State<EstimateView> {
   Widget build(BuildContext context) {
     final est = widget.estimation;
     final total = _n(est['totalCost'] ?? est['total']);
+    final labourCost = _n(est['labourCost']) ?? 0;
+    final grand = _n(est['grandTotal']);
+    final hasLabour = labourCost > 0 && grand != null && grand > 0;
+    final labourItems = (est['labour'] is Map && est['labour']['items'] is List ? est['labour']['items'] as List : const [])
+        .whereType<Map>()
+        .map((e) => Map<String, dynamic>.from(e))
+        .toList();
     final meta = est['metadata'] is Map ? Map<String, dynamic>.from(est['metadata']) : <String, dynamic>{};
     final items = (est['items'] is List ? est['items'] as List : const [])
         .whereType<Map>()
@@ -68,15 +81,15 @@ class _EstimateViewState extends State<EstimateView> {
               children: [
                 Expanded(
                   child: DFigure(
-                    label: 'Estimated materials cost',
-                    value: formatJod(total, withUnit: false),
+                    label: hasLabour ? 'Estimated cost, materials and labour' : 'Estimated materials cost',
+                    value: formatJod(hasLabour ? grand : total, withUnit: false),
                     unit: 'JOD',
                     large: true,
                     accent: true,
                   ),
                 ),
-                if (_n(meta['costPerM2']) != null)
-                  DFigure(label: 'Per m²', value: formatJod(_n(meta['costPerM2']), withUnit: false), unit: 'JOD'),
+                if (_n(meta[hasLabour ? 'grandCostPerM2' : 'costPerM2']) != null)
+                  DFigure(label: 'Per m²', value: formatJod(_n(meta[hasLabour ? 'grandCostPerM2' : 'costPerM2']), withUnit: false), unit: 'JOD'),
               ],
             ),
           ),
@@ -85,9 +98,15 @@ class _EstimateViewState extends State<EstimateView> {
               padding: const EdgeInsets.fromLTRB(DSpace.x5, 0, DSpace.x5, DSpace.x4),
               child: Row(
                 children: [
+                  if (hasLabour) ...[
+                    _Stat('Materials', formatJod(total)),
+                    _Stat('Labour', formatJod(labourCost)),
+                  ],
                   _Stat('Built area', '${_fmtQty(_n(meta['totalBuiltArea']))} m²'),
-                  _Stat('Concrete', '${_fmtQty(_n(meta['concreteM3']))} m³'),
-                  _Stat('Steel', '${_fmtQty(_n(meta['steelTons']))} t'),
+                  if (!hasLabour) ...[
+                    _Stat('Concrete', '${_fmtQty(_n(meta['concreteM3']))} m³'),
+                    _Stat('Steel', '${_fmtQty(_n(meta['steelTons']))} t'),
+                  ],
                 ],
               ),
             ),
@@ -101,6 +120,15 @@ class _EstimateViewState extends State<EstimateView> {
               onPressed: () => setState(() => _showAll = !_showAll),
               child: Text(_showAll ? 'Show fewer' : 'Show all ${items.length} items'),
             ),
+          if (labourItems.isNotEmpty) ...[
+            const Divider(height: 1),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(DSpace.x5, DSpace.x4, DSpace.x5, DSpace.x1),
+              child: Text('Labour', style: DText.label),
+            ),
+            for (final l in labourItems) _LabourRow(item: l),
+            const SizedBox(height: DSpace.x2),
+          ],
           const Divider(height: 1),
           // How this was calculated
           Pressable(
@@ -162,14 +190,26 @@ class _EstimateViewState extends State<EstimateView> {
                     ),
                   ),
           ),
-          if (widget.onDownload != null) ...[
+          if (widget.onDownload != null || widget.onTryOptions != null) ...[
             const Divider(height: 1),
             Padding(
               padding: const EdgeInsets.all(DSpace.x4),
-              child: DSecondaryButton(
-                label: widget.downloading ? 'Downloading' : 'Download estimate',
-                icon: Icons.download_rounded,
-                onPressed: widget.downloading ? null : widget.onDownload,
+              child: Row(
+                children: [
+                  if (widget.onTryOptions != null)
+                    Expanded(
+                      child: DSecondaryButton(label: 'Try other materials', icon: Icons.tune_rounded, onPressed: widget.onTryOptions),
+                    ),
+                  if (widget.onTryOptions != null && widget.onDownload != null) const SizedBox(width: DSpace.x3),
+                  if (widget.onDownload != null)
+                    Expanded(
+                      child: DSecondaryButton(
+                        label: widget.downloading ? 'Preparing' : 'Excel',
+                        icon: Icons.table_view_rounded,
+                        onPressed: widget.downloading ? null : widget.onDownload,
+                      ),
+                    ),
+                ],
               ),
             ),
           ],
@@ -238,6 +278,32 @@ class _ItemRow extends StatelessWidget {
       ),
     );
   }
+}
+
+class _LabourRow extends StatelessWidget {
+  const _LabourRow({required this.item});
+  final Map<String, dynamic> item;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.symmetric(horizontal: DSpace.x5, vertical: DSpace.x2),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('${item['label'] ?? ''}', style: DText.body.copyWith(fontSize: 14)),
+                  Text('${_fmtQty(_n(item['quantity']))} ${item['unit'] ?? ''} × ${_fmtRate(_n(item['rate']))} JOD',
+                      style: DText.meta.copyWith(fontSize: 11)),
+                ],
+              ),
+            ),
+            const SizedBox(width: DSpace.x3),
+            Text(formatJod(_n(item['total'])), style: DText.figureSmall),
+          ],
+        ),
+      );
 }
 
 class _Bullet extends StatelessWidget {

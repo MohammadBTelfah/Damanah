@@ -20,7 +20,9 @@ class ProjectCard extends StatelessWidget {
     final area = _num(p['area']);
     final floors = _num(p['floors']);
     final agreed = _num(p['agreedPrice']);
-    final est = p['estimation'] is Map ? _num(p['estimation']['totalCost']) : null;
+    final e = p['estimation'] is Map ? p['estimation'] as Map : null;
+    final grand = e == null ? null : _num(e['grandTotal']);
+    final est = (grand != null && grand > 0) ? grand : (e == null ? null : _num(e['totalCost']));
     final offers = p['offers'] is List ? (p['offers'] as List).length : null;
 
     final priceLabel = agreed != null && agreed > 0 ? 'Agreed price' : 'Estimate';

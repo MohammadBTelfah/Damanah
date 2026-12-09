@@ -62,7 +62,13 @@ const projectSchema = new mongoose.Schema(
           basis: String, // طريقة الحساب (للعرض والتدقيق)
         },
       ],
-      totalCost: { type: Number, default: 0 },
+      totalCost: { type: Number, default: 0 }, // materials only
+      labour: {
+        items: [{ _id: false, trade: String, label: String, quantity: Number, unit: String, rate: Number, total: Number }],
+        total: { type: Number, default: 0 },
+      },
+      labourCost: { type: Number, default: 0 },
+      grandTotal: { type: Number, default: 0 }, // materials + labour
       currency: { type: String, default: "JOD" },
       finishingLevel: { type: String, default: "basic" },
       // إضافة metadata لتخزين تفاصيل الحسابات النهائية للرجوع إليها
