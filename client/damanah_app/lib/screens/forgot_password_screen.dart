@@ -4,6 +4,7 @@ import '../services/auth_service.dart';
 import '../widgets/auth_layout.dart';
 import '../widgets/ui.dart';
 import 'token_screen.dart';
+import '../i18n/i18n.dart';
 
 class ForgotPasswordScreen extends StatefulWidget {
   final String role; // 'client' or 'contractor'
@@ -50,9 +51,9 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   @override
   Widget build(BuildContext context) {
     return AuthLayout(
-      eyebrow: 'Step 1 of 3',
-      title: 'Reset your password',
-      subtitle: 'We will e-mail you a 6-digit code. It works for 15 minutes',
+      eyebrow: tr('Step 1 of 3'),
+      title: tr('Reset your password'),
+      subtitle: tr('We will e-mail you a 6-digit code. It works for 15 minutes'),
       children: [
         Form(
           key: _formKey,
@@ -60,7 +61,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               DField(
-                label: 'E-mail',
+                label: tr('E-mail'),
                 controller: _emailController,
                 hint: 'name@example.com',
                 keyboardType: TextInputType.emailAddress,
@@ -70,7 +71,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                 onSubmitted: (_) => _handleSend(),
               ),
               const SizedBox(height: DSpace.x4),
-              DPrimaryButton(label: 'Send code', loading: _isLoading, onPressed: _handleSend),
+              DPrimaryButton(label: tr('Send code'), loading: _isLoading, onPressed: _handleSend),
             ],
           ),
         ),

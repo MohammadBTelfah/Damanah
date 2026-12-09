@@ -8,6 +8,7 @@ import '../services/user_service.dart';
 import '../widgets/auth_layout.dart';
 import 'change_password_screen.dart';
 import 'role_selection_screen.dart';
+import '../i18n/i18n.dart';
 
 class ProfileScreen extends StatefulWidget {
   final Map<String, dynamic> user;
@@ -123,7 +124,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       await widget.onRefreshUser();
 
       if (mounted) {
-        showDSnack(context, 'Profile saved', tone: DTone.positive);
+        showDSnack(context, tr('Profile saved'), tone: DTone.positive);
       }
 
     } catch (e) {
@@ -136,7 +137,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Future<void> _logout() async {
-    final ok = await confirmDialog(context, title: 'Log out?', message: 'You can log in again any time.', confirm: 'Log out');
+    final ok = await confirmDialog(context, title: tr('Log out?'), message: tr('You can log in again any time.'), confirm: tr('Log out'));
     if (!ok) return;
     await SessionService.clear();
     if (!mounted) return;
@@ -167,7 +168,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Profile'),
+        title: Text(tr('Profile')),
         automaticallyImplyLeading: !widget.isRoot,
       ),
       body: ListView(
@@ -204,9 +205,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(_name.text.trim().isEmpty ? 'Your name' : _name.text.trim(), style: DText.heading),
+                      Text(_name.text.trim().isEmpty ? tr('Your name') : _name.text.trim(), style: DText.heading),
                       const SizedBox(height: 2),
-                      Text(isContractor ? 'Contractor' : 'Client', style: DText.caption),
+                      Text(isContractor ? tr('Contractor') : tr('Client'), style: DText.caption),
                     ],
                   ),
                 ),
@@ -215,28 +216,28 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ),
           ),
           const SizedBox(height: DSpace.x8),
-          const DSectionHeader('Contact'),
-          DField(label: isContractor ? 'Company or display name' : 'Display name', controller: _name, onChanged: (_) => setState(() {})),
-          DField(label: 'Phone', controller: _phone, keyboardType: TextInputType.phone, onChanged: (_) => setState(() {})),
+          DSectionHeader(tr('Contact')),
+          DField(label: isContractor ? tr('Company or display name') : tr('Display name'), controller: _name, onChanged: (_) => setState(() {})),
+          DField(label: tr('Phone'), controller: _phone, keyboardType: TextInputType.phone, onChanged: (_) => setState(() {})),
           AnimatedSwitcher(
             duration: DMotion.base,
             child: _dirty
                 ? Padding(
                     key: const ValueKey('save'),
                     padding: const EdgeInsets.only(top: DSpace.x2),
-                    child: DPrimaryButton(label: 'Save changes', loading: _saving, onPressed: _saving ? null : _saveProfile),
+                    child: DPrimaryButton(label: tr('Save changes'), loading: _saving, onPressed: _saving ? null : _saveProfile),
                   )
                 : const SizedBox(key: ValueKey('none'), width: double.infinity),
           ),
           const SizedBox(height: DSpace.x8),
-          const DSectionHeader('Account'),
+          DSectionHeader(tr('Account')),
           DCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                DInfoRow('E-mail', email.isEmpty ? '—' : email),
-                if (officialName.isNotEmpty) DInfoRow('Name on ID', officialName),
-                if (nationalId.isNotEmpty) DInfoRow('National ID', nationalId, mono: true),
+                DInfoRow(tr('E-mail'), email.isEmpty ? '—' : email),
+                if (officialName.isNotEmpty) DInfoRow(tr('Name on ID'), officialName),
+                if (nationalId.isNotEmpty) DInfoRow(tr('National ID'), nationalId, mono: true),
               ],
             ),
           ),
@@ -245,11 +246,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
             padding: const EdgeInsets.symmetric(vertical: DSpace.x1),
             child: Column(
               children: [
-                _row(Icons.lock_outline_rounded, 'Change password', () {
+                _row(Icons.lock_outline_rounded, tr('Change password'), () {
                   Navigator.push(context, MaterialPageRoute(builder: (_) => const ChangePasswordScreen()));
                 }),
                 const Divider(height: 1, indent: 52),
-                _row(Icons.logout_rounded, 'Log out', _logout, color: DColors.negative),
+                _row(Icons.logout_rounded, tr('Log out'), _logout, color: DColors.negative),
               ],
             ),
           ),

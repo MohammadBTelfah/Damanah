@@ -8,6 +8,7 @@ import '../widgets/what_if_sheet.dart';
 import 'chat_screen.dart';
 import 'contractor_details_page.dart';
 import '../services/project_service.dart';
+import '../i18n/i18n.dart';
 import '../config/api_config.dart'; // ✅ استيراد ملف الإعدادات
 
 class ProjectDetailsPage extends StatefulWidget {
@@ -75,7 +76,7 @@ class _ProjectDetailsPageState extends State<ProjectDetailsPage> {
       await _service.openEstimateExcel(projectId: widget.projectId);
     } catch (e) {
       if (!mounted) return;
-      showDSnack(context, 'Download failed: $e', tone: DTone.negative);
+      showDSnack(context, tr('Download failed: {e}', {'e': e}), tone: DTone.negative);
     } finally {
       if (mounted) setState(() => _downloading = false);
     }
@@ -94,11 +95,11 @@ class _ProjectDetailsPageState extends State<ProjectDetailsPage> {
     final status = (_data?['status'] ?? '').toString().toLowerCase();
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Project'),
+        title: Text(tr('Project')),
         actions: [
           if (const ['draft', 'open', 'in_progress'].contains(status))
             PopupMenuButton<String>(
-              tooltip: 'More',
+              tooltip: tr('More'),
               icon: const Icon(Icons.more_horiz_rounded),
               onSelected: (v) {
                 if (v == 'cancel') _cancelProject();
@@ -107,7 +108,7 @@ class _ProjectDetailsPageState extends State<ProjectDetailsPage> {
                 PopupMenuItem(
                   value: 'cancel',
                   enabled: !_processingOffer,
-                  child: Text('Cancel project', style: DText.body.copyWith(color: DColors.negative)),
+                  child: Text(tr('Cancel project'), style: DText.body.copyWith(color: DColors.negative)),
                 ),
               ],
             ),
@@ -128,7 +129,7 @@ class _ProjectDetailsPageState extends State<ProjectDetailsPage> {
 
   Widget _buildContent() {
     final p = _data ?? {};
-    final title = (p['title'] ?? 'Untitled project').toString();
+    final title = (p['title'] ?? tr('Untitled project')).toString();
     final status = (p['status'] ?? 'open').toString().toLowerCase();
     final location = (p['location'] ?? '').toString();
     final est = p['estimation'] is Map
@@ -177,7 +178,7 @@ class _ProjectDetailsPageState extends State<ProjectDetailsPage> {
           FadeRise(
             index: i++,
             child: DCard(
-              child: DFigure(label: 'Agreed price', value: formatJod(agreed, withUnit: false), unit: 'JOD', large: true),
+              child: DFigure(label: tr('Agreed price'), value: formatJod(agreed, withUnit: false), unit: tr('JOD'), large: true),
             ),
           ),
           const SizedBox(height: DSpace.x3),
@@ -198,36 +199,36 @@ class _ProjectDetailsPageState extends State<ProjectDetailsPage> {
                       ? () => _openWhatIf(Map<String, dynamic>.from(est), status)
                       : null,
                 )
-              : const DCard(
+              : DCard(
                   child: Row(
                     children: [
                       DIconBox(Icons.calculate_outlined),
                       SizedBox(width: DSpace.x3),
-                      Expanded(child: Text('No estimate yet', style: TextStyle(color: DColors.textSecondary))),
+                      Expanded(child: Text(tr('No estimate yet'), style: TextStyle(color: DColors.textSecondary))),
                     ],
                   ),
                 ),
         ),
 
         const SizedBox(height: DSpace.x8),
-        const DSectionHeader('Details'),
+        DSectionHeader(tr('Details')),
         FadeRise(index: i++, child: _buildInfoCard(p)),
 
         if (p['planAnalysis'] is Map) ...[
           const SizedBox(height: DSpace.x8),
-          const DSectionHeader('Read from your plan'),
+          DSectionHeader(tr('Read from your plan')),
           FadeRise(index: i++, child: _buildPlanAnalysisCard(Map<String, dynamic>.from(p['planAnalysis']))),
         ],
 
         if (p['contractor'] is Map) ...[
           const SizedBox(height: DSpace.x8),
-          const DSectionHeader('Contractor'),
+          DSectionHeader(tr('Contractor')),
           _buildContractorCard(Map<String, dynamic>.from(p['contractor'])),
         ],
 
         if (status == 'open') ...[
           const SizedBox(height: DSpace.x8),
-          DSectionHeader('Offers', action: 'Refresh', onAction: _refreshOffers),
+          DSectionHeader(tr('Offers'), action: tr('Refresh'), onAction: _refreshOffers),
           _buildOffersSection(),
         ],
       ],
@@ -247,11 +248,11 @@ class _ProjectDetailsPageState extends State<ProjectDetailsPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          DInfoRow('Floor area', v(p['area'], ' m²'), mono: true),
-          DInfoRow('Floors', v(p['floors']), mono: true),
-          if (p['plotArea'] != null) DInfoRow('Plot area', v(p['plotArea'], ' m²'), mono: true),
-          DInfoRow('Building type', cap(p['buildingType'])),
-          DInfoRow('Finishing', cap(p['finishingLevel'])),
+          DInfoRow(tr('Floor area'), v(p['area'], ' m²'), mono: true),
+          DInfoRow(tr('Floors'), v(p['floors']), mono: true),
+          if (p['plotArea'] != null) DInfoRow(tr('Plot area'), v(p['plotArea'], ' m²'), mono: true),
+          DInfoRow(tr('Building type'), cap(p['buildingType'])),
+          DInfoRow(tr('Finishing'), cap(p['finishingLevel'])),
           if (desc.isNotEmpty) ...[
             const DDivider(),
             Text(desc, style: DText.secondary.copyWith(height: 1.5)),
@@ -272,15 +273,15 @@ class _ProjectDetailsPageState extends State<ProjectDetailsPage> {
     final notes = pa['notes'] is List ? (pa['notes'] as List).map((e) => '$e').toList() : <String>[];
 
     final cells = <(String, String)>[
-      ('Area', '${pa['totalArea'] ?? '—'} m²'),
-      ('Floors', '${pa['floors'] ?? 1}'),
-      ('Walls', '${walls ?? '—'} m'),
-      ('Ceiling', '${pa['ceilingHeight'] ?? pa['ceilingHeightDefault'] ?? 3.0} m'),
-      ('Rooms', '${pa['rooms'] ?? '—'}'),
-      ('Bathrooms', '${pa['bathrooms'] ?? '—'}'),
-      ('Windows', '${windows['count'] ?? pa['windowsCount'] ?? '—'}'),
-      ('Doors', '${doors['count'] ?? pa['internalDoorsCount'] ?? '—'}'),
-      if (voidArea is num && voidArea > 0) ('Voids', '$voidArea m²'),
+      (tr('Area'), '${pa['totalArea'] ?? '—'} m²'),
+      (tr('Floors'), '${pa['floors'] ?? 1}'),
+      (tr('Walls'), '${walls ?? '—'} m'),
+      (tr('Ceiling'), '${pa['ceilingHeight'] ?? pa['ceilingHeightDefault'] ?? 3.0} m'),
+      (tr('Rooms'), '${pa['rooms'] ?? '—'}'),
+      (tr('Bathrooms'), '${pa['bathrooms'] ?? '—'}'),
+      (tr('Windows'), '${windows['count'] ?? pa['windowsCount'] ?? '—'}'),
+      (tr('Doors'), '${doors['count'] ?? pa['internalDoorsCount'] ?? '—'}'),
+      if (voidArea is num && voidArea > 0) (tr('Voids'), '$voidArea m²'),
     ];
 
     return DCard(
@@ -322,7 +323,7 @@ class _ProjectDetailsPageState extends State<ProjectDetailsPage> {
   }
 
   Widget _buildContractorCard(Map<String, dynamic> c) {
-    final name = (c['name'] ?? 'Contractor').toString();
+    final name = (c['name'] ?? tr('Contractor')).toString();
     final phone = (c['phone'] ?? '').toString();
     final email = (c['email'] ?? '').toString();
     final img = _toAbsoluteUrl(c['profileImageUrl'] ?? c['profileImage']);
@@ -344,7 +345,7 @@ class _ProjectDetailsPageState extends State<ProjectDetailsPage> {
           ),
           if (c['_id'] != null)
             IconButton(
-              tooltip: 'Message',
+              tooltip: tr('Message'),
               icon: const Icon(Icons.chat_bubble_outline_rounded, color: DColors.accent),
               onPressed: () => openProjectChat(context, projectId: widget.projectId, contractorId: '${c['_id']}'),
             ),
@@ -363,13 +364,13 @@ class _ProjectDetailsPageState extends State<ProjectDetailsPage> {
         if (snap.hasError) return DErrorState(message: '${snap.error}', onRetry: _refreshOffers);
         final offers = snap.data ?? [];
         if (offers.isEmpty) {
-          return const DCard(
+          return DCard(
             child: Row(
               children: [
                 DIconBox(Icons.inbox_outlined),
                 SizedBox(width: DSpace.x3),
                 Expanded(
-                  child: Text('No offers yet. Contractors see your project now that it is open',
+                  child: Text(tr('No offers yet. Contractors see your project now that it is open'),
                       style: TextStyle(color: DColors.textSecondary)),
                 ),
               ],
@@ -389,7 +390,7 @@ class _ProjectDetailsPageState extends State<ProjectDetailsPage> {
           children: [
             if (pending.length >= 2) ...[
               DSecondaryButton(
-                label: 'Compare ${pending.length} offers side by side',
+                label: tr('Compare {length} offers side by side', {'length': pending.length}),
                 icon: Icons.table_chart_outlined,
                 onPressed: _processingOffer ? null : () => _openCompare(pending),
               ),
@@ -428,7 +429,7 @@ class _ProjectDetailsPageState extends State<ProjectDetailsPage> {
       ),
     );
     if (saved == true && mounted) {
-      showDSnack(context, 'Estimate updated', tone: DTone.positive);
+      showDSnack(context, tr('Estimate updated'), tone: DTone.positive);
       await _load();
     }
   }
@@ -442,11 +443,11 @@ class _ProjectDetailsPageState extends State<ProjectDetailsPage> {
     );
     if (id == null || !mounted) return;
     final offer = pending.firstWhere((o) => '${o['_id'] ?? o['id']}' == id, orElse: () => const {});
-    final name = offer['contractor'] is Map ? '${offer['contractor']['name'] ?? 'this contractor'}' : 'this contractor';
+    final name = offer['contractor'] is Map ? '${offer['contractor']['name'] ?? tr('this contractor')}' : tr('this contractor');
     final ok = await confirmDialog(context,
-        title: 'Accept ${formatJod(_numOf(offer['price']))} from $name?',
-        message: 'The other pending offers are declined and the contract is created.',
-        confirm: 'Accept');
+        title: tr('Accept {amount} from {name}?', {'amount': formatJod(_numOf(offer['price'])), 'name': name}),
+        message: tr('The other pending offers are declined and the contract is created.'),
+        confirm: tr('Accept'));
     if (ok) await _acceptOffer(id);
   }
 
@@ -456,7 +457,7 @@ class _ProjectDetailsPageState extends State<ProjectDetailsPage> {
     final price = m['price'] is num ? m['price'] as num : num.tryParse('${m['price']}');
     final msg = (m['message'] ?? '').toString();
     final contractor = m['contractor'] is Map ? m['contractor'] as Map : const {};
-    final name = (contractor['name'] ?? 'Contractor').toString();
+    final name = (contractor['name'] ?? tr('Contractor')).toString();
     final img = _toAbsoluteUrl(contractor['profileImage']);
     final offerStatus = (m['status'] ?? 'pending').toString().toLowerCase();
     final est = _estimateTotal;
@@ -488,7 +489,7 @@ class _ProjectDetailsPageState extends State<ProjectDetailsPage> {
               if (offerStatus != 'pending') DStatus(offerStatus),
               if (contractor['_id'] != null)
                 IconButton(
-                  tooltip: 'Message $name',
+                  tooltip: tr('Message {name}', {'name': name}),
                   icon: const Icon(Icons.chat_bubble_outline_rounded, size: 20, color: DColors.accent),
                   onPressed: () => openProjectChat(context, projectId: widget.projectId, contractorId: '${contractor['_id']}'),
                 ),
@@ -506,7 +507,7 @@ class _ProjectDetailsPageState extends State<ProjectDetailsPage> {
             ],
           ),
           const SizedBox(height: DSpace.x1),
-          Text(months == null ? 'Completion time not given' : 'Completes in ${monthsLabel(months)}', style: DText.caption),
+          Text(months == null ? tr('Completion time not given') : tr('Completes in {p1}', {'p1': monthsLabel(months)}), style: DText.caption),
           if (offerStatus == 'pending') OfferPriceNote(price: price, estimate: est),
           if (msg.isNotEmpty) ...[
             const SizedBox(height: DSpace.x3),
@@ -518,14 +519,14 @@ class _ProjectDetailsPageState extends State<ProjectDetailsPage> {
               children: [
                 Expanded(
                   child: DSecondaryButton(
-                    label: 'Reject',
+                    label: tr('Reject'),
                     onPressed: _processingOffer ? null : () => _rejectOffer(id),
                   ),
                 ),
                 const SizedBox(width: DSpace.x3),
                 Expanded(
                   child: DPrimaryButton(
-                    label: 'Accept',
+                    label: tr('Accept'),
                     loading: _processingOffer,
                     onPressed: _processingOffer ? null : () => _acceptOffer(id),
                   ),
@@ -550,19 +551,19 @@ class _ProjectDetailsPageState extends State<ProjectDetailsPage> {
           Row(children: [
             const Icon(Icons.visibility_off_outlined, size: 18, color: DColors.accent),
             const SizedBox(width: DSpace.x2),
-            Expanded(child: Text('Contractors cannot see this draft yet', style: DText.bodyStrong)),
+            Expanded(child: Text(tr('Contractors cannot see this draft yet'), style: DText.bodyStrong)),
           ]),
           const SizedBox(height: DSpace.x1),
-          Text('Publish it to get offers from every verified contractor, or send it to one you choose',
+          Text(tr('Publish it to get offers from every verified contractor, or send it to one you choose'),
               style: DText.caption),
           const SizedBox(height: DSpace.x4),
           DPrimaryButton(
-            label: 'Publish to all contractors',
+            label: tr('Publish to all contractors'),
             loading: _publishing,
             onPressed: _publishing ? null : _publish,
           ),
           const SizedBox(height: DSpace.x2),
-          DSecondaryButton(label: 'Send to one contractor', icon: Icons.person_outline, onPressed: _publishing ? null : _pickContractor),
+          DSecondaryButton(label: tr('Send to one contractor'), icon: Icons.person_outline, onPressed: _publishing ? null : _pickContractor),
         ],
       ),
     );
@@ -573,7 +574,7 @@ class _ProjectDetailsPageState extends State<ProjectDetailsPage> {
     try {
       await _service.publishProject(projectId: widget.projectId);
       if (!mounted) return;
-      showDSnack(context, 'Published. Contractors can now send offers', tone: DTone.positive);
+      showDSnack(context, tr('Published. Contractors can now send offers'), tone: DTone.positive);
       await _load();
     } catch (e) {
       if (mounted) showDSnack(context, e.toString().replaceFirst('Exception: ', ''), tone: DTone.negative);
@@ -592,7 +593,7 @@ class _ProjectDetailsPageState extends State<ProjectDetailsPage> {
     }
     if (!mounted) return;
     setState(() => _publishing = false);
-    if (list.isEmpty) return showDSnack(context, 'No verified contractors yet');
+    if (list.isEmpty) return showDSnack(context, tr('No verified contractors yet'));
 
     final picked = await showModalBottomSheet<Map>(
       context: context,
@@ -607,7 +608,7 @@ class _ProjectDetailsPageState extends State<ProjectDetailsPage> {
             children: [
               Padding(
                 padding: const EdgeInsets.fromLTRB(DSpace.page, DSpace.x5, DSpace.page, DSpace.x3),
-                child: Text('Choose a contractor', style: DText.heading),
+                child: Text(tr('Choose a contractor'), style: DText.heading),
               ),
               Flexible(
                 child: ListView.separated(
@@ -617,7 +618,7 @@ class _ProjectDetailsPageState extends State<ProjectDetailsPage> {
                   separatorBuilder: (_, __) => const Divider(height: 1, color: DColors.hairline),
                   itemBuilder: (_, i) {
                     final c = list[i] is Map ? list[i] as Map : const {};
-                    final name = '${c['name'] ?? 'Contractor'}';
+                    final name = '${c['name'] ?? tr('Contractor')}';
                     return ListTile(
                       leading: DAvatar(name: name, size: 36),
                       title: Text(name, style: DText.body),
@@ -634,15 +635,15 @@ class _ProjectDetailsPageState extends State<ProjectDetailsPage> {
       ),
     );
     if (picked == null || !mounted) return;
-    final name = '${picked['name'] ?? 'this contractor'}';
+    final name = '${picked['name'] ?? tr('this contractor')}';
     final ok = await confirmDialog(context,
-        title: 'Send to $name?', message: 'Only this contractor will see the project and can send an offer.', confirm: 'Send');
+        title: tr('Send to {name}?', {'name': name}), message: tr('Only this contractor will see the project and can send an offer.'), confirm: tr('Send'));
     if (!ok) return;
     setState(() => _publishing = true);
     try {
       await _service.assignContractor(projectId: widget.projectId, contractorId: '${picked['_id']}');
       if (!mounted) return;
-      showDSnack(context, 'Sent to $name', tone: DTone.positive);
+      showDSnack(context, tr('Sent to {name}', {'name': name}), tone: DTone.positive);
       await _load();
     } catch (e) {
       if (mounted) showDSnack(context, e.toString().replaceFirst('Exception: ', ''), tone: DTone.negative);
@@ -656,7 +657,7 @@ class _ProjectDetailsPageState extends State<ProjectDetailsPage> {
     try {
       await _service.acceptOffer(projectId: widget.projectId, offerId: offerId);
       if (!mounted) return;
-      showDSnack(context, 'Offer accepted. The contract is ready under Progress and payments', tone: DTone.positive);
+      showDSnack(context, tr('Offer accepted. The contract is ready under Progress and payments'), tone: DTone.positive);
       _load();
     } catch (e) {
       if (!mounted) return;
@@ -668,9 +669,9 @@ class _ProjectDetailsPageState extends State<ProjectDetailsPage> {
 
   Future<void> _cancelProject() async {
     final ok = await confirmDialog(context,
-        title: 'Cancel this project?',
-        message: 'Pending offers are rejected and any active contract is cancelled. This cannot be undone.',
-        confirm: 'Cancel project',
+        title: tr('Cancel this project?'),
+        message: tr('Pending offers are rejected and any active contract is cancelled. This cannot be undone.'),
+        confirm: tr('Cancel project'),
         danger: true);
     if (!ok) return;
 
@@ -678,7 +679,7 @@ class _ProjectDetailsPageState extends State<ProjectDetailsPage> {
     try {
       await _service.cancelProject(projectId: widget.projectId);
       if (!mounted) return;
-      showDSnack(context, 'Project cancelled');
+      showDSnack(context, tr('Project cancelled'));
       _load();
     } catch (e) {
       if (!mounted) return;
@@ -690,9 +691,9 @@ class _ProjectDetailsPageState extends State<ProjectDetailsPage> {
 
   Future<void> _rejectOffer(String offerId) async {
     final ok = await confirmDialog(context,
-        title: 'Reject this offer?',
-        message: 'The contractor is told. Your project stays open for other offers.',
-        confirm: 'Reject',
+        title: tr('Reject this offer?'),
+        message: tr('The contractor is told. Your project stays open for other offers.'),
+        confirm: tr('Reject'),
         danger: true);
     if (!ok) return;
 

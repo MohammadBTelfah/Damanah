@@ -4,6 +4,7 @@ import '../widgets/auth_layout.dart';
 import '../widgets/ui.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart';
+import '../i18n/i18n.dart';
 
 // ✅ التعديل 1: حذفنا confidence لأنه لم يعد مطلوباً في الـ API
 class ScanIdResult {
@@ -79,18 +80,18 @@ class _ScanIdScreenState extends State<ScanIdScreen> {
       });
 
       if (extracted == null && mounted) {
-        showDSnack(context, "Could not read the number. Type it below", tone: DTone.negative);
+        showDSnack(context, tr('Could not read the number. Type it below'), tone: DTone.negative);
       }
     } catch (e) {
       setState(() => _loading = false);
       if (!mounted) return;
-      showDSnack(context, "Scan failed: $e", tone: DTone.negative);
+      showDSnack(context, tr('Scan failed: {e}', {'e': e}), tone: DTone.negative);
     }
   }
 
   void _confirm() {
     if (_image == null) {
-      showDSnack(context, "Scan your ID first", tone: DTone.negative);
+      showDSnack(context, tr('Scan your ID first'), tone: DTone.negative);
       return;
     }
 
@@ -99,12 +100,12 @@ class _ScanIdScreenState extends State<ScanIdScreen> {
 
     // ✅ التحقق من الطول (10 أرقام)
     if (!RegExp(r'^[0-9]{10}$').hasMatch(nid)) {
-      showDSnack(context, "National ID must be exactly 10 digits", tone: DTone.negative);
+      showDSnack(context, tr('National ID must be exactly 10 digits'), tone: DTone.negative);
       return;
     }
     // ✅ التحقق من الاسم الكامل
     if (fullName.isEmpty || fullName.length < 5) {
-      showDSnack(context, "Enter your full name in English", tone: DTone.negative);
+      showDSnack(context, tr('Enter your full name in English'), tone: DTone.negative);
       return;
     }
 
@@ -129,8 +130,8 @@ class _ScanIdScreenState extends State<ScanIdScreen> {
   @override
   Widget build(BuildContext context) {
     return AuthLayout(
-      title: 'Scan your ID',
-      subtitle: 'Photograph the front of your national ID in good light. Check the number and name before you confirm',
+      title: tr('Scan your ID'),
+      subtitle: tr('Photograph the front of your national ID in good light. Check the number and name before you confirm'),
       children: [
         AspectRatio(
           aspectRatio: 1.586, // ID-1 card
@@ -145,7 +146,7 @@ class _ScanIdScreenState extends State<ScanIdScreen> {
                       children: [
                         const DIconBox(Icons.photo_camera_outlined, size: 48),
                         const SizedBox(height: DSpace.x3),
-                        Text('Tap to open the camera', style: DText.secondary),
+                        Text(tr('Tap to open the camera'), style: DText.secondary),
                       ],
                     )
                   : Stack(
@@ -162,28 +163,28 @@ class _ScanIdScreenState extends State<ScanIdScreen> {
         const SizedBox(height: DSpace.x3),
         if (_image != null)
           Align(
-            alignment: Alignment.centerLeft,
+            alignment: AlignmentDirectional.centerStart,
             child: TextButton.icon(
               onPressed: _loading ? null : _pickAndScan,
               icon: const Icon(Icons.refresh_rounded, size: 18),
-              label: const Text('Scan again'),
+              label: Text(tr('Scan again')),
             ),
           ),
         const SizedBox(height: DSpace.x4),
         DField(
-          label: 'National ID number',
+          label: tr('National ID number'),
           controller: _nationalIdCtrl,
-          hint: '10 digits',
+          hint: tr('10 digits'),
           keyboardType: TextInputType.number,
         ),
         DField(
-          label: 'Full name in English',
+          label: tr('Full name in English'),
           controller: _fullNameCtrl,
-          hint: 'As written on the ID',
+          hint: tr('As written on the ID'),
           textInputAction: TextInputAction.done,
         ),
         const SizedBox(height: DSpace.x4),
-        DPrimaryButton(label: 'Use this ID', onPressed: _loading ? null : _confirm),
+        DPrimaryButton(label: tr('Use this ID'), onPressed: _loading ? null : _confirm),
       ],
     );
   }

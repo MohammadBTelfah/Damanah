@@ -13,6 +13,7 @@ import 'contractor_project_details_page.dart';
 import 'contractor_stats_pages.dart';
 import 'my_contracts_page.dart';
 import 'my_offers_page.dart';
+import '../i18n/i18n.dart';
 
 String _joinUrl(String base, String path) {
   final b = base.endsWith('/') ? base.substring(0, base.length - 1) : base;
@@ -190,12 +191,12 @@ class _ContractorHomeScreenState extends State<ContractorHomeScreen> {
                     child: DAvatar(name: name, imageUrl: img, size: 36),
                   ),
                   const SizedBox(width: DSpace.x3),
-                  Expanded(child: Image.asset('assets/images/logo.png', height: 22, alignment: Alignment.centerLeft)),
+                  Expanded(child: Image.asset('assets/images/logo.png', height: 22, alignment: AlignmentDirectional.centerStart)),
                   InboxActions(key: _inbox, forContractor: true),
                 ],
               ),
               const SizedBox(height: DSpace.x6),
-              const FadeRise(child: DPageTitle('Overview', subtitle: 'Open projects, your offers and active work')),
+              FadeRise(child: DPageTitle(tr('Overview'), subtitle: tr('Open projects, your offers and active work'))),
               if (status == 'pending' || status == 'rejected') ...[
                 const SizedBox(height: DSpace.x4),
                 DCard(
@@ -208,8 +209,8 @@ class _ContractorHomeScreenState extends State<ContractorHomeScreen> {
                       Expanded(
                         child: Text(
                           status == 'pending'
-                              ? 'Your licence is being reviewed. You can send offers once it is approved'
-                              : 'Your licence was not approved. Contact support to update it',
+                              ? tr('Your licence is being reviewed. You can send offers once it is approved')
+                              : tr('Your licence was not approved. Contact support to update it'),
                           style: DText.secondary.copyWith(fontSize: 14),
                         ),
                       ),
@@ -225,13 +226,13 @@ class _ContractorHomeScreenState extends State<ContractorHomeScreen> {
                   child: IntrinsicHeight(
                     child: Row(
                       children: [
-                        _statCell('Projects', _worksCount,
+                        _statCell(tr('Projects'), _worksCount,
                             () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MyWorksPage()))),
                         const VerticalDivider(width: 1),
-                        _statCell('Offers', _offersCount,
+                        _statCell(tr('Offers'), _offersCount,
                             () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MyOffersPage()))),
                         const VerticalDivider(width: 1),
-                        _statCell('Contracts', _contractsCount,
+                        _statCell(tr('Contracts'), _contractsCount,
                             () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MyContractsPage()))),
                       ],
                     ),
@@ -239,7 +240,7 @@ class _ContractorHomeScreenState extends State<ContractorHomeScreen> {
                 ),
               ),
               const SizedBox(height: DSpace.x8),
-              const DSectionHeader('Open projects'),
+              DSectionHeader(tr('Open projects')),
               FutureBuilder<List<dynamic>>(
                 future: _availableProjectsFuture,
                 builder: (context, snap) {
@@ -247,10 +248,10 @@ class _ContractorHomeScreenState extends State<ContractorHomeScreen> {
                   if (snap.hasError) return DErrorState(message: '${snap.error}', onRetry: _syncUserAndLoad);
                   final list = (snap.data ?? []).whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
                   if (list.isEmpty) {
-                    return const DEmptyState(
+                    return DEmptyState(
                       icon: Icons.inbox_outlined,
-                      title: 'No open projects right now',
-                      message: 'New projects appear here as soon as clients publish them',
+                      title: tr('No open projects right now'),
+                      message: tr('New projects appear here as soon as clients publish them'),
                     );
                   }
                   return Column(
@@ -270,13 +271,13 @@ class _ContractorHomeScreenState extends State<ContractorHomeScreen> {
                 },
               ),
               const SizedBox(height: DSpace.x8),
-              const DSectionHeader('Industry news'),
+              DSectionHeader(tr('Industry news')),
               FutureBuilder<List<Map<String, dynamic>>>(
                 future: _newsFuture,
                 builder: (context, snap) {
                   if (snap.connectionState == ConnectionState.waiting) return const SizedBox(height: 72, child: DLoading());
                   final news = (snap.data ?? []).take(4).toList();
-                  if (news.isEmpty) return Text('No news right now', style: DText.caption);
+                  if (news.isEmpty) return Text(tr('No news right now'), style: DText.caption);
                   return DCard(
                     padding: const EdgeInsets.symmetric(vertical: DSpace.x1),
                     child: Column(

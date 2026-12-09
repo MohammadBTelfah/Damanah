@@ -7,6 +7,7 @@ import 'create_project_flow.dart'; // ✅ صفحة إنشاء مشروع
 import 'my_projects_page.dart'; // ✅ صفحة مشاريعي
 import 'contractors_page.dart'; // ✅ صفحة المقاولين
 import 'contracts_page.dart';
+import '../i18n/i18n.dart';
 import 'my_offers_page.dart'; // ✅ صفحة عروضي
 import 'my_contracts_page.dart'; // ✅ صفحة عقودي
 
@@ -121,7 +122,7 @@ class _AppDrawerState extends State<AppDrawer> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(name, style: DText.bodyStrong, maxLines: 1, overflow: TextOverflow.ellipsis),
-                          Text(email.isNotEmpty ? email : (isContractor ? 'Contractor' : 'Client'),
+                          Text(email.isNotEmpty ? email : (isContractor ? tr('Contractor') : tr('Client')),
                               style: DText.caption, maxLines: 1, overflow: TextOverflow.ellipsis),
                         ],
                       ),
@@ -137,7 +138,7 @@ class _AppDrawerState extends State<AppDrawer> {
                 padding: const EdgeInsets.symmetric(horizontal: DSpace.x3, vertical: DSpace.x3),
                 children: [
                   if (isClient) ...[
-                    _item(Icons.add_rounded, 'New project', () async {
+                    _item(Icons.add_rounded, tr('New project'), () async {
                       Navigator.pop(context);
                       await showModalBottomSheet(
                         context: context,
@@ -152,22 +153,26 @@ class _AppDrawerState extends State<AppDrawer> {
                       );
                       await widget.onRefreshUser();
                     }),
-                    _item(Icons.folder_open_rounded, 'My projects', () => _navTo(const MyProjectsPage())),
-                    _item(Icons.engineering_outlined, 'Contractors', () => _navTo(const ContractorsPage())),
-                    _item(Icons.description_outlined, 'Contracts', () => _navTo(const ContractsPage())),
+                    _item(Icons.folder_open_rounded, tr('My projects'), () => _navTo(const MyProjectsPage())),
+                    _item(Icons.engineering_outlined, tr('Contractors'), () => _navTo(const ContractorsPage())),
+                    _item(Icons.description_outlined, tr('Contracts'), () => _navTo(const ContractsPage())),
                   ],
                   if (isContractor) ...[
-                    _item(Icons.local_offer_outlined, 'My offers', () => _navTo(const MyOffersPage())),
-                    _item(Icons.description_outlined, 'Contracts', () => _navTo(const MyContractsPage())),
+                    _item(Icons.local_offer_outlined, tr('My offers'), () => _navTo(const MyOffersPage())),
+                    _item(Icons.description_outlined, tr('Contracts'), () => _navTo(const MyContractsPage())),
                   ],
-                  _item(Icons.person_outline_rounded, 'Profile', openProfile),
+                  _item(Icons.person_outline_rounded, tr('Profile'), openProfile),
                 ],
               ),
             ),
             const Divider(height: 1),
             Padding(
+              padding: const EdgeInsets.fromLTRB(DSpace.x3, DSpace.x3, DSpace.x3, 0),
+              child: const _LanguageSwitch(),
+            ),
+            Padding(
               padding: const EdgeInsets.all(DSpace.x3),
-              child: _item(Icons.logout_rounded, 'Log out', () => _logout(context), color: DColors.negative),
+              child: _item(Icons.logout_rounded, tr('Log out'), () => _logout(context), color: DColors.negative),
             ),
           ],
         ),
@@ -190,6 +195,57 @@ class _AppDrawerState extends State<AppDrawer> {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// English / العربية. Each option is written in its own language.
+class _LanguageSwitch extends StatelessWidget {
+  const _LanguageSwitch();
+
+  @override
+  Widget build(BuildContext context) {
+    final current = AppLang.instance.code;
+    Widget option(String code, String label) {
+      final on = current == code;
+      return Expanded(
+        child: Pressable(
+          onTap: () => AppLang.instance.set(code),
+          child: AnimatedContainer(
+            duration: DMotion.fast,
+            height: 32,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: on ? DColors.raised : Colors.transparent,
+              borderRadius: BorderRadius.circular(DRadius.control - 2),
+              border: Border.all(color: on ? DColors.hairline : Colors.transparent),
+            ),
+            child: Text(label, style: DText.caption.copyWith(color: on ? DColors.text : DColors.textSecondary)),
+          ),
+        ),
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: DSpace.x2),
+      child: Row(
+        children: [
+          const Icon(Icons.translate_rounded, size: 20, color: DColors.textSecondary),
+          const SizedBox(width: DSpace.x3),
+          Text(tr('Language'), style: DText.body),
+          const SizedBox(width: DSpace.x3),
+          Expanded(
+            child: Container(
+              padding: const EdgeInsets.all(2),
+              decoration: BoxDecoration(
+                border: Border.all(color: DColors.hairline),
+                borderRadius: BorderRadius.circular(DRadius.control),
+              ),
+              child: Row(children: [option('en', 'English'), option('ar', 'العربية')]),
+            ),
+          ),
+        ],
       ),
     );
   }

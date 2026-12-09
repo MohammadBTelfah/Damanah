@@ -7,11 +7,12 @@ import '../widgets/auth_layout.dart';
 import '../widgets/rating.dart';
 import '../widgets/disputes_section.dart';
 import '../widgets/ui.dart';
+import '../i18n/i18n.dart';
 
 num _n(dynamic v) => v is num ? v : num.tryParse('${v ?? ''}') ?? 0;
 String _id(dynamic v) => '${v is Map ? (v['_id'] ?? v['id']) : v}';
 
-const _months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+List<String> get _months => monthsShort();
 String _date(dynamic v) {
   final d = DateTime.tryParse('${v ?? ''}')?.toLocal();
   if (d == null) return '';
@@ -22,35 +23,37 @@ String _ago(dynamic v) {
   final d = DateTime.tryParse('${v ?? ''}')?.toLocal();
   if (d == null) return '';
   final diff = DateTime.now().difference(d);
-  if (diff.inMinutes < 1) return 'just now';
-  if (diff.inHours < 1) return '${diff.inMinutes} min ago';
-  if (diff.inDays < 1) return '${diff.inHours} h ago';
-  if (diff.inDays < 7) return '${diff.inDays} d ago';
+  if (diff.inMinutes < 1) return tr('just now');
+  if (diff.inHours < 1) return tr('{inMinutes} min ago', {'inMinutes': diff.inMinutes});
+  if (diff.inDays < 1) return tr('{inHours} h ago', {'inHours': diff.inHours});
+  if (diff.inDays < 7) return tr('{inDays} d ago', {'inDays': diff.inDays});
   return '${_date(v)} ${d.year}';
 }
 
 // Stage status: label and colour.
 (String, Color) _stageLook(String s) => switch (s) {
-      'submitted' => ('Waiting for review', DColors.warning),
-      'approved' => ('Approved, payment due', DColors.accent),
-      'paid' => ('Paid', DColors.positive),
-      'rejected' => ('Changes requested', DColors.negative),
-      _ => ('Not started', DColors.textMuted),
+      'submitted' => (tr('Waiting for review'), DColors.warning),
+      'approved' => (tr('Approved, payment due'), DColors.accent),
+      'paid' => (tr('Paid'), DColors.positive),
+      'rejected' => (tr('Changes requested'), DColors.negative),
+      _ => (tr('Not started'), DColors.textMuted),
     };
 
-const _actionLabels = {
-  'offer_sent': 'Offer sent',
-  'offer_updated': 'Offer updated',
-  'offer_accepted': 'Offer accepted',
-  'offer_rejected': 'Offer rejected',
-  'contract_created': 'Contract created',
-  'milestone_submitted': 'Stage submitted',
-  'milestone_approved': 'Stage approved',
-  'milestone_rejected': 'Changes requested',
-  'milestone_paid': 'Payment recorded',
-  'project_completed': 'Project completed',
-  'project_cancelled': 'Project cancelled',
-  'review_created': 'Review posted',
+Map<String, String> get _actionLabels => {
+  'offer_sent': tr('Offer sent'),
+  'offer_updated': tr('Offer updated'),
+  'offer_accepted': tr('Offer accepted'),
+  'offer_rejected': tr('Offer rejected'),
+  'contract_created': tr('Contract created'),
+  'milestone_submitted': tr('Stage submitted'),
+  'milestone_approved': tr('Stage approved'),
+  'milestone_rejected': tr('Changes requested'),
+  'milestone_paid': tr('Payment recorded'),
+  'project_completed': tr('Project completed'),
+  'project_cancelled': tr('Project cancelled'),
+  'review_created': tr('Review posted'),
+  'dispute_opened': tr('Problem reported'),
+  'dispute_resolved': tr('Dispute resolved'),
 };
 
 /// Contract after signing: payment stages with site photos, approvals,
@@ -139,15 +142,16 @@ class _ContractProgressPageState extends State<ContractProgressPage> {
     );
     if (result == null) return;
     await _run('${stage['_id']}', () => _svc.submitStage(widget.contractId, '${stage['_id']}', result.$1, result.$2),
-        'Sent to the client for review');
+        tr('Sent to the client for review'));
   }
 
   Future<void> _approve(Map<String, dynamic> stage) async {
     final ok = await confirmDialog(context,
-        title: 'Approve "${stage['title']}"?',
-        message: 'You confirm this stage is done as agreed. Its payment of ${formatJod(_n(stage['amount']))} becomes due.',
-        confirm: 'Approve');
-    if (ok) await _run('${stage['_id']}', () => _svc.approveStage(widget.contractId, '${stage['_id']}'), 'Stage approved');
+        title: tr('Approve "{title}"?', {'title': tr('${stage['title']}')}),
+        message: tr('You confirm this stage is done as agreed. Its payment of {amount} becomes due.',
+            {'amount': formatJod(_n(stage['amount']))}),
+        confirm: tr('Approve'));
+    if (ok) await _run('${stage['_id']}', () => _svc.approveStage(widget.contractId, '${stage['_id']}'), tr('Stage approved'));
   }
 
   Future<void> _requestChanges(Map<String, dynamic> stage) async {
@@ -155,19 +159,19 @@ class _ContractProgressPageState extends State<ContractProgressPage> {
       context: context,
       isScrollControlled: true,
       backgroundColor: DColors.card,
-      builder: (_) => _NoteSheet(title: 'Request changes', hint: 'What needs to change before you approve?'),
+      builder: (_) => _NoteSheet(title: tr('Request changes'), hint: tr('What needs to change before you approve?')),
     );
     if (note == null) return;
-    await _run('${stage['_id']}', () => _svc.rejectStage(widget.contractId, '${stage['_id']}', note), 'Sent back to the contractor');
+    await _run('${stage['_id']}', () => _svc.rejectStage(widget.contractId, '${stage['_id']}', note), tr('Sent back to the contractor'));
   }
 
   Future<void> _markPaid(Map<String, dynamic> stage) async {
     final ok = await confirmDialog(context,
-        title: 'Record payment',
-        message: 'Record that you paid ${formatJod(_n(stage['amount']))} for "${stage['title']}". '
-            'Damanah does not move money; this keeps a shared record for both sides.',
-        confirm: 'Record payment');
-    if (ok) await _run('${stage['_id']}', () => _svc.markStagePaid(widget.contractId, '${stage['_id']}'), 'Payment recorded');
+        title: tr('Record payment'),
+        message: tr('Record that you paid {amount} for "{title}". Damanah does not move money; this keeps a shared record for both sides.',
+            {'amount': formatJod(_n(stage['amount'])), 'title': tr('${stage['title']}')}),
+        confirm: tr('Record payment'));
+    if (ok) await _run('${stage['_id']}', () => _svc.markStagePaid(widget.contractId, '${stage['_id']}'), tr('Payment recorded'));
   }
 
   Future<void> _rate() async {
@@ -176,7 +180,7 @@ class _ContractProgressPageState extends State<ContractProgressPage> {
       context: context,
       isScrollControlled: true,
       backgroundColor: DColors.card,
-      builder: (_) => _ReviewSheet(projectId: _projectId, contractorName: '${contractor['name'] ?? 'the contractor'}'),
+      builder: (_) => _ReviewSheet(projectId: _projectId, contractorName: '${contractor['name'] ?? tr('the contractor')}'),
     );
     if (review != null) {
       setState(() => _review = review);
@@ -190,7 +194,7 @@ class _ContractProgressPageState extends State<ContractProgressPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Progress')),
+      appBar: AppBar(title: Text(tr('Progress'))),
       body: _loading
           ? const DLoading()
           : _error != null
@@ -205,19 +209,19 @@ class _ContractProgressPageState extends State<ContractProgressPage> {
                     children: [
                       FadeRise(child: _summary()),
                       const SizedBox(height: DSpace.x8),
-                      const DSectionHeader('Stages'),
+                      DSectionHeader(tr('Stages')),
                       const SizedBox(height: DSpace.x3),
                       ..._stageList(),
                       const SizedBox(height: DSpace.x8),
                       DisputesSection(projectId: _projectId, stages: _stages, canReport: _isActive || _isCompleted),
                       if (_isCompleted) ...[
                         const SizedBox(height: DSpace.x8),
-                        const DSectionHeader('Review'),
+                        DSectionHeader(tr('Review')),
                         const SizedBox(height: DSpace.x3),
                         _reviewBlock(),
                       ],
                       const SizedBox(height: DSpace.x8),
-                      const DSectionHeader('Activity'),
+                      DSectionHeader(tr('Activity')),
                       const SizedBox(height: DSpace.x3),
                       _activityBlock(),
                     ],
@@ -242,7 +246,7 @@ class _ContractProgressPageState extends State<ContractProgressPage> {
           Row(
             children: [
               Expanded(
-                child: Text('${_project['title'] ?? 'Project'}',
+                child: Text('${_project['title'] ?? tr('Project')}',
                     style: DText.heading, maxLines: 1, overflow: TextOverflow.ellipsis),
               ),
               const SizedBox(width: DSpace.x3),
@@ -251,14 +255,14 @@ class _ContractProgressPageState extends State<ContractProgressPage> {
           ),
           if (otherName.isNotEmpty) ...[
             const SizedBox(height: DSpace.x1),
-            Text('${_isClient ? 'Contractor' : 'Client'} · $otherName', style: DText.caption),
+            Text('${_isClient ? tr('Contractor') : tr('Client')} · $otherName', style: DText.caption),
           ],
           const SizedBox(height: DSpace.x5),
           Row(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              Expanded(child: DFigure(label: 'Paid', value: formatJod(paid, withUnit: false), unit: 'JOD', large: true, accent: true)),
-              Text('of ${formatJod(total)}', style: DText.meta),
+              Expanded(child: DFigure(label: tr('Paid'), value: formatJod(paid, withUnit: false), unit: tr('JOD'), large: true, accent: true)),
+              Text(tr('of {p1}', {'p1': formatJod(total)}), style: DText.meta),
             ],
           ),
           const SizedBox(height: DSpace.x4),
@@ -268,9 +272,9 @@ class _ContractProgressPageState extends State<ContractProgressPage> {
             spacing: DSpace.x4,
             runSpacing: DSpace.x1,
             children: [
-              _legend(DColors.positive, 'Paid'),
-              _legend(DColors.accent.withValues(alpha: 0.45), 'Approved ${formatJod(approved)}'),
-              Text('$doneCount of ${stages.length} stages done', style: DText.meta),
+              _legend(DColors.positive, tr('Paid')),
+              _legend(DColors.accent.withValues(alpha: 0.45), tr('Approved {p1}', {'p1': formatJod(approved)})),
+              Text(tr('{doneCount} of {length} stages done', {'doneCount': doneCount, 'length': stages.length}), style: DText.meta),
             ],
           ),
         ],
@@ -287,7 +291,7 @@ class _ContractProgressPageState extends State<ContractProgressPage> {
   List<Widget> _stageList() {
     final stages = _stages;
     if (stages.isEmpty) {
-      return [const DEmptyState(icon: Icons.flag_outlined, title: 'No stages on this contract')];
+      return [DEmptyState(icon: Icons.flag_outlined, title: tr('No stages on this contract'))];
     }
     // The next stage that can move is the first not approved/paid.
     final nextIdx = stages.indexWhere((s) => s['status'] != 'approved' && s['status'] != 'paid');
@@ -312,7 +316,7 @@ class _ContractProgressPageState extends State<ContractProgressPage> {
     if (!_isClient && isNext && (status == 'pending' || status == 'rejected')) {
       return [
         DPrimaryButton(
-          label: status == 'rejected' ? 'Resubmit' : 'Submit for review',
+          label: status == 'rejected' ? tr('Resubmit') : tr('Submit for review'),
           icon: Icons.add_a_photo_outlined,
           onPressed: () => _submit(s),
         ),
@@ -320,13 +324,13 @@ class _ContractProgressPageState extends State<ContractProgressPage> {
     }
     if (_isClient && status == 'submitted') {
       return [
-        DPrimaryButton(label: 'Approve', icon: Icons.check_rounded, onPressed: () => _approve(s)),
+        DPrimaryButton(label: tr('Approve'), icon: Icons.check_rounded, onPressed: () => _approve(s)),
         const SizedBox(height: DSpace.x2),
-        DSecondaryButton(label: 'Request changes', onPressed: () => _requestChanges(s)),
+        DSecondaryButton(label: tr('Request changes'), onPressed: () => _requestChanges(s)),
       ];
     }
     if (_isClient && status == 'approved') {
-      return [DSecondaryButton(label: 'Record payment', icon: Icons.payments_outlined, onPressed: () => _markPaid(s))];
+      return [DSecondaryButton(label: tr('Record payment'), icon: Icons.payments_outlined, onPressed: () => _markPaid(s))];
     }
     return const [];
   }
@@ -346,9 +350,9 @@ class _ContractProgressPageState extends State<ContractProgressPage> {
               Text(_ago(r['createdAt']), style: DText.meta),
             ]),
             const SizedBox(height: DSpace.x3),
-            DInfoRow('Quality', '${r['quality']}/5', mono: true),
-            DInfoRow('On time', '${r['timeliness']}/5', mono: true),
-            DInfoRow('Value for price', '${r['value']}/5', mono: true),
+            DInfoRow(tr('Quality'), '${r['quality']}/5', mono: true),
+            DInfoRow(tr('On time'), '${r['timeliness']}/5', mono: true),
+            DInfoRow(tr('Value for price'), '${r['value']}/5', mono: true),
             if ('${r['comment'] ?? ''}'.isNotEmpty) ...[
               const SizedBox(height: DSpace.x3),
               Text('${r['comment']}', style: DText.secondary),
@@ -362,20 +366,20 @@ class _ContractProgressPageState extends State<ContractProgressPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text('How did the contractor do?', style: DText.bodyStrong),
+            Text(tr('How did the contractor do?'), style: DText.bodyStrong),
             const SizedBox(height: DSpace.x1),
-            Text('Your rating helps other clients choose', style: DText.caption),
+            Text(tr('Your rating helps other clients choose'), style: DText.caption),
             const SizedBox(height: DSpace.x4),
-            DPrimaryButton(label: 'Rate the contractor', icon: Icons.star_outline_rounded, onPressed: _rate),
+            DPrimaryButton(label: tr('Rate the contractor'), icon: Icons.star_outline_rounded, onPressed: _rate),
           ],
         ),
       );
     }
-    return Text('The client has not rated this project yet', style: DText.caption);
+    return Text(tr('The client has not rated this project yet'), style: DText.caption);
   }
 
   Widget _activityBlock() {
-    if (_activity.isEmpty) return Text('Nothing yet', style: DText.caption);
+    if (_activity.isEmpty) return Text(tr('Nothing yet'), style: DText.caption);
     return DCard(
       padding: const EdgeInsets.symmetric(horizontal: DSpace.x5, vertical: DSpace.x3),
       child: Column(
@@ -436,9 +440,9 @@ class _StageTile extends StatelessWidget {
     final contractorNote = '${stage['contractorNote'] ?? ''}';
     final clientNote = '${stage['clientNote'] ?? ''}';
     final when = switch (status) {
-      'paid' => 'Paid ${_date(stage['paidAt'])}',
-      'approved' => 'Approved ${_date(stage['approvedAt'])}',
-      'submitted' || 'rejected' => 'Submitted ${_date(stage['submittedAt'])}',
+      'paid' => tr('Paid {date}', {'date': _date(stage['paidAt'])}),
+      'approved' => tr('Approved {date}', {'date': _date(stage['approvedAt'])}),
+      'submitted' || 'rejected' => tr('Submitted {date}', {'date': _date(stage['submittedAt'])}),
       _ => '',
     };
 
@@ -483,7 +487,7 @@ class _StageTile extends StatelessWidget {
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Expanded(child: Text('${stage['title']}', style: DText.bodyStrong)),
+                        Expanded(child: Text(tr('${stage['title']}'), style: DText.bodyStrong)),
                         const SizedBox(width: DSpace.x3),
                         Text(formatJod(_n(stage['amount'])), style: DText.figureSmall),
                       ],
@@ -542,7 +546,7 @@ class _ClientNote extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Client', style: DText.meta.copyWith(color: c)),
+            Text(tr('Client'), style: DText.meta.copyWith(color: c)),
             const SizedBox(height: 2),
             Text(note, style: DText.secondary),
           ],
@@ -605,7 +609,7 @@ class _ActivityRow extends StatelessWidget {
     final action = '${item['action']}';
     final actor = item['actor'];
     final mine = actor is Map && _id(actor) == myId;
-    final who = mine ? 'You' : (actor is Map ? '${actor['name'] ?? ''}' : '');
+    final who = mine ? tr('You') : (actor is Map ? '${actor['name'] ?? ''}' : '');
     final msg = '${item['message'] ?? ''}';
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: DSpace.x3),
@@ -692,9 +696,9 @@ class _SubmitSheetState extends State<_SubmitSheet> {
   Widget build(BuildContext context) {
     final canSend = _photos.isNotEmpty || _hasOld;
     return _SheetFrame(
-      title: widget.stage['title'] == null ? 'Submit stage' : 'Submit "${widget.stage['title']}"',
+      title: widget.stage['title'] == null ? tr('Submit stage') : tr('Submit "{title}"', {'title': tr('${widget.stage['title']}')}),
       children: [
-        Text('Add photos of the finished work. The client reviews them before approving the payment.',
+        Text(tr('Add photos of the finished work. The client reviews them before approving the payment.'),
             style: DText.secondary),
         const SizedBox(height: DSpace.x4),
         SizedBox(
@@ -737,13 +741,13 @@ class _SubmitSheetState extends State<_SubmitSheet> {
           ),
         ),
         const SizedBox(height: DSpace.x1),
-        Text(_hasOld ? '${_photos.length}/$_max new · earlier photos stay attached' : '${_photos.length}/$_max photos',
+        Text(_hasOld ? tr('{length}/{max} new · earlier photos stay attached', {'length': _photos.length, 'max': _max}) : tr('{length}/{max} photos', {'length': _photos.length, 'max': _max}),
             style: DText.meta),
         const SizedBox(height: DSpace.x4),
-        DField(label: 'Note for the client', controller: _note, hint: 'What was done in this stage', maxLines: 3),
+        DField(label: tr('Note for the client'), controller: _note, hint: tr('What was done in this stage'), maxLines: 3),
         const SizedBox(height: DSpace.x5),
         DPrimaryButton(
-          label: 'Send for review',
+          label: tr('Send for review'),
           onPressed: canSend ? () => Navigator.pop(context, (_photos, _note.text.trim())) : null,
         ),
       ],
@@ -775,9 +779,9 @@ class _NoteSheetState extends State<_NoteSheet> {
     return _SheetFrame(
       title: widget.title,
       children: [
-        DField(label: 'Note', controller: _c, hint: widget.hint, maxLines: 4, onChanged: (_) => setState(() {})),
+        DField(label: tr('Note'), controller: _c, hint: widget.hint, maxLines: 4, onChanged: (_) => setState(() {})),
         const SizedBox(height: DSpace.x5),
-        DPrimaryButton(label: 'Send', onPressed: ok ? () => Navigator.pop(context, _c.text.trim()) : null),
+        DPrimaryButton(label: tr('Send'), onPressed: ok ? () => Navigator.pop(context, _c.text.trim()) : null),
       ],
     );
   }
@@ -810,7 +814,7 @@ class _ReviewSheetState extends State<_ReviewSheet> {
           quality: _quality, timeliness: _time, value: _value, comment: _comment.text.trim());
       if (mounted) {
         Navigator.pop(context, r);
-        showDSnack(context, 'Thanks for your review', tone: DTone.positive);
+        showDSnack(context, tr('Thanks for your review'), tone: DTone.positive);
       }
     } catch (e) {
       if (mounted) {
@@ -824,15 +828,15 @@ class _ReviewSheetState extends State<_ReviewSheet> {
   Widget build(BuildContext context) {
     final ready = _quality > 0 && _time > 0 && _value > 0;
     return _SheetFrame(
-      title: 'Rate ${widget.contractorName}',
+      title: tr('Rate {contractorName}', {'contractorName': widget.contractorName}),
       children: [
-        DStarInput(label: 'Quality of work', value: _quality, onChanged: (v) => setState(() => _quality = v)),
-        DStarInput(label: 'On time', value: _time, onChanged: (v) => setState(() => _time = v)),
-        DStarInput(label: 'Value for price', value: _value, onChanged: (v) => setState(() => _value = v)),
+        DStarInput(label: tr('Quality of work'), value: _quality, onChanged: (v) => setState(() => _quality = v)),
+        DStarInput(label: tr('On time'), value: _time, onChanged: (v) => setState(() => _time = v)),
+        DStarInput(label: tr('Value for price'), value: _value, onChanged: (v) => setState(() => _value = v)),
         const SizedBox(height: DSpace.x4),
-        DField(label: 'Comment', controller: _comment, hint: 'Optional, shown on their profile', maxLines: 3),
+        DField(label: tr('Comment'), controller: _comment, hint: tr('Optional, shown on their profile'), maxLines: 3),
         const SizedBox(height: DSpace.x5),
-        DPrimaryButton(label: 'Post review', loading: _sending, onPressed: ready && !_sending ? _send : null),
+        DPrimaryButton(label: tr('Post review'), loading: _sending, onPressed: ready && !_sending ? _send : null),
       ],
     );
   }
@@ -856,7 +860,7 @@ class _ProgressEntryState extends State<ProgressEntry> {
       final c = await ProgressService().contractForProject(widget.projectId);
       if (!mounted) return;
       if (c == null) {
-        showDSnack(context, 'Stages appear once the contractor creates the contract');
+        showDSnack(context, tr('Stages appear once the contractor creates the contract'));
         return;
       }
       await Navigator.push(context, MaterialPageRoute(builder: (_) => ContractProgressPage(contractId: _id(c))));
@@ -879,8 +883,8 @@ class _ProgressEntryState extends State<ProgressEntry> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Progress and payments', style: DText.bodyStrong),
-                Text('Stages, site photos and the activity log', style: DText.caption),
+                Text(tr('Progress and payments'), style: DText.bodyStrong),
+                Text(tr('Stages, site photos and the activity log'), style: DText.caption),
               ],
             ),
           ),

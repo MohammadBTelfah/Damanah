@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'ui.dart';
+import '../i18n/i18n.dart';
 
 /// One project in a list: title and place, status, then the figures that matter
 /// (area, floors, and the agreed price or the estimate).
@@ -14,7 +15,7 @@ class ProjectCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = project;
-    final title = (p['title'] ?? 'Untitled project').toString();
+    final title = (p['title'] ?? tr('Untitled project')).toString();
     final location = (p['location'] ?? '').toString();
     final status = (p['status'] ?? 'draft').toString();
     final area = _num(p['area']);
@@ -25,7 +26,7 @@ class ProjectCard extends StatelessWidget {
     final est = (grand != null && grand > 0) ? grand : (e == null ? null : _num(e['totalCost']));
     final offers = p['offers'] is List ? (p['offers'] as List).length : null;
 
-    final priceLabel = agreed != null && agreed > 0 ? 'Agreed price' : 'Estimate';
+    final priceLabel = agreed != null && agreed > 0 ? tr('Agreed price') : tr('Estimate');
     final price = agreed != null && agreed > 0 ? agreed : (est != null && est > 0 ? est : null);
 
     return DCard(
@@ -59,10 +60,10 @@ class ProjectCard extends StatelessWidget {
             children: [
               _Meta(area == null ? '—' : '${area.round()} m²'),
               const SizedBox(width: DSpace.x4),
-              _Meta(floors == null ? '—' : '${floors.round()} ${floors == 1 ? 'floor' : 'floors'}'),
+              _Meta(floors == null ? '—' : tr(floors == 1 ? '{n} floor' : '{n} floors', {'n': floors.round()})),
               if (offers != null && offers > 0) ...[
                 const SizedBox(width: DSpace.x4),
-                _Meta('$offers ${offers == 1 ? 'offer' : 'offers'}'),
+                _Meta(tr(offers == 1 ? '{n} offer' : '{n} offers', {'n': offers})),
               ],
               const Spacer(),
               if (price != null)

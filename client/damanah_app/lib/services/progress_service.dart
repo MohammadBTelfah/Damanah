@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 
 import '../config/api_config.dart';
 import 'session_service.dart';
+import '../i18n/i18n.dart';
 
 /// A photo picked on the device, ready to upload.
 class PickedPhoto {
@@ -17,7 +18,7 @@ class PickedPhoto {
 class ProgressService {
   Future<Map<String, String>> _headers({bool json = true}) async {
     final token = await SessionService.getToken();
-    if (token == null || token.isEmpty) throw Exception('Please sign in again');
+    if (token == null || token.isEmpty) throw Exception(tr('Please sign in again'));
     return {
       'Authorization': 'Bearer $token',
       'Accept': 'application/json',

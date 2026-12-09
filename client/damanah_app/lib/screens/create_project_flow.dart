@@ -9,6 +9,7 @@ import '../widgets/ui.dart';
 
 import '../services/project_service.dart';
 import 'estimate_loading_page.dart';
+import '../i18n/i18n.dart';
 
 class CreateProjectFlow extends StatefulWidget {
   final ScrollController? scrollController;
@@ -44,7 +45,7 @@ class _CreateProjectFlowState extends State<CreateProjectFlow> {
   final _plotCtrl = TextEditingController();
   String _finishing = "basic";
 
-  String _buildingType = "House";
+  String _buildingType = tr('House');
 
   List<dynamic> _materials = [];
 
@@ -167,7 +168,7 @@ class _CreateProjectFlowState extends State<CreateProjectFlow> {
     if (_loading) return;
 
     if (_planFile == null) {
-      _goManualReview(msg: 'Enter the figures yourself');
+      _goManualReview(msg: tr('Enter the figures yourself'));
       return;
     }
 
@@ -217,7 +218,7 @@ class _CreateProjectFlowState extends State<CreateProjectFlow> {
         _step = 1;
       });
     } catch (e) {
-      _goManualReview(msg: 'Could not read the plan. Enter the figures yourself');
+      _goManualReview(msg: tr('Could not read the plan. Enter the figures yourself'));
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -229,11 +230,11 @@ class _CreateProjectFlowState extends State<CreateProjectFlow> {
     final floors = int.tryParse(_floorsCtrl.text.trim());
 
     if (area == null || area <= 0) {
-      _snack("Area must be a valid number");
+      _snack(tr('Area must be a valid number'));
       return;
     }
     if (floors == null || floors <= 0) {
-      _snack("Floors must be a valid integer");
+      _snack(tr('Floors must be a valid integer'));
       return;
     }
 
@@ -258,14 +259,14 @@ class _CreateProjectFlowState extends State<CreateProjectFlow> {
 
     final title = _titleCtrl.text.trim();
     if (title.isEmpty) {
-      _snack("Title is required");
+      _snack(tr('Title is required'));
       return;
     }
 
     final area = double.tryParse(_areaCtrl.text.trim());
     final floors = int.tryParse(_floorsCtrl.text.trim());
-    if (area == null || area <= 0) return _snack("Invalid area");
-    if (floors == null || floors <= 0) return _snack("Invalid floors");
+    if (area == null || area <= 0) return _snack(tr('Invalid area'));
+    if (floors == null || floors <= 0) return _snack(tr('Invalid floors'));
 
     final sanitizedAnalysis = _sanitizePlanAnalysis(_analysis);
 
@@ -292,7 +293,7 @@ class _CreateProjectFlowState extends State<CreateProjectFlow> {
         _step = 3;
       });
     } catch (e) {
-      _snack("Create/load failed: ${e.toString()}");
+      _snack(tr('Create/load failed: {p1}', {'p1': e.toString()}));
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -306,7 +307,7 @@ class _CreateProjectFlowState extends State<CreateProjectFlow> {
     }
 
     if (_checkedMaterials.isEmpty) {
-      _snack('Choose at least one material', color: DColors.warning);
+      _snack(tr('Choose at least one material'), color: DColors.warning);
       return;
     }
 
@@ -316,8 +317,8 @@ class _CreateProjectFlowState extends State<CreateProjectFlow> {
       final variantKey = _selectedVariant[id];
       if (variantKey == null) {
         final m = _materials.firstWhere((e) => e["_id"] == id, orElse: () => {});
-        final name = m["name"] ?? "Selected Material";
-        _snack("Choose a grade for $name", color: DColors.warning);
+        final name = m["name"] ?? tr('Selected Material');
+        _snack(tr('Choose a grade for {name}', {'name': name}), color: DColors.warning);
         return;
       }
       selections.add({"materialId": id, "variantKey": variantKey});
@@ -342,7 +343,7 @@ class _CreateProjectFlowState extends State<CreateProjectFlow> {
     if (ok == true) {
       if (mounted) setState(() {});
     } else {
-      _snack("Estimate failed");
+      _snack(tr('Estimate failed'));
     }
   }
 
@@ -352,7 +353,7 @@ class _CreateProjectFlowState extends State<CreateProjectFlow> {
     try {
       await _service.openEstimateExcel(projectId: _projectId!);
     } catch (e) {
-      _snack("Download failed: $e");
+      _snack(tr('Download failed: {e}', {'e': e}));
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -364,10 +365,10 @@ class _CreateProjectFlowState extends State<CreateProjectFlow> {
     try {
       await _service.publishProject(projectId: _projectId!);
       if (!mounted) return;
-      _snack('Published. Contractors can now send offers', color: DColors.positive);
+      _snack(tr('Published. Contractors can now send offers'), color: DColors.positive);
       Navigator.pop(context, true);
     } catch (e) {
-      _snack("Publish failed: $e");
+      _snack(tr('Publish failed: {e}', {'e': e}));
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -384,7 +385,7 @@ class _CreateProjectFlowState extends State<CreateProjectFlow> {
       setState(() => _loading = false);
 
       if (contractors.isEmpty) {
-        _snack("No active contractors found.", color: DColors.warning);
+        _snack(tr('No active contractors found.'), color: DColors.warning);
         return;
       }
 
@@ -397,7 +398,7 @@ class _CreateProjectFlowState extends State<CreateProjectFlow> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Choose a contractor', style: DText.heading),
+                Text(tr('Choose a contractor'), style: DText.heading),
                 const SizedBox(height: 16),
                 Expanded(
                   child: ListView.separated(
@@ -406,7 +407,7 @@ class _CreateProjectFlowState extends State<CreateProjectFlow> {
                         const Divider(height: 1),
                     itemBuilder: (ctx, index) {
                       final c = contractors[index];
-                      final name = c["name"] ?? "Unknown";
+                      final name = c["name"] ?? tr('Unknown');
                       final id = c["_id"];
 
                       return ListTile(
@@ -430,7 +431,7 @@ class _CreateProjectFlowState extends State<CreateProjectFlow> {
         },
       );
     } catch (e) {
-      _snack("Failed to load contractors: $e");
+      _snack(tr('Failed to load contractors: {e}', {'e': e}));
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -438,9 +439,9 @@ class _CreateProjectFlowState extends State<CreateProjectFlow> {
 
   Future<void> _confirmAssign(String contractorId, String name) async {
     final ok = await confirmDialog(context,
-        title: 'Send to $name?',
-        message: 'Only this contractor will see the project.',
-        confirm: 'Send');
+        title: tr('Send to {name}?', {'name': name}),
+        message: tr('Only this contractor will see the project.'),
+        confirm: tr('Send'));
     if (ok) await _assignContractorApi(contractorId);
   }
 
@@ -452,16 +453,16 @@ class _CreateProjectFlowState extends State<CreateProjectFlow> {
           projectId: _projectId!, contractorId: contractorId);
 
       if (!mounted) return;
-      _snack('Sent to the contractor', color: DColors.positive);
+      _snack(tr('Sent to the contractor'), color: DColors.positive);
       Navigator.pop(context, true);
     } catch (e) {
-      _snack("Assign failed: $e");
+      _snack(tr('Assign failed: {e}', {'e': e}));
     } finally {
       if (mounted) setState(() => _loading = false);
     }
   }
 
-  static const _stepNames = ['Plan', 'Takeoff', 'Details', 'Materials', 'Estimate'];
+  static List<String> get _stepNames => [tr('Plan'), tr('Takeoff'), tr('Details'), tr('Materials'), tr('Estimate')];
 
   @override
   Widget build(BuildContext context) {
@@ -487,11 +488,11 @@ class _CreateProjectFlowState extends State<CreateProjectFlow> {
               child: Row(
                 children: [
                   IconButton(
-                    tooltip: 'Close',
+                    tooltip: tr('Close'),
                     icon: const Icon(Icons.close_rounded),
                     onPressed: () => Navigator.pop(context, false),
                   ),
-                  Expanded(child: Text('New project', textAlign: TextAlign.center, style: DText.heading)),
+                  Expanded(child: Text(tr('New project'), textAlign: TextAlign.center, style: DText.heading)),
                   const SizedBox(width: 48),
                 ],
               ),
@@ -579,7 +580,7 @@ class _CreateProjectFlowState extends State<CreateProjectFlow> {
         child: Row(
           children: [
             if (onBack != null) ...[
-              Expanded(child: DSecondaryButton(label: 'Back', onPressed: _loading ? null : onBack)),
+              Expanded(child: DSecondaryButton(label: tr('Back'), onPressed: _loading ? null : onBack)),
               const SizedBox(width: DSpace.x3),
             ],
             Expanded(
@@ -609,7 +610,7 @@ class _CreateProjectFlowState extends State<CreateProjectFlow> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _stepTitle('Upload your floor plan', 'An image or PDF of one floor. We read the area, walls, rooms and openings from it'),
+        _stepTitle(tr('Upload your floor plan'), tr('An image or PDF of one floor. We read the area, walls, rooms and openings from it')),
         DCard(
           onTap: _loading ? null : _pickPlan,
           padding: EdgeInsets.zero,
@@ -628,8 +629,8 @@ class _CreateProjectFlowState extends State<CreateProjectFlow> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(name ?? 'Choose a file', style: DText.body, maxLines: 1, overflow: TextOverflow.ellipsis),
-                          Text(name == null ? 'PNG, JPG, WEBP or PDF' : 'Tap to choose another', style: DText.caption),
+                          Text(name ?? tr('Choose a file'), style: DText.body, maxLines: 1, overflow: TextOverflow.ellipsis),
+                          Text(name == null ? tr('PNG, JPG, WEBP or PDF') : tr('Tap to choose another'), style: DText.caption),
                         ],
                       ),
                     ),
@@ -640,11 +641,11 @@ class _CreateProjectFlowState extends State<CreateProjectFlow> {
           ),
         ),
         const SizedBox(height: DSpace.x6),
-        DPrimaryButton(label: 'Read the plan', loading: _loading, onPressed: _planFile == null || _loading ? null : _analyzePlan),
+        DPrimaryButton(label: tr('Read the plan'), loading: _loading, onPressed: _planFile == null || _loading ? null : _analyzePlan),
         const SizedBox(height: DSpace.x2),
         TextButton(
           onPressed: _loading ? null : () => _goManualReview(),
-          child: const Text('I will enter the figures myself'),
+          child: Text(tr('I will enter the figures myself')),
         ),
       ],
     );
@@ -657,16 +658,16 @@ class _CreateProjectFlowState extends State<CreateProjectFlow> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _stepTitle(
-          'Check the takeoff',
-          fromAi ? 'Read from your plan. Correct anything that looks off' : 'Enter what you know. Blank fields are estimated from the area',
+          tr('Check the takeoff'),
+          fromAi ? tr('Read from your plan. Correct anything that looks off') : tr('Enter what you know. Blank fields are estimated from the area'),
         ),
-        const DFormSection('Size', first: true),
-        _pair(_numField('Floor area, m²', _areaCtrl, hint: '240', decimal: true), _numField('Floors', _floorsCtrl, hint: '2')),
-        _pair(_numField('Rooms per floor', _roomsCtrl), _numField('Bathrooms per floor', _bathsCtrl)),
-        const DFormSection('Walls and openings'),
-        _pair(_numField('Wall length, m', _perimeterCtrl, decimal: true), _numField('Ceiling height, m', _heightCtrl, hint: '3.0', decimal: true)),
-        _pair(_numField('Windows', _windowsCountCtrl), _numField('Internal doors', _internalDoorsCtrl)),
-        _navRow(onBack: () => setState(() => _step = 0), next: 'Continue', onNext: _goProjectInfo),
+        DFormSection(tr('Size'), first: true),
+        _pair(_numField(tr('Floor area, m²'), _areaCtrl, hint: '240', decimal: true), _numField(tr('Floors'), _floorsCtrl, hint: '2')),
+        _pair(_numField(tr('Rooms per floor'), _roomsCtrl), _numField(tr('Bathrooms per floor'), _bathsCtrl)),
+        DFormSection(tr('Walls and openings')),
+        _pair(_numField(tr('Wall length, m'), _perimeterCtrl, decimal: true), _numField(tr('Ceiling height, m'), _heightCtrl, hint: '3.0', decimal: true)),
+        _pair(_numField(tr('Windows'), _windowsCountCtrl), _numField(tr('Internal doors'), _internalDoorsCtrl)),
+        _navRow(onBack: () => setState(() => _step = 0), next: tr('Continue'), onNext: _goProjectInfo),
       ],
     );
   }
@@ -676,26 +677,26 @@ class _CreateProjectFlowState extends State<CreateProjectFlow> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _stepTitle('Project details', 'Contractors see these when you publish'),
-        DField(label: 'Title', controller: _titleCtrl, hint: 'House in Khalda'),
-        DField(label: 'Location', controller: _locationCtrl, hint: 'Amman, Khalda'),
-        _numField('Plot area, m²', _plotCtrl,
-            hint: 'Optional', helper: 'Used to price the yard paving. Leave blank if you do not know it', decimal: true),
-        DField(label: 'Notes', controller: _descCtrl, hint: 'Optional', maxLines: 3, textInputAction: TextInputAction.newline),
-        const DFormSection('Building type'),
+        _stepTitle(tr('Project details'), tr('Contractors see these when you publish')),
+        DField(label: tr('Title'), controller: _titleCtrl, hint: tr('House in Khalda')),
+        DField(label: tr('Location'), controller: _locationCtrl, hint: tr('Amman, Khalda')),
+        _numField(tr('Plot area, m²'), _plotCtrl,
+            hint: tr('Optional'), helper: tr('Used to price the yard paving. Leave blank if you do not know it'), decimal: true),
+        DField(label: tr('Notes'), controller: _descCtrl, hint: tr('Optional'), maxLines: 3, textInputAction: TextInputAction.newline),
+        DFormSection(tr('Building type')),
         _Segmented(
-          options: const [('House', 'House'), ('villa', 'Villa'), ('commercial', 'Commercial')],
+          options: [(tr('House'), tr('House')), ('villa', tr('Villa')), ('commercial', tr('Commercial'))],
           value: _buildingType,
           onChanged: (v) => setState(() => _buildingType = v),
         ),
-        const DFormSection('Finishing'),
+        DFormSection(tr('Finishing')),
         _Segmented(
-          options: const [('basic', 'Basic'), ('medium', 'Medium'), ('premium', 'Premium')],
+          options: [('basic', tr('Basic')), ('medium', tr('Medium')), ('premium', tr('Premium'))],
           value: _finishing,
           onChanged: (v) => setState(() => _finishing = v),
         ),
         const SizedBox(height: DSpace.x4),
-        _navRow(onBack: () => setState(() => _step = 1), next: 'Continue', onNext: _createProjectThenLoadMaterials),
+        _navRow(onBack: () => setState(() => _step = 1), next: tr('Continue'), onNext: _createProjectThenLoadMaterials),
       ],
     );
   }
@@ -705,12 +706,12 @@ class _CreateProjectFlowState extends State<CreateProjectFlow> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _stepTitle('Choose materials', 'Pick what goes into the estimate and the grade of each'),
+        _stepTitle(tr('Choose materials'), tr('Pick what goes into the estimate and the grade of each')),
         if (_materials.isEmpty)
           DEmptyState(
             icon: Icons.inventory_2_outlined,
-            title: 'No materials loaded',
-            action: 'Try again',
+            title: tr('No materials loaded'),
+            action: tr('Try again'),
             onAction: _createProjectThenLoadMaterials,
           )
         else ...[
@@ -735,7 +736,7 @@ class _CreateProjectFlowState extends State<CreateProjectFlow> {
                     }
                   }
                 }),
-                child: Text(_checkedMaterials.length == _materials.length ? 'Clear all' : 'Select all'),
+                child: Text(_checkedMaterials.length == _materials.length ? tr('Clear all') : tr('Select all')),
               ),
             ],
           ),
@@ -752,24 +753,24 @@ class _CreateProjectFlowState extends State<CreateProjectFlow> {
             ),
           ),
         ],
-        _navRow(onBack: () => setState(() => _step = 2), next: 'Calculate estimate', onNext: _runEstimate),
+        _navRow(onBack: () => setState(() => _step = 2), next: tr('Calculate estimate'), onNext: _runEstimate),
       ],
     );
   }
 
   Widget _materialRow(Map<String, dynamic> mat) {
     final id = '${mat['_id'] ?? ''}';
-    final name = '${mat['name'] ?? 'Material'}';
+    final name = '${mat['name'] ?? tr('Material')}';
     final unit = '${mat['unit'] ?? 'unit'}';
     final variants = (mat['variants'] is List ? mat['variants'] as List : const [])
         .whereType<Map>()
         .toList();
     final list = variants.isNotEmpty
         ? variants
-        : const [
-            {'key': 'basic', 'label': 'Basic', 'pricePerUnit': 0},
-            {'key': 'medium', 'label': 'Medium', 'pricePerUnit': 0},
-            {'key': 'premium', 'label': 'Premium', 'pricePerUnit': 0},
+        : [
+            {'key': 'basic', 'label': tr('Basic'), 'pricePerUnit': 0},
+            {'key': 'medium', 'label': tr('Medium'), 'pricePerUnit': 0},
+            {'key': 'premium', 'label': tr('Premium'), 'pricePerUnit': 0},
           ];
     final checked = _checkedMaterials.contains(id);
     final current = _selectedVariant[id];
@@ -797,7 +798,7 @@ class _CreateProjectFlowState extends State<CreateProjectFlow> {
                 Expanded(
                   child: Text(name, style: DText.body.copyWith(color: checked ? DColors.text : DColors.textSecondary)),
                 ),
-                Text('per $unit', style: DText.meta.copyWith(fontSize: 11)),
+                Text(tr('per {unit}', {'unit': unit}), style: DText.meta.copyWith(fontSize: 11)),
               ],
             ),
           ),
@@ -834,19 +835,19 @@ class _CreateProjectFlowState extends State<CreateProjectFlow> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _stepTitle('Your estimate', 'Saved to the project. Publish it so contractors can send offers, or send it to one contractor'),
+        _stepTitle(tr('Your estimate'), tr('Saved to the project. Publish it so contractors can send offers, or send it to one contractor')),
         if (_estimate == null)
-          const DEmptyState(icon: Icons.calculate_outlined, title: 'No estimate yet')
+          DEmptyState(icon: Icons.calculate_outlined, title: tr('No estimate yet'))
         else
           EstimateView(estimation: _estimate!, onDownload: _loading ? null : _downloadEstimate),
         const SizedBox(height: DSpace.x6),
-        DPrimaryButton(label: 'Publish to all contractors', loading: _loading, onPressed: _loading ? null : _publishProject),
+        DPrimaryButton(label: tr('Publish to all contractors'), loading: _loading, onPressed: _loading ? null : _publishProject),
         const SizedBox(height: DSpace.x3),
-        DSecondaryButton(label: 'Send to one contractor', onPressed: _loading ? null : _showContractorPicker),
+        DSecondaryButton(label: tr('Send to one contractor'), onPressed: _loading ? null : _showContractorPicker),
         const SizedBox(height: DSpace.x2),
         TextButton(
           onPressed: _loading ? null : () => Navigator.pop(context, true),
-          child: const Text('Keep as draft'),
+          child: Text(tr('Keep as draft')),
         ),
       ],
     );

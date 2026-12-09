@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'ui.dart';
+import '../i18n/i18n.dart';
 
 num? _n(dynamic v) => v is num ? v : num.tryParse('${v ?? ''}');
 
@@ -13,21 +14,21 @@ String _fmtQty(num? v) {
 String _fmtRate(num? v) =>
     v == null ? '—' : (v == v.roundToDouble() ? v.toInt().toString() : v.toStringAsFixed(2).replaceAll(RegExp(r'0+$'), ''));
 
-const _catLabels = {
-  'concrete': 'Concrete',
-  'steel': 'Steel',
-  'blocks': 'Blocks',
-  'masonry': 'Blocks',
-  'plaster': 'Plaster',
-  'tiles': 'Tiles',
-  'flooring': 'Tiles',
-  'paint': 'Paint',
-  'stone': 'Stone',
-  'doors': 'Doors',
-  'windows': 'Windows',
-  'insulation': 'Insulation',
-  'electrical': 'Electrical',
-  'plumbing': 'Plumbing',
+Map<String, String> get _catLabels => {
+  'concrete': tr('Concrete'),
+  'steel': tr('Steel'),
+  'blocks': tr('Blocks'),
+  'masonry': tr('Blocks'),
+  'plaster': tr('Plaster'),
+  'tiles': tr('Tiles'),
+  'flooring': tr('Tiles'),
+  'paint': tr('Paint'),
+  'stone': tr('Stone'),
+  'doors': tr('Doors'),
+  'windows': tr('Windows'),
+  'insulation': tr('Insulation'),
+  'electrical': tr('Electrical'),
+  'plumbing': tr('Plumbing'),
 };
 
 /// The estimate: total as the key figure, per-m² rate, line items by category,
@@ -81,15 +82,15 @@ class _EstimateViewState extends State<EstimateView> {
               children: [
                 Expanded(
                   child: DFigure(
-                    label: hasLabour ? 'Estimated cost, materials and labour' : 'Estimated materials cost',
+                    label: hasLabour ? tr('Estimated cost, materials and labour') : tr('Estimated materials cost'),
                     value: formatJod(hasLabour ? grand : total, withUnit: false),
-                    unit: 'JOD',
+                    unit: tr('JOD'),
                     large: true,
                     accent: true,
                   ),
                 ),
                 if (_n(meta[hasLabour ? 'grandCostPerM2' : 'costPerM2']) != null)
-                  DFigure(label: 'Per m²', value: formatJod(_n(meta[hasLabour ? 'grandCostPerM2' : 'costPerM2']), withUnit: false), unit: 'JOD'),
+                  DFigure(label: tr('Per m²'), value: formatJod(_n(meta[hasLabour ? 'grandCostPerM2' : 'costPerM2']), withUnit: false), unit: tr('JOD')),
               ],
             ),
           ),
@@ -99,13 +100,13 @@ class _EstimateViewState extends State<EstimateView> {
               child: Row(
                 children: [
                   if (hasLabour) ...[
-                    _Stat('Materials', formatJod(total)),
-                    _Stat('Labour', formatJod(labourCost)),
+                    _Stat(tr('Materials'), formatJod(total)),
+                    _Stat(tr('Labour'), formatJod(labourCost)),
                   ],
-                  _Stat('Built area', '${_fmtQty(_n(meta['totalBuiltArea']))} m²'),
+                  _Stat(tr('Built area'), '${_fmtQty(_n(meta['totalBuiltArea']))} m²'),
                   if (!hasLabour) ...[
-                    _Stat('Concrete', '${_fmtQty(_n(meta['concreteM3']))} m³'),
-                    _Stat('Steel', '${_fmtQty(_n(meta['steelTons']))} t'),
+                    _Stat(tr('Concrete'), '${_fmtQty(_n(meta['concreteM3']))} m³'),
+                    _Stat(tr('Steel'), '${_fmtQty(_n(meta['steelTons']))} t'),
                   ],
                 ],
               ),
@@ -118,13 +119,13 @@ class _EstimateViewState extends State<EstimateView> {
           if (items.length > 6)
             TextButton(
               onPressed: () => setState(() => _showAll = !_showAll),
-              child: Text(_showAll ? 'Show fewer' : 'Show all ${items.length} items'),
+              child: Text(_showAll ? tr('Show fewer') : tr('Show all {length} items', {'length': items.length})),
             ),
           if (labourItems.isNotEmpty) ...[
             const Divider(height: 1),
             Padding(
               padding: const EdgeInsets.fromLTRB(DSpace.x5, DSpace.x4, DSpace.x5, DSpace.x1),
-              child: Text('Labour', style: DText.label),
+              child: Text(tr('Labour'), style: DText.label),
             ),
             for (final l in labourItems) _LabourRow(item: l),
             const SizedBox(height: DSpace.x2),
@@ -139,7 +140,7 @@ class _EstimateViewState extends State<EstimateView> {
                 children: [
                   const Icon(Icons.straighten_rounded, size: 18, color: DColors.textSecondary),
                   const SizedBox(width: DSpace.x3),
-                  Expanded(child: Text('How this was calculated', style: DText.body)),
+                  Expanded(child: Text(tr('How this was calculated'), style: DText.body)),
                   AnimatedRotation(
                     turns: _showBasis ? 0.5 : 0,
                     duration: DMotion.base,
@@ -162,28 +163,28 @@ class _EstimateViewState extends State<EstimateView> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         if (meta.isNotEmpty) ...[
-                          DInfoRow('Floor area', '${_fmtQty(_n(meta['floorArea']))} m² × ${_fmtQty(_n(meta['floors']))}', mono: true),
-                          DInfoRow('External perimeter', '${_fmtQty(_n(meta['externalPerimeter']))} m', mono: true),
-                          DInfoRow('Internal walls', '${_fmtQty(_n(meta['internalWallLength']))} m', mono: true),
-                          DInfoRow('Windows per floor', '${_fmtQty(_n(meta['windowAreaPerFloor']))} m²', mono: true),
-                          DInfoRow('Concrete per m²', '${_n(meta['concretePerM2']) ?? '—'} m³', mono: true),
-                          DInfoRow('Steel per m²', '${_n(meta['steelKgPerM2']) ?? '—'} kg', mono: true),
+                          DInfoRow(tr('Floor area'), '${_fmtQty(_n(meta['floorArea']))} m² × ${_fmtQty(_n(meta['floors']))}', mono: true),
+                          DInfoRow(tr('External perimeter'), '${_fmtQty(_n(meta['externalPerimeter']))} m', mono: true),
+                          DInfoRow(tr('Internal walls'), '${_fmtQty(_n(meta['internalWallLength']))} m', mono: true),
+                          DInfoRow(tr('Windows per floor'), '${_fmtQty(_n(meta['windowAreaPerFloor']))} m²', mono: true),
+                          DInfoRow(tr('Concrete per m²'), '${_n(meta['concretePerM2']) ?? '—'} m³', mono: true),
+                          DInfoRow(tr('Steel per m²'), '${_n(meta['steelKgPerM2']) ?? '—'} kg', mono: true),
                         ],
                         if (assumptions.isNotEmpty) ...[
                           const SizedBox(height: DSpace.x4),
-                          Text('Assumptions', style: DText.label),
+                          Text(tr('Assumptions'), style: DText.label),
                           const SizedBox(height: DSpace.x2),
                           for (final a in assumptions) _Bullet(a),
                         ],
                         if (warnings.isNotEmpty) ...[
                           const SizedBox(height: DSpace.x4),
-                          Text('Check these', style: DText.label.copyWith(color: DColors.warning)),
+                          Text(tr('Check these'), style: DText.label.copyWith(color: DColors.warning)),
                           const SizedBox(height: DSpace.x2),
                           for (final w in warnings) _Bullet(w, color: DColors.warning),
                         ],
                         const SizedBox(height: DSpace.x4),
                         Text(
-                          (meta['accuracyNote'] ?? 'Preliminary estimate. Final quantities need structural drawings').toString(),
+                          (meta['accuracyNote'] ?? tr('Preliminary estimate. Final quantities need structural drawings')).toString(),
                           style: DText.caption,
                         ),
                       ],
@@ -198,13 +199,13 @@ class _EstimateViewState extends State<EstimateView> {
                 children: [
                   if (widget.onTryOptions != null)
                     Expanded(
-                      child: DSecondaryButton(label: 'Try other materials', icon: Icons.tune_rounded, onPressed: widget.onTryOptions),
+                      child: DSecondaryButton(label: tr('Try other materials'), icon: Icons.tune_rounded, onPressed: widget.onTryOptions),
                     ),
                   if (widget.onTryOptions != null && widget.onDownload != null) const SizedBox(width: DSpace.x3),
                   if (widget.onDownload != null)
                     Expanded(
                       child: DSecondaryButton(
-                        label: widget.downloading ? 'Preparing' : 'Excel',
+                        label: widget.downloading ? tr('Preparing') : tr('Excel'),
                         icon: Icons.table_view_rounded,
                         onPressed: widget.downloading ? null : widget.onDownload,
                       ),
@@ -317,7 +318,7 @@ class _Bullet extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Padding(
-              padding: const EdgeInsets.only(top: 8, right: DSpace.x2),
+              padding: const EdgeInsetsDirectional.only(top: 8, end: DSpace.x2),
               child: Container(width: 4, height: 4, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
             ),
             Expanded(child: Text(text, style: DText.secondary.copyWith(fontSize: 13))),

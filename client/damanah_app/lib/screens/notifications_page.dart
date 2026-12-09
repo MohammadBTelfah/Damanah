@@ -5,6 +5,7 @@ import '../widgets/ui.dart';
 import 'chat_screen.dart';
 import 'contractor_project_details_page.dart';
 import 'project_details_page.dart';
+import '../i18n/i18n.dart';
 
 /// Notifications for both roles; the role only decides which project page opens.
 class NotificationsPage extends StatefulWidget {
@@ -44,7 +45,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
 
   Future<void> _clearAll() async {
     final ok = await confirmDialog(context,
-        title: 'Clear all notifications?', message: 'They are deleted for good.', confirm: 'Clear', danger: true);
+        title: tr('Clear all notifications?'), message: tr('They are deleted for good.'), confirm: tr('Clear'), danger: true);
     if (!ok) return;
     final backup = List<Map<String, dynamic>>.from(_items);
     setState(() => _items.clear());
@@ -53,7 +54,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _items = backup);
-      showDSnack(context, 'Could not clear: $e', tone: DTone.negative);
+      showDSnack(context, tr('Could not clear: {e}', {'e': e}), tone: DTone.negative);
     }
   }
 
@@ -65,7 +66,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
     final ok = await _service.deleteNotification(id);
     if (!ok && mounted) {
       setState(() => _items.insert(index, item));
-      showDSnack(context, 'Could not delete', tone: DTone.negative);
+      showDSnack(context, tr('Could not delete'), tone: DTone.negative);
     }
   }
 
@@ -94,9 +95,9 @@ class _NotificationsPageState extends State<NotificationsPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Notifications'),
+        title: Text(tr('Notifications')),
         actions: [
-          if (_items.isNotEmpty) TextButton(onPressed: _clearAll, child: const Text('Clear all')),
+          if (_items.isNotEmpty) TextButton(onPressed: _clearAll, child: Text(tr('Clear all'))),
           const SizedBox(width: DSpace.x2),
         ],
       ),
@@ -109,12 +110,12 @@ class _NotificationsPageState extends State<NotificationsPage> {
             : _error != null
                 ? ListView(children: [const SizedBox(height: 80), DErrorState(message: _error!, onRetry: _load)])
                 : _items.isEmpty
-                    ? ListView(children: const [
+                    ? ListView(children: [
                         SizedBox(height: 80),
                         DEmptyState(
                           icon: Icons.notifications_none_rounded,
-                          title: 'Nothing new',
-                          message: 'Offers, contracts and status changes show up here',
+                          title: tr('Nothing new'),
+                          message: tr('Offers, contracts and status changes show up here'),
                         ),
                       ])
                     : ListView.builder(
@@ -130,8 +131,8 @@ class _NotificationsPageState extends State<NotificationsPage> {
                               direction: DismissDirection.endToStart,
                               onDismissed: (_) => _delete(i),
                               background: Container(
-                                alignment: Alignment.centerRight,
-                                padding: const EdgeInsets.only(right: DSpace.x5),
+                                alignment: AlignmentDirectional.centerEnd,
+                                padding: const EdgeInsetsDirectional.only(end: DSpace.x5),
                                 decoration: BoxDecoration(
                                   color: DColors.negative.withValues(alpha: 0.12),
                                   borderRadius: BorderRadius.circular(DRadius.card),
@@ -158,10 +159,10 @@ class _NotificationTile extends StatelessWidget {
     if (d == null) return '';
     final diff = DateTime.now().difference(d);
     if (diff.inDays > 6) return '${d.day}/${d.month}';
-    if (diff.inDays > 0) return '${diff.inDays}d';
-    if (diff.inHours > 0) return '${diff.inHours}h';
-    if (diff.inMinutes > 0) return '${diff.inMinutes}m';
-    return 'now';
+    if (diff.inDays > 0) return tr('{n}d', {'n': diff.inDays});
+    if (diff.inHours > 0) return tr('{n}h', {'n': diff.inHours});
+    if (diff.inMinutes > 0) return tr('{n}m', {'n': diff.inMinutes});
+    return tr('now');
   }
 
   @override
@@ -176,7 +177,7 @@ class _NotificationTile extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Padding(
-            padding: const EdgeInsets.only(top: 7, right: DSpace.x3),
+            padding: const EdgeInsetsDirectional.only(top: 7, end: DSpace.x3),
             child: Container(
               width: 6,
               height: 6,
@@ -194,7 +195,7 @@ class _NotificationTile extends StatelessWidget {
                   children: [
                     Expanded(
                       child: Text(
-                        (n['title'] ?? 'Notification').toString(),
+                        (n['title'] ?? tr('Notification')).toString(),
                         style: DText.body.copyWith(color: read ? DColors.textSecondary : DColors.text),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,

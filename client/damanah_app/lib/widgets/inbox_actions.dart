@@ -6,6 +6,7 @@ import '../screens/chats_page.dart';
 import '../screens/notifications_page.dart';
 import '../services/chat_service.dart';
 import '../services/notification_service.dart';
+import '../i18n/i18n.dart';
 
 /// Messages and notifications buttons for the home header. Both counts
 /// refresh every 30 seconds while the app is open, and after each visit.
@@ -77,13 +78,13 @@ class InboxActionsState extends State<InboxActions> with WidgetsBindingObserver 
       mainAxisSize: MainAxisSize.min,
       children: [
         _BadgeButton(
-          tooltip: 'Messages',
+          tooltip: tr('Messages'),
           icon: Icons.chat_bubble_outline_rounded,
           count: _messages,
           onPressed: () => _go(ChatsPage(forContractor: widget.forContractor)),
         ),
         _BadgeButton(
-          tooltip: 'Notifications',
+          tooltip: tr('Notifications'),
           icon: Icons.notifications_none_rounded,
           count: _notifications,
           onPressed: () => _go(NotificationsPage(forContractor: widget.forContractor)),
@@ -105,7 +106,7 @@ class _BadgeButton extends StatelessWidget {
         clipBehavior: Clip.none,
         children: [
           IconButton(tooltip: tooltip, onPressed: onPressed, icon: Icon(icon)),
-          if (count > 0) Positioned(right: 6, top: 6, child: IgnorePointer(child: CountBadge(count))),
+          if (count > 0) PositionedDirectional(end: 6, top: 6, child: IgnorePointer(child: CountBadge(count))),
         ],
       );
 }

@@ -18,6 +18,7 @@ abstract final class DText {
   /// Figures: mono with tabular numbers.
   static const _mono = TextStyle(
     fontFamily: DFonts.mono,
+    fontFamilyFallback: [DFonts.sans], // Arabic letters inside figures and dates
     color: DColors.text,
     fontFeatures: [FontFeature.tabularFigures()],
   );

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'ui.dart';
+import '../i18n/i18n.dart';
 
 /// Shared layout for login, sign-up and password screens:
 /// back button, title + subtitle, then the form, capped at 480 wide.
@@ -182,7 +183,7 @@ class _DPasswordFieldState extends State<DPasswordField> {
       helper: widget.helper,
       autofillHints: widget.autofillHints,
       suffix: IconButton(
-        tooltip: _hidden ? 'Show password' : 'Hide password',
+        tooltip: _hidden ? tr('Show password') : tr('Hide password'),
         icon: Icon(_hidden ? Icons.visibility_outlined : Icons.visibility_off_outlined, size: 18),
         onPressed: () => setState(() => _hidden = !_hidden),
       ),
@@ -193,17 +194,17 @@ class _DPasswordFieldState extends State<DPasswordField> {
 /// Matches the server rule: 8+ chars, upper, lower, number, special.
 String? strongPasswordValidator(String? v) {
   final s = v ?? '';
-  if (s.length < 8) return 'At least 8 characters';
-  if (!RegExp(r'[A-Z]').hasMatch(s)) return 'Add an uppercase letter';
-  if (!RegExp(r'[a-z]').hasMatch(s)) return 'Add a lowercase letter';
-  if (!RegExp(r'\d').hasMatch(s)) return 'Add a number';
+  if (s.length < 8) return tr('At least 8 characters');
+  if (!RegExp(r'[A-Z]').hasMatch(s)) return tr('Add an uppercase letter');
+  if (!RegExp(r'[a-z]').hasMatch(s)) return tr('Add a lowercase letter');
+  if (!RegExp(r'\d').hasMatch(s)) return tr('Add a number');
   if (!RegExp(r'[@$!%*?#&]').hasMatch(s)) return r'Add a symbol: @ $ ! % * ? # &';
   return null;
 }
 
 String? emailValidator(String? v) {
   final s = (v ?? '').trim();
-  if (s.isEmpty) return 'Enter your e-mail';
+  if (s.isEmpty) return tr('Enter your e-mail');
   if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(s)) return 'Enter a valid e-mail';
   return null;
 }
@@ -250,7 +251,7 @@ class DFileTile extends StatelessWidget {
                       Flexible(child: Text(title, style: DText.bodyStrong.copyWith(fontSize: 14))),
                       if (optional) ...[
                         const SizedBox(width: DSpace.x2),
-                        Text('Optional', style: DText.caption.copyWith(fontSize: 12)),
+                        Text(tr('Optional'), style: DText.caption.copyWith(fontSize: 12)),
                       ],
                     ],
                   ),

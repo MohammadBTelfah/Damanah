@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../widgets/plan_sketch.dart';
 import '../widgets/ui.dart';
 import 'auth_choice_screen.dart';
+import '../i18n/i18n.dart';
 
 class RoleSelectionScreen extends StatelessWidget {
   const RoleSelectionScreen({super.key});
@@ -45,18 +46,18 @@ class RoleSelectionScreen extends StatelessWidget {
                                       child: Column(
                                         crossAxisAlignment: CrossAxisAlignment.start,
                                         children: [
-                                          Text('Sample estimate', style: DText.caption),
+                                          Text(tr('Sample estimate'), style: DText.caption),
                                           const SizedBox(height: DSpace.x1),
-                                          Text('240 m² · 2 floors', style: DText.figureSmall),
+                                          Text(tr('{area} m² · {floors} floors', {'area': 240, 'floors': 2}), style: DText.figureSmall),
                                         ],
                                       ),
                                     ),
                                     Column(
                                       crossAxisAlignment: CrossAxisAlignment.end,
                                       children: [
-                                        Text('Materials', style: DText.caption),
+                                        Text(tr('Materials'), style: DText.caption),
                                         const SizedBox(height: DSpace.x1),
-                                        Text('112 JOD / m²', style: DText.figureSmall.copyWith(color: DColors.accent)),
+                                        Text(tr('{n} JOD / m²', {'n': 112}), style: DText.figureSmall.copyWith(color: DColors.accent)),
                                       ],
                                     ),
                                   ],
@@ -73,10 +74,10 @@ class RoleSelectionScreen extends StatelessWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text('Price your house plan, then hire a verified contractor', style: DText.display.copyWith(fontSize: 28)),
+                            Text(tr('Price your house plan, then hire a verified contractor'), style: DText.display.copyWith(fontSize: 28)),
                             const SizedBox(height: DSpace.x3),
                             Text(
-                              'Upload a plan, get quantities and costs, and compare offers from contractors in one place',
+                              tr('Upload a plan, get quantities and costs, and compare offers from contractors in one place'),
                               style: DText.secondary.copyWith(fontSize: 15),
                             ),
                           ],
@@ -88,9 +89,9 @@ class RoleSelectionScreen extends StatelessWidget {
                         index: 3,
                         child: Column(
                           children: [
-                            DPrimaryButton(label: 'Continue as client', onPressed: () => _go(context, 'client')),
+                            DPrimaryButton(label: tr('Continue as client'), onPressed: () => _go(context, 'client')),
                             const SizedBox(height: DSpace.x3),
-                            DSecondaryButton(label: 'Continue as contractor', onPressed: () => _go(context, 'contractor')),
+                            DSecondaryButton(label: tr('Continue as contractor'), onPressed: () => _go(context, 'contractor')),
                           ],
                         ),
                       ),

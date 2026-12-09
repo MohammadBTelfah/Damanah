@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../widgets/plan_sketch.dart';
 import '../widgets/ui.dart';
+import '../i18n/i18n.dart';
 
 /// Runs [task] once, then pops with true (done) or false (failed).
 class EstimateLoadingPage extends StatefulWidget {
@@ -41,9 +42,9 @@ class _EstimateLoadingPageState extends State<EstimateLoadingPage> {
               const Spacer(),
               const DCard(padding: EdgeInsets.zero, child: SizedBox(height: 200, child: PlanSketch())),
               const SizedBox(height: DSpace.x8),
-              Text('Calculating quantities and costs', style: DText.title),
+              Text(tr('Calculating quantities and costs'), style: DText.title),
               const SizedBox(height: DSpace.x2),
-              Text('Concrete, steel, blocks, finishes and openings for every floor', style: DText.secondary),
+              Text(tr('Concrete, steel, blocks, finishes and openings for every floor'), style: DText.secondary),
               const SizedBox(height: DSpace.x6),
               const LinearProgressIndicator(),
               const Spacer(flex: 2),

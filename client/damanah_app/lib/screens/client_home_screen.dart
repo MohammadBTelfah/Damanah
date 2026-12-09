@@ -10,6 +10,7 @@ import 'contracts_page.dart';
 import 'project_details_page.dart';
 import '../widgets/plan_sketch.dart';
 import '../widgets/ui.dart';
+import '../i18n/i18n.dart';
 
 String _joinUrl(String base, String path) {
   final b = base.endsWith('/') ? base.substring(0, base.length - 1) : base;
@@ -97,7 +98,7 @@ class _ClientHomeScreenState extends State<ClientHomeScreen> {
       ),
     );
     if (done == true && mounted) {
-      showDSnack(context, 'Project saved', tone: DTone.positive);
+      showDSnack(context, tr('Project saved'), tone: DTone.positive);
       _loadUnread();
       _loadData();
     }
@@ -143,7 +144,7 @@ class _ClientHomeScreenState extends State<ClientHomeScreen> {
                 onAvatar: user == null ? null : () => _scaffoldKey.currentState?.openDrawer(),
               ),
               const SizedBox(height: DSpace.x6),
-              FadeRise(child: DPageTitle('Your building projects', subtitle: 'Plan, estimate, offers and contract in one place')),
+              FadeRise(child: DPageTitle(tr('Your building projects'), subtitle: tr('Plan, estimate, offers and contract in one place'))),
               const SizedBox(height: DSpace.x6),
 
               // The moment: start from a plan
@@ -158,19 +159,19 @@ class _ClientHomeScreenState extends State<ClientHomeScreen> {
                     children: [
                       _NavRow(
                         icon: Icons.folder_open_rounded,
-                        title: 'My projects',
+                        title: tr('My projects'),
                         onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MyProjectsPage())),
                       ),
                       const Divider(height: 1, indent: 68),
                       _NavRow(
                         icon: Icons.description_outlined,
-                        title: 'Contracts',
+                        title: tr('Contracts'),
                         onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ContractsPage())),
                       ),
                       const Divider(height: 1, indent: 68),
                       _NavRow(
                         icon: Icons.engineering_outlined,
-                        title: 'Contractors',
+                        title: tr('Contractors'),
                         onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ContractorsPage())),
                       ),
                     ],
@@ -179,7 +180,7 @@ class _ClientHomeScreenState extends State<ClientHomeScreen> {
               ),
               const SizedBox(height: DSpace.x8),
 
-              const DSectionHeader('Latest offers'),
+              DSectionHeader(tr('Latest offers')),
               FutureBuilder<List<dynamic>>(
                 future: _offersFuture,
                 builder: (context, snapshot) {
@@ -194,7 +195,7 @@ class _ClientHomeScreenState extends State<ClientHomeScreen> {
                           const DIconBox(Icons.local_offer_outlined),
                           const SizedBox(width: DSpace.x3),
                           Expanded(
-                            child: Text('Offers from contractors appear here once a project is open',
+                            child: Text(tr('Offers from contractors appear here once a project is open'),
                                 style: DText.secondary),
                           ),
                         ],
@@ -208,8 +209,8 @@ class _ClientHomeScreenState extends State<ClientHomeScreen> {
                         for (var i = 0; i < offers.length; i++) ...[
                           if (i > 0) const Divider(height: 1, indent: 68),
                           _OfferRow(
-                            contractor: (offers[i]['contractorName'] ?? 'Contractor').toString(),
-                            project: (offers[i]['projectTitle'] ?? 'Project').toString(),
+                            contractor: (offers[i]['contractorName'] ?? tr('Contractor')).toString(),
+                            project: (offers[i]['projectTitle'] ?? tr('Project')).toString(),
                             price: num.tryParse('${offers[i]['price']}'),
                             imageUrl: _getSmartUrl(offers[i]['contractorImage'], widget.baseUrl),
                             onTap: () {
@@ -227,7 +228,7 @@ class _ClientHomeScreenState extends State<ClientHomeScreen> {
               ),
               const SizedBox(height: DSpace.x8),
 
-              const DSectionHeader('Building tips'),
+              DSectionHeader(tr('Building tips')),
               SizedBox(
                 height: 212,
                 child: FutureBuilder<List<dynamic>>(
@@ -235,7 +236,7 @@ class _ClientHomeScreenState extends State<ClientHomeScreen> {
                   builder: (context, snapshot) {
                     if (snapshot.connectionState == ConnectionState.waiting) return const DLoading();
                     final tips = snapshot.data ?? [];
-                    if (tips.isEmpty) return Center(child: Text('No tips yet', style: DText.caption));
+                    if (tips.isEmpty) return Center(child: Text(tr('No tips yet'), style: DText.caption));
                     return ListView.separated(
                       scrollDirection: Axis.horizontal,
                       itemCount: tips.length,
@@ -279,7 +280,7 @@ class _HomeHeader extends StatelessWidget {
       children: [
         Pressable(onTap: onAvatar, child: DAvatar(name: name, imageUrl: profileUrl, size: 36)),
         const SizedBox(width: DSpace.x3),
-        Expanded(child: Image.asset('assets/images/logo.png', height: 22, alignment: Alignment.centerLeft)),
+        Expanded(child: Image.asset('assets/images/logo.png', height: 22, alignment: AlignmentDirectional.centerStart)),
         InboxActions(key: inboxKey),
       ],
     );
@@ -307,9 +308,9 @@ class _NewProjectCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('New project', style: DText.bodyStrong),
+                      Text(tr('New project'), style: DText.bodyStrong),
                       const SizedBox(height: 2),
-                      Text('Upload a plan and get quantities and costs', style: DText.caption),
+                      Text(tr('Upload a plan and get quantities and costs'), style: DText.caption),
                     ],
                   ),
                 ),
@@ -446,11 +447,11 @@ class TipDetailsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final img = _getSmartUrl(tip['imageUrl'], baseUrl) ?? '';
-    final title = (tip['title'] ?? 'Tip').toString();
+    final title = (tip['title'] ?? tr('Tip')).toString();
     final content = (tip['content'] ?? '').toString();
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Building tip')),
+      appBar: AppBar(title: Text(tr('Building tip'))),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(DSpace.page, DSpace.x2, DSpace.page, DSpace.x10),
         children: [

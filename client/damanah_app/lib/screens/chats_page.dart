@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../services/chat_service.dart';
 import '../widgets/ui.dart';
 import 'chat_screen.dart';
+import '../i18n/i18n.dart';
 
 /// All my project conversations, newest first.
 class ChatsPage extends StatefulWidget {
@@ -45,7 +46,7 @@ class _ChatsPageState extends State<ChatsPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Messages')),
+      appBar: AppBar(title: Text(tr('Messages'))),
       body: RefreshIndicator(
         color: DColors.accent,
         backgroundColor: DColors.raised,
@@ -59,10 +60,10 @@ class _ChatsPageState extends State<ChatsPage> {
                         const SizedBox(height: 80),
                         DEmptyState(
                           icon: Icons.chat_bubble_outline_rounded,
-                          title: 'No conversations yet',
+                          title: tr('No conversations yet'),
                           message: widget.forContractor
-                              ? 'Send an offer on a project, then message the client from the project page'
-                              : 'Open a project and tap Message on a contractor\'s offer',
+                              ? tr('Send an offer on a project, then message the client from the project page')
+                              : tr('Open a project and tap Message on a contractor\'s offer'),
                         ),
                       ])
                     : ListView.separated(
@@ -90,7 +91,7 @@ class _Row extends StatelessWidget {
       return '${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
     }
     final days = now.difference(d).inDays;
-    return days < 7 ? '${days < 1 ? 1 : days}d' : '${d.day}/${d.month}';
+    return days < 7 ? tr('{n}d', {'n': days < 1 ? 1 : days}) : '${d.day}/${d.month}';
   }
 
   @override
@@ -100,7 +101,7 @@ class _Row extends StatelessWidget {
     final last = c['lastMessage'] is Map ? c['lastMessage'] as Map : const {};
     final unread = c['unread'] is num ? (c['unread'] as num).toInt() : 0;
     final mineLast = last['senderRole'] != null && last['senderRole'] != peer['role'];
-    final preview = '${last['text'] ?? ''}'.isEmpty ? 'No messages yet' : '${mineLast ? 'You: ' : ''}${last['text']}';
+    final preview = '${last['text'] ?? ''}'.isEmpty ? tr('No messages yet') : '${mineLast ? tr('You: ') : ''}${last['text']}';
 
     return Pressable(
       onTap: onTap,
@@ -116,7 +117,7 @@ class _Row extends StatelessWidget {
                 children: [
                   Row(children: [
                     Expanded(
-                      child: Text('${peer['name'] ?? 'Conversation'}',
+                      child: Text('${peer['name'] ?? tr('Conversation')}',
                           style: unread > 0 ? DText.bodyStrong : DText.body, maxLines: 1, overflow: TextOverflow.ellipsis),
                     ),
                     Text(_when(last['at'] ?? c['updatedAt']), style: DText.meta.copyWith(fontSize: 11, color: unread > 0 ? DColors.accent : null)),

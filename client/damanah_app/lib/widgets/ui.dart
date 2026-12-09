@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 import '../theme/tokens.dart';
+import '../i18n/i18n.dart';
 
 export '../theme/app_theme.dart';
 export '../theme/tokens.dart';
@@ -326,27 +327,27 @@ class DStatus extends StatelessWidget {
   static String labelOf(String s) {
     switch (s.toLowerCase()) {
       case 'in_progress':
-        return 'In progress';
+        return tr('In progress');
       case 'draft':
-        return 'Draft';
+        return tr('Draft');
       case 'open':
-        return 'Open for offers';
+        return tr('Open for offers');
       case 'completed':
-        return 'Completed';
+        return tr('Completed');
       case 'cancelled':
-        return 'Cancelled';
+        return tr('Cancelled');
       case 'pending':
-        return 'Pending';
+        return tr('Pending');
       case 'accepted':
-        return 'Accepted';
+        return tr('Accepted');
       case 'rejected':
-        return 'Rejected';
+        return tr('Rejected');
       case 'active':
-        return 'Active';
+        return tr('Active');
       case 'verified':
-        return 'Verified';
+        return tr('Verified');
       case 'none':
-        return 'Not submitted';
+        return tr('Not submitted');
       default:
         if (s.isEmpty) return '';
         return s[0].toUpperCase() + s.substring(1).replaceAll('_', ' ');
@@ -386,7 +387,7 @@ class DInfoRow extends StatelessWidget {
           Flexible(
             child: Text(
               value,
-              textAlign: TextAlign.right,
+              textAlign: TextAlign.end,
               style: mono ? DText.figureSmall : DText.body.copyWith(fontSize: 14),
             ),
           ),
@@ -592,9 +593,9 @@ class DErrorState extends StatelessWidget {
   @override
   Widget build(BuildContext context) => DEmptyState(
         icon: Icons.error_outline_rounded,
-        title: 'Something went wrong',
+        title: tr('Something went wrong'),
         message: message.replaceFirst('Exception: ', ''),
-        action: onRetry == null ? null : 'Try again',
+        action: onRetry == null ? null : tr('Try again'),
         onAction: onRetry,
       );
 }
@@ -635,7 +636,7 @@ Future<bool> confirmDialog(
       content: Text(message),
       actionsPadding: const EdgeInsets.fromLTRB(DSpace.x4, 0, DSpace.x4, DSpace.x4),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Back')),
+        TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Back'))),
         TextButton(
           onPressed: () => Navigator.pop(ctx, true),
           style: TextButton.styleFrom(foregroundColor: danger ? DColors.negative : DColors.accent),
@@ -651,5 +652,5 @@ Future<bool> confirmDialog(
 String formatJod(num? v, {bool withUnit = true}) {
   if (v == null) return '—';
   final n = v.round().toString().replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => ',');
-  return withUnit ? '$n JOD' : n;
+  return withUnit ? tr('{n} JOD', {'n': n}) : n;
 }

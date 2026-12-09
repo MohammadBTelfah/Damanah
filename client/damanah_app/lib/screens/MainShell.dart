@@ -12,6 +12,7 @@ import 'my_projects_page.dart';
 
 import 'contractors_page.dart';
 import 'my_offers_page.dart';
+import '../i18n/i18n.dart';
 import 'contractor_stats_pages.dart'; // فيها MyWorksPage
 
 class MainShell extends StatefulWidget {
@@ -82,26 +83,26 @@ class _MainShellState extends State<MainShell> {
           const _LoadingPage(),
       ];
 
-      destinations = const [
+      destinations = [
         NavigationDestination(
           icon: Icon(Icons.space_dashboard_outlined),
           selectedIcon: Icon(Icons.space_dashboard_rounded),
-          label: "Overview",
+          label: tr('Overview'),
         ),
         NavigationDestination(
           icon: Icon(Icons.assignment_outlined),
           selectedIcon: Icon(Icons.assignment_rounded),
-          label: "Projects",
+          label: tr('Projects'),
         ),
         NavigationDestination(
           icon: Icon(Icons.local_offer_outlined),
           selectedIcon: Icon(Icons.local_offer_rounded),
-          label: "Offers",
+          label: tr('Offers'),
         ),
         NavigationDestination(
           icon: Icon(Icons.person_outline_rounded),
           selectedIcon: Icon(Icons.person_rounded),
-          label: "Profile",
+          label: tr('Profile'),
         ),
       ];
     } else {
@@ -127,26 +128,26 @@ class _MainShellState extends State<MainShell> {
           const _LoadingPage(),
       ];
 
-      destinations = const [
+      destinations = [
         NavigationDestination(
           icon: Icon(Icons.home_outlined),
           selectedIcon: Icon(Icons.home_rounded),
-          label: "Home",
+          label: tr('Home'),
         ),
         NavigationDestination(
           icon: Icon(Icons.folder_copy_outlined),
           selectedIcon: Icon(Icons.folder_copy_rounded),
-          label: "Projects",
+          label: tr('Projects'),
         ),
         NavigationDestination(
           icon: Icon(Icons.engineering_outlined),
           selectedIcon: Icon(Icons.engineering_rounded),
-          label: "Contractors",
+          label: tr('Contractors'),
         ),
         NavigationDestination(
           icon: Icon(Icons.person_outline_rounded),
           selectedIcon: Icon(Icons.person_rounded),
-          label: "Profile",
+          label: tr('Profile'),
         ),
       ];
     }

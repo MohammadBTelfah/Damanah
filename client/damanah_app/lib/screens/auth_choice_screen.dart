@@ -4,6 +4,7 @@ import '../widgets/ui.dart';
 import 'login_screen.dart';
 import 'client_register_screen.dart';
 import 'contractor_register_screen.dart';
+import '../i18n/i18n.dart';
 
 class AuthChoiceScreen extends StatelessWidget {
   final String role;
@@ -13,20 +14,20 @@ class AuthChoiceScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isClient = role == 'client';
-    final title = isClient ? 'Build with a contract you can trust' : 'Find priced projects near you';
+    final title = isClient ? tr('Build with a contract you can trust') : tr('Find priced projects near you');
     final body = isClient
-        ? 'Keep your plan, estimate, offers and contract together, from the first drawing to handover'
-        : 'See projects with full quantities, send your offer and sign the contract in the app';
+        ? tr('Keep your plan, estimate, offers and contract together, from the first drawing to handover')
+        : tr('See projects with full quantities, send your offer and sign the contract in the app');
     final points = isClient
-        ? const [
-            (Icons.architecture_rounded, 'Quantities and costs from your plan'),
-            (Icons.verified_user_outlined, 'Contractors checked by the Damanah team'),
-            (Icons.description_outlined, 'A signed contract with the agreed price'),
+        ? [
+            (Icons.architecture_rounded, tr('Quantities and costs from your plan')),
+            (Icons.verified_user_outlined, tr('Contractors checked by the Damanah team')),
+            (Icons.description_outlined, tr('A signed contract with the agreed price')),
           ]
-        : const [
-            (Icons.list_alt_rounded, 'Bill of quantities attached to every project'),
-            (Icons.payments_outlined, 'Offers in JOD, updated until accepted'),
-            (Icons.description_outlined, 'Contract PDF generated for both sides'),
+        : [
+            (Icons.list_alt_rounded, tr('Bill of quantities attached to every project')),
+            (Icons.payments_outlined, tr('Offers in JOD, updated until accepted')),
+            (Icons.description_outlined, tr('Contract PDF generated for both sides')),
           ];
 
     return Scaffold(
@@ -43,7 +44,7 @@ class AuthChoiceScreen extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(isClient ? 'For home owners' : 'For contractors', style: DText.label.copyWith(color: DColors.accent)),
+                      Text(isClient ? tr('For home owners') : tr('For contractors'), style: DText.label.copyWith(color: DColors.accent)),
                       const SizedBox(height: DSpace.x2),
                       Text(title, style: DText.display.copyWith(fontSize: 28)),
                       const SizedBox(height: DSpace.x3),
@@ -81,7 +82,7 @@ class AuthChoiceScreen extends StatelessWidget {
                   child: Column(
                     children: [
                       DPrimaryButton(
-                        label: 'Log in',
+                        label: tr('Log in'),
                         onPressed: () => Navigator.push(
                           context,
                           MaterialPageRoute(builder: (_) => LoginScreen(role: role)),
@@ -89,7 +90,7 @@ class AuthChoiceScreen extends StatelessWidget {
                       ),
                       const SizedBox(height: DSpace.x3),
                       DSecondaryButton(
-                        label: 'Create an account',
+                        label: tr('Create an account'),
                         onPressed: () => Navigator.push(
                           context,
                           MaterialPageRoute(

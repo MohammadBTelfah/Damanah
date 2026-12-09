@@ -3,6 +3,7 @@ import '../widgets/ui.dart';
 
 import '../services/project_service.dart';
 import '../services/session_service.dart';
+import '../i18n/i18n.dart';
 
 class ContractorProjectDetailsPage extends StatefulWidget {
   final String projectId;
@@ -176,14 +177,14 @@ class _ContractorProjectDetailsPageState
     final p = _project ?? {};
     final status = (p["status"] ?? "").toString().toLowerCase().trim();
     if (status.isNotEmpty && status != "open") {
-      _snack("This project is not open for offers.");
+      _snack(tr('This project is not open for offers.'));
       return;
     }
 
     final priceStr = _offerPriceCtrl.text.trim();
     final price = double.tryParse(priceStr);
     if (price == null || price <= 0) {
-      _snack("Enter a valid price.");
+      _snack(tr('Enter a valid price.'));
       return;
     }
 
@@ -197,7 +198,7 @@ class _ContractorProjectDetailsPageState
       );
 
       final isUpdate = _myOfferCache != null;
-      _snack(isUpdate ? "Offer updated" : "Offer sent");
+      _snack(isUpdate ? tr('Offer updated') : tr('Offer sent'));
 
       await _load();
     } catch (e) {
@@ -222,8 +223,8 @@ class _ContractorProjectDetailsPageState
         backgroundColor: DColors.bg,
         elevation: 0,
         iconTheme: const IconThemeData(color: DColors.text),
-        title: const Text(
-          "Project Details",
+        title: Text(
+          tr('Project Details'),
           style: TextStyle(color: DColors.text, fontWeight: FontWeight.w500),
         ),
       ),
@@ -258,7 +259,7 @@ class _ContractorProjectDetailsPageState
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
             minimumSize: const Size.fromHeight(48),
           ),
-          child: const Text("Retry"),
+          child: Text(tr('Retry')),
         ),
       ],
     );
@@ -266,7 +267,7 @@ class _ContractorProjectDetailsPageState
 
   Widget _content() {
     final p = _project ?? {};
-    final title = (p["title"] ?? p["name"] ?? "Project").toString();
+    final title = (p["title"] ?? p["name"] ?? tr('Project')).toString();
 
     // If the client accepted an offer, we consider that the "project price".
     final agreed = _agreedPriceOf(p);
@@ -295,14 +296,14 @@ class _ContractorProjectDetailsPageState
         _card(
           child: Column(
             children: [
-              _row("Status", _statusChip(p["status"])),
-              _rowText("Location", p["location"]),
-              _rowText("Area", p["area"]),
-              _rowText("Floors", p["floors"]),
-              _rowText("Finishing", p["finishingLevel"]),
-              _rowText("Building Type", p["buildingType"]),
+              _row(tr('Status'), _statusChip(p["status"])),
+              _rowText(tr('Location'), p["location"]),
+              _rowText(tr('Area'), p["area"]),
+              _rowText(tr('Floors'), p["floors"]),
+              _rowText(tr('Finishing'), p["finishingLevel"]),
+              _rowText(tr('Building Type'), p["buildingType"]),
               if ((p["description"] ?? "").toString().trim().isNotEmpty)
-                _rowText("Description", p["description"]),
+                _rowText(tr('Description'), p["description"]),
             ],
           ),
         ),
@@ -315,8 +316,8 @@ class _ContractorProjectDetailsPageState
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  "Project Price (Agreed)",
+                Text(
+                  tr('Project Price (Agreed)'),
                   style: TextStyle(color: DColors.text, fontWeight: FontWeight.w500),
                 ),
                 const SizedBox(height: 10),
@@ -348,7 +349,7 @@ class _ContractorProjectDetailsPageState
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                agreed != null ? "Program Estimate" : "Client Estimate",
+                agreed != null ? tr('Program Estimate') : tr('Client Estimate'),
                 style: const TextStyle(color: DColors.text, fontWeight: FontWeight.w500),
               ),
               const SizedBox(height: 10),
@@ -358,7 +359,7 @@ class _ContractorProjectDetailsPageState
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
-                      total == null ? "No estimate available." : "${_fmtNum(total)} $currency",
+                      total == null ? tr('No estimate available.') : "${_fmtNum(total)} $currency",
                       style: const TextStyle(
                         color: DColors.accent,
                         fontSize: 18,
@@ -386,8 +387,8 @@ class _ContractorProjectDetailsPageState
   Widget _buildEstimationItems(Map<String, dynamic> est) {
     final items = est["items"];
     if (items is! List || items.isEmpty) {
-      return const Text(
-        "No estimate breakdown available.",
+      return Text(
+        tr('No estimate breakdown available.'),
         style: TextStyle(color: DColors.textSecondary),
       );
     }
@@ -398,7 +399,7 @@ class _ContractorProjectDetailsPageState
         tilePadding: EdgeInsets.zero,
         childrenPadding: const EdgeInsets.only(top: 8),
         title: Text(
-          "Estimate Breakdown (${items.length} items)",
+          tr('Estimate Breakdown ({length} items)', {'length': items.length}),
           style: const TextStyle(color: DColors.text, fontWeight: FontWeight.w500),
         ),
         children: [
@@ -406,7 +407,7 @@ class _ContractorProjectDetailsPageState
             if (it is! Map) return const SizedBox.shrink();
             final m = it.cast<String, dynamic>();
 
-            final name = (m["name"] ?? m["materialName"] ?? "Item").toString();
+            final name = (m["name"] ?? m["materialName"] ?? tr('Item')).toString();
             final qty = m["qty"] ?? m["quantity"];
             final unit = (m["unit"] ?? "").toString();
             final unitPrice = m["unitPrice"] ?? m["pricePerUnit"];
@@ -430,17 +431,17 @@ class _ContractorProjectDetailsPageState
                       )),
                   const SizedBox(height: 6),
                   Text(
-                    "Qty: ${qty ?? "-"} ${unit.isEmpty ? "" : unit}",
+                    "${tr('Qty')}: ${qty ?? "-"} ${unit.isEmpty ? "" : unit}",
                     style: const TextStyle(color: DColors.textSecondary),
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    "Unit Price: ${_fmtNum(unitPrice)}",
+                    tr('Unit Price: {p1}', {'p1': _fmtNum(unitPrice)}),
                     style: const TextStyle(color: DColors.textSecondary),
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    "Item Total: ${_fmtNum(total)}",
+                    tr('Item Total: {p1}', {'p1': _fmtNum(total)}),
                     style: const TextStyle(color: DColors.textSecondary),
                   ),
                 ],
@@ -458,7 +459,7 @@ class _ContractorProjectDetailsPageState
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            isUpdate ? "Update Offer" : "Send Offer",
+            isUpdate ? tr('Update Offer') : tr('Send Offer'),
             style: const TextStyle(color: DColors.text, fontWeight: FontWeight.w500),
           ),
           const SizedBox(height: 12),
@@ -468,7 +469,7 @@ class _ContractorProjectDetailsPageState
             keyboardType: TextInputType.number,
             style: const TextStyle(color: DColors.text),
             decoration: InputDecoration(
-              labelText: "Offer Price",
+              labelText: tr('Offer Price'),
               labelStyle: const TextStyle(color: DColors.textSecondary),
               filled: true,
               fillColor: Colors.white.withValues(alpha: 0.06),
@@ -485,7 +486,7 @@ class _ContractorProjectDetailsPageState
             maxLines: 3,
             style: const TextStyle(color: DColors.text),
             decoration: InputDecoration(
-              labelText: "Message (optional)",
+              labelText: tr('Message (optional)'),
               labelStyle: const TextStyle(color: DColors.textSecondary),
               filled: true,
               fillColor: Colors.white.withValues(alpha: 0.06),
@@ -514,7 +515,7 @@ class _ContractorProjectDetailsPageState
                       width: 22,
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
-                  : Text(isUpdate ? "Update Offer" : "Send Offer"),
+                  : Text(isUpdate ? tr('Update Offer') : tr('Send Offer')),
             ),
           ),
         ],
@@ -578,7 +579,7 @@ class _ContractorProjectDetailsPageState
             : DColors.textSecondary;
 
     return Align(
-      alignment: Alignment.centerLeft,
+      alignment: AlignmentDirectional.centerStart,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         decoration: BoxDecoration(

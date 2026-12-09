@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../widgets/auth_layout.dart';
 import '../widgets/ui.dart';
 import 'new_password_screen.dart';
+import '../i18n/i18n.dart';
 
 class TokenScreen extends StatefulWidget {
   final String role; // client / contractor
@@ -37,16 +38,16 @@ class _TokenScreenState extends State<TokenScreen> {
   @override
   Widget build(BuildContext context) {
     return AuthLayout(
-      eyebrow: 'Step 2 of 3',
-      title: 'Enter the code',
-      subtitle: 'Sent to ${widget.email}',
+      eyebrow: tr('Step 2 of 3'),
+      title: tr('Enter the code'),
+      subtitle: tr('Sent to {email}', {'email': widget.email}),
       children: [
         Form(
           key: _formKey,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text('6-digit code', style: DText.label),
+              Text(tr('6-digit code'), style: DText.label),
               const SizedBox(height: DSpace.x2),
               TextFormField(
                 controller: _otpController,
@@ -62,13 +63,13 @@ class _TokenScreenState extends State<TokenScreen> {
                 onFieldSubmitted: (_) => _continue(),
                 validator: (v) {
                   final s = (v ?? '').trim();
-                  if (s.isEmpty) return 'Enter the code from the e-mail';
+                  if (s.isEmpty) return tr('Enter the code from the e-mail');
                   if (!RegExp(r'^[1-9]\d{5}$').hasMatch(s)) return 'The code has 6 digits';
                   return null;
                 },
               ),
               const SizedBox(height: DSpace.x8),
-              DPrimaryButton(label: 'Continue', onPressed: _continue),
+              DPrimaryButton(label: tr('Continue'), onPressed: _continue),
             ],
           ),
         ),

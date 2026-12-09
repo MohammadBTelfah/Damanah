@@ -1,7 +1,7 @@
 // Local test accounts for Claude (the coding assistant) to sign in and check screens on localhost.
 // Separate from the shared test accounts in seed-credentials.local.json.
 // Usage (from server/):  node scripts/seedClaudeAccounts.js
-// - Creates a verified client and contractor if missing, or resets their password.
+// - Creates a verified client, contractor and admin if missing, or resets their password.
 // - Writes server/claude-credentials.local.json (gitignored). Never run against production.
 require("dotenv").config({ path: require("path").join(__dirname, "..", ".env"), quiet: true });
 const fs = require("fs");
@@ -11,6 +11,7 @@ const mongoose = require("mongoose");
 const bcrypt = require("bcryptjs");
 const Client = require("../models/Client");
 const Contractor = require("../models/Contractor");
+const Admin = require("../models/Admin");
 
 const ACCOUNTS = [
   { Model: Client, role: "client", email: "claude.client@damanah.local", name: "Claude Client" },
@@ -18,6 +19,7 @@ const ACCOUNTS = [
     Model: Contractor, role: "contractor", email: "claude.contractor@damanah.local", name: "Claude Contractor",
     extra: { contractorStatus: "verified", identityStatus: "verified" },
   },
+  { Model: Admin, role: "admin", email: "claude.admin@damanah.local", name: "Claude Admin" },
 ];
 
 (async () => {
@@ -27,7 +29,7 @@ const ACCOUNTS = [
 
   const creds = {};
   for (const a of ACCOUNTS) {
-    const password = crypto.randomBytes(12).toString("base64url");
+    const password = crypto.randomBytes(a.role === "admin" ? 18 : 12).toString("base64url");
     const hash = await bcrypt.hash(password, 10);
     const existing = await a.Model.findOne({ email: a.email });
     if (existing) {

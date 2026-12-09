@@ -4,6 +4,7 @@ import '../services/project_service.dart';
 import '../widgets/project_card.dart';
 import '../widgets/ui.dart';
 import 'contractor_work_details_page.dart';
+import '../i18n/i18n.dart';
 
 /// Projects assigned to this contractor (in progress, completed, cancelled).
 class MyWorksPage extends StatefulWidget {
@@ -48,16 +49,16 @@ class _MyWorksPageState extends State<MyWorksPage> {
         : _works.where((w) => '${w['status'] ?? ''}'.toLowerCase() == _filter).toList();
 
     return Scaffold(
-      appBar: AppBar(title: const Text('My projects')),
+      appBar: AppBar(title: Text(tr('My projects'))),
       body: Column(
         children: [
           const SizedBox(height: DSpace.x1),
           DFilterBar(
-            options: const [
-              ('in_progress', 'In progress'),
-              ('completed', 'Completed'),
-              ('cancelled', 'Cancelled'),
-              ('all', 'All'),
+            options: [
+              ('in_progress', tr('In progress')),
+              ('completed', tr('Completed')),
+              ('cancelled', tr('Cancelled')),
+              ('all', tr('All')),
             ],
             selected: _filter,
             onSelect: (v) => setState(() => _filter = v),
@@ -73,12 +74,12 @@ class _MyWorksPageState extends State<MyWorksPage> {
                   : _error != null
                       ? ListView(children: [const SizedBox(height: 80), DErrorState(message: _error!, onRetry: _load)])
                       : list.isEmpty
-                          ? ListView(children: const [
+                          ? ListView(children: [
                               SizedBox(height: 80),
                               DEmptyState(
                                 icon: Icons.construction_outlined,
-                                title: 'Nothing here yet',
-                                message: 'Projects show up here once a client accepts your offer',
+                                title: tr('Nothing here yet'),
+                                message: tr('Projects show up here once a client accepts your offer'),
                               ),
                             ])
                           : ListView.separated(

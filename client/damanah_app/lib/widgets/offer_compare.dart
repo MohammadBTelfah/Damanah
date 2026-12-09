@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'rating.dart';
 import 'ui.dart';
+import '../i18n/i18n.dart';
 
 num? _n(dynamic v) => v is num ? v : num.tryParse('${v ?? ''}');
 
@@ -25,12 +26,12 @@ PriceSignal priceSignal(num? price, num? estimate) {
   return PriceSignal.normal;
 }
 
-String pctLabel(int? p) => p == null ? '—' : (p == 0 ? 'Same as estimate' : '${p > 0 ? '+' : ''}$p% vs estimate');
+String pctLabel(int? p) => p == null ? '—' : (p == 0 ? tr('Same as estimate') : '${p > 0 ? '+' : ''}$p% vs estimate');
 
 String monthsLabel(dynamic v) {
   final m = _n(v)?.toInt();
-  if (m == null || m <= 0) return 'Not given';
-  return m == 1 ? '1 month' : '$m months';
+  if (m == null || m <= 0) return tr('Not given');
+  return m == 1 ? tr('1 month') : tr('{m} months', {'m': m});
 }
 
 /// Short note under an offer when its price is far from the estimate.
@@ -63,8 +64,8 @@ class OfferPriceNote extends StatelessWidget {
               Expanded(
                 child: Text(
                   low
-                      ? 'Much lower than the estimate. Ask what is included and which materials before accepting'
-                      : 'Well above the estimate. Ask what the extra covers',
+                      ? tr('Much lower than the estimate. Ask what is included and which materials before accepting')
+                      : tr('Well above the estimate. Ask what the extra covers'),
                   style: DText.caption.copyWith(color: low ? DColors.text : DColors.textSecondary),
                 ),
               ),
@@ -144,8 +145,8 @@ class OfferCompareSheet extends StatelessWidget {
 
     const nameH = 64.0;
     final rows = <(String, double, Widget Function(int))>[
-      ('Price', 52, (i) => cell(bestText(formatJod(prices[i]), i == bestPrice, style: DText.figureSmall), best: i == bestPrice)),
-      ('Vs estimate', 52, (i) {
+      (tr('Price'), 52, (i) => cell(bestText(formatJod(prices[i]), i == bestPrice, style: DText.figureSmall), best: i == bestPrice)),
+      (tr('Vs estimate'), 52, (i) {
         final p = pctVsEstimate(prices[i], estimate);
         final s = priceSignal(prices[i], estimate);
         return cell(Row(children: [
@@ -153,13 +154,13 @@ class OfferCompareSheet extends StatelessWidget {
           Flexible(child: Text(p == null ? '—' : '${p > 0 ? '+' : ''}$p%', style: DText.meta.copyWith(color: s == PriceSignal.veryLow ? DColors.warning : DColors.textSecondary))),
         ]));
       }),
-      ('Completion', 52, (i) => cell(bestText(monthsLabel(months[i]), i == bestTime), best: i == bestTime)),
-      ('Rating', 52, (i) {
+      (tr('Completion'), 52, (i) => cell(bestText(monthsLabel(months[i]), i == bestTime), best: i == bestTime)),
+      (tr('Rating'), 52, (i) {
         final c = _contractor(offers[i]);
         return cell(DRating(avg: c['ratingAvg'], count: c['ratingCount']), best: i == bestRating);
       }),
-      ('Completed', 52, (i) => cell(bestText('${done[i]?.toInt() ?? 0} projects', i == bestDone), best: i == bestDone)),
-      ('Message', 88, (i) {
+      (tr('Completed'), 52, (i) => cell(bestText(tr('{p1} projects', {'p1': done[i]?.toInt() ?? 0}), i == bestDone), best: i == bestDone)),
+      (tr('Message'), 88, (i) {
         final msg = '${offers[i]['message'] ?? ''}'.trim();
         return cell(Text(msg.isEmpty ? '—' : msg, style: DText.caption, maxLines: 3, overflow: TextOverflow.ellipsis), h: 88);
       }),
@@ -173,11 +174,11 @@ class OfferCompareSheet extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Padding(
-              padding: const EdgeInsets.only(right: DSpace.page),
+              padding: const EdgeInsetsDirectional.only(end: DSpace.page),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('Compare ${offers.length} offers', style: DText.heading),
+                Text(tr('Compare {length} offers', {'length': offers.length}), style: DText.heading),
                 const SizedBox(height: DSpace.x1),
-                Text(estimate != null ? 'Estimate ${formatJod(estimate)}. Green marks the best in each row' : 'Green marks the best in each row',
+                Text(estimate != null ? tr('Estimate {p1}. Green marks the best in each row', {'p1': formatJod(estimate)}) : tr('Green marks the best in each row'),
                     style: DText.caption),
               ]),
             ),
@@ -202,7 +203,7 @@ class OfferCompareSheet extends StatelessWidget {
                                 DAvatar(name: '${_contractor(offers[i])['name'] ?? '?'}', size: 28),
                                 const SizedBox(width: DSpace.x2),
                                 Expanded(
-                                  child: Text('${_contractor(offers[i])['name'] ?? 'Contractor'}',
+                                  child: Text('${_contractor(offers[i])['name'] ?? tr('Contractor')}',
                                       style: DText.bodyStrong, maxLines: 2, overflow: TextOverflow.ellipsis),
                                 ),
                               ]),
@@ -213,7 +214,7 @@ class OfferCompareSheet extends StatelessWidget {
                               width: _colW,
                               padding: const EdgeInsets.fromLTRB(DSpace.x2, DSpace.x3, DSpace.x2, 0),
                               child: DSecondaryButton(
-                                label: 'Accept',
+                                label: tr('Accept'),
                                 onPressed: () => Navigator.pop(context, '${offers[i]['_id'] ?? offers[i]['id']}'),
                               ),
                             ),

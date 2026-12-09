@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../config/api_config.dart';
 import '../services/project_service.dart';
+import '../i18n/i18n.dart';
 
 class ContractorWorkDetailsPage extends StatefulWidget {
   final Map<String, dynamic> project;
@@ -71,7 +72,7 @@ String? get _profileUrl {
         _isUpdating = false;
       });
       if (mounted) {
-        showDSnack(context, 'Status updated', tone: DTone.positive);
+        showDSnack(context, tr('Status updated'), tone: DTone.positive);
       }
     } catch (e) {
       setState(() => _isUpdating = false);
@@ -91,9 +92,9 @@ String? get _profileUrl {
     final completing = status == 'completed';
     final ok = await confirmDialog(
       context,
-      title: completing ? 'Mark as completed?' : 'Cancel this project?',
-      message: completing ? 'The client is told the work is finished.' : 'The client is told and the contract is cancelled.',
-      confirm: completing ? 'Mark completed' : 'Cancel project',
+      title: completing ? tr('Mark as completed?') : tr('Cancel this project?'),
+      message: completing ? tr('The client is told the work is finished.') : tr('The client is told and the contract is cancelled.'),
+      confirm: completing ? tr('Mark completed') : tr('Cancel project'),
       danger: !completing,
     );
     if (ok) await _changeStatus(status);
@@ -107,7 +108,7 @@ String? get _profileUrl {
       return s.isEmpty ? '—' : s[0].toUpperCase() + s.substring(1);
     }
 
-    final title = (p['title'] ?? 'Project').toString();
+    final title = (p['title'] ?? tr('Project')).toString();
     final location = (p['location'] ?? '').toString();
     final desc = (p['description'] ?? '').toString().trim();
     final pa = p['planAnalysis'] is Map ? p['planAnalysis'] as Map : const {};
@@ -115,23 +116,23 @@ String? get _profileUrl {
     final hasEst = est != null && est['items'] is List && (est['items'] as List).isNotEmpty;
     final agreed = p['agreedPrice'] is num ? p['agreedPrice'] as num : num.tryParse('${p['agreedPrice']}');
     final owner = p['owner'] is Map ? p['owner'] as Map : const {};
-    final clientName = (owner['name'] ?? 'Client').toString();
+    final clientName = (owner['name'] ?? tr('Client')).toString();
     final clientPhone = (owner['phone'] ?? '').toString().trim();
     final inProgress = _currentStatus == 'in_progress';
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Project'),
+        title: Text(tr('Project')),
         actions: [
           if (inProgress)
             PopupMenuButton<String>(
-              tooltip: 'More',
+              tooltip: tr('More'),
               icon: const Icon(Icons.more_horiz_rounded),
               onSelected: _confirmStatus,
               itemBuilder: (_) => [
                 PopupMenuItem(
                   value: 'cancelled',
-                  child: Text('Cancel project', style: DText.body.copyWith(color: DColors.negative)),
+                  child: Text(tr('Cancel project'), style: DText.body.copyWith(color: DColors.negative)),
                 ),
               ],
             ),
@@ -163,7 +164,7 @@ String? get _profileUrl {
           ),
           const SizedBox(height: DSpace.x6),
           if (agreed != null && agreed > 0) ...[
-            DCard(child: DFigure(label: 'Agreed price', value: formatJod(agreed, withUnit: false), unit: 'JOD', large: true)),
+            DCard(child: DFigure(label: tr('Agreed price'), value: formatJod(agreed, withUnit: false), unit: tr('JOD'), large: true)),
             const SizedBox(height: DSpace.x3),
           ],
           if (_currentStatus == 'in_progress' || _currentStatus == 'completed') ...[
@@ -172,14 +173,14 @@ String? get _profileUrl {
           ],
           if (inProgress) ...[
             DPrimaryButton(
-              label: 'Mark as completed',
+              label: tr('Mark as completed'),
               loading: _isUpdating,
               onPressed: _isUpdating ? null : () => _confirmStatus('completed'),
             ),
             const SizedBox(height: DSpace.x3),
           ],
           const SizedBox(height: DSpace.x5),
-          const DSectionHeader('Client'),
+          DSectionHeader(tr('Client')),
           DCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -205,7 +206,7 @@ String? get _profileUrl {
                     children: [
                       Expanded(
                         child: DSecondaryButton(
-                          label: 'Call',
+                          label: tr('Call'),
                           icon: Icons.call_outlined,
                           onPressed: () => _launchUri(Uri(scheme: 'tel', path: clientPhone)),
                         ),
@@ -213,7 +214,7 @@ String? get _profileUrl {
                       const SizedBox(width: DSpace.x3),
                       Expanded(
                         child: DSecondaryButton(
-                          label: 'WhatsApp',
+                          label: tr('WhatsApp'),
                           icon: Icons.chat_outlined,
                           onPressed: () {
                             var n = clientPhone.replaceAll(RegExp(r'[\s-]+'), '');
@@ -229,17 +230,17 @@ String? get _profileUrl {
             ),
           ),
           const SizedBox(height: DSpace.x8),
-          const DSectionHeader('Details'),
+          DSectionHeader(tr('Details')),
           DCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                DInfoRow('Floor area', p['area'] == null ? '—' : '${p['area']} m²', mono: true),
-                DInfoRow('Floors', '${p['floors'] ?? '—'}', mono: true),
-                DInfoRow('Rooms per floor', '${pa['rooms'] ?? '—'}', mono: true),
-                DInfoRow('Bathrooms per floor', '${pa['bathrooms'] ?? '—'}', mono: true),
-                DInfoRow('Building type', cap(p['buildingType'])),
-                DInfoRow('Finishing', cap(p['finishingLevel'])),
+                DInfoRow(tr('Floor area'), p['area'] == null ? '—' : '${p['area']} m²', mono: true),
+                DInfoRow(tr('Floors'), '${p['floors'] ?? '—'}', mono: true),
+                DInfoRow(tr('Rooms per floor'), '${pa['rooms'] ?? '—'}', mono: true),
+                DInfoRow(tr('Bathrooms per floor'), '${pa['bathrooms'] ?? '—'}', mono: true),
+                DInfoRow(tr('Building type'), cap(p['buildingType'])),
+                DInfoRow(tr('Finishing'), cap(p['finishingLevel'])),
                 if (desc.isNotEmpty) ...[
                   const DDivider(),
                   Text(desc, style: DText.secondary.copyWith(height: 1.5)),
@@ -249,7 +250,7 @@ String? get _profileUrl {
           ),
           if (hasEst) ...[
             const SizedBox(height: DSpace.x8),
-            const DSectionHeader('Estimate'),
+            DSectionHeader(tr('Estimate')),
             EstimateView(estimation: est),
           ],
         ],

@@ -6,6 +6,7 @@ import '../config/api_config.dart';
 import '../services/progress_service.dart';
 import '../widgets/rating.dart';
 import '../widgets/ui.dart';
+import '../i18n/i18n.dart';
 
 class ContractorDetailsPage extends StatelessWidget {
   final Map<String, dynamic> contractor;
@@ -22,7 +23,7 @@ class ContractorDetailsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = contractor;
-    final name = (c['name'] ?? 'Contractor').toString();
+    final name = (c['name'] ?? tr('Contractor')).toString();
     final phone = (c['phone'] ?? '').toString().trim();
     final email = (c['email'] ?? '').toString().trim();
     final specialty = (c['specialty'] ?? c['type'] ?? '').toString();
@@ -31,7 +32,7 @@ class ContractorDetailsPage extends StatelessWidget {
     final img = raw.isEmpty ? null : (raw.startsWith('http') ? raw : ApiConfig.join(raw));
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Contractor')),
+      appBar: AppBar(title: Text(tr('Contractor'))),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(DSpace.page, DSpace.x2, DSpace.page, DSpace.x10),
         children: [
@@ -50,7 +51,7 @@ class ContractorDetailsPage extends StatelessWidget {
                         children: [
                           const Icon(Icons.verified_outlined, size: 14, color: DColors.accent),
                           const SizedBox(width: DSpace.x1),
-                          Text('Licence checked by Damanah', style: DText.caption.copyWith(fontSize: 12)),
+                          Text(tr('Licence checked by Damanah'), style: DText.caption.copyWith(fontSize: 12)),
                         ],
                       ),
                     ],
@@ -66,10 +67,10 @@ class ContractorDetailsPage extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  DInfoRow('Phone', phone.isEmpty ? '—' : phone, mono: true),
-                  if (email.isNotEmpty) DInfoRow('E-mail', email),
-                  if (city.isNotEmpty) DInfoRow('City', city),
-                  if (specialty.isNotEmpty) DInfoRow('Specialty', specialty),
+                  DInfoRow(tr('Phone'), phone.isEmpty ? '—' : phone, mono: true),
+                  if (email.isNotEmpty) DInfoRow(tr('E-mail'), email),
+                  if (city.isNotEmpty) DInfoRow(tr('City'), city),
+                  if (specialty.isNotEmpty) DInfoRow(tr('Specialty'), specialty),
                 ],
               ),
             ),
@@ -77,7 +78,7 @@ class ContractorDetailsPage extends StatelessWidget {
           if (phone.isNotEmpty) ...[
             const SizedBox(height: DSpace.x6),
             DPrimaryButton(
-              label: 'Call',
+              label: tr('Call'),
               icon: Icons.call_outlined,
               onPressed: () => launchUrl(Uri(scheme: 'tel', path: phone), mode: LaunchMode.externalApplication),
             ),
@@ -86,7 +87,7 @@ class ContractorDetailsPage extends StatelessWidget {
               children: [
                 Expanded(
                   child: DSecondaryButton(
-                    label: 'WhatsApp',
+                    label: tr('WhatsApp'),
                     icon: Icons.chat_outlined,
                     onPressed: () => launchUrl(Uri.parse('https://wa.me/${_toWhatsAppPhone(phone)}'),
                         mode: LaunchMode.externalApplication),
@@ -95,11 +96,11 @@ class ContractorDetailsPage extends StatelessWidget {
                 const SizedBox(width: DSpace.x3),
                 Expanded(
                   child: DSecondaryButton(
-                    label: 'Copy number',
+                    label: tr('Copy number'),
                     icon: Icons.copy_rounded,
                     onPressed: () async {
                       await Clipboard.setData(ClipboardData(text: phone));
-                      if (context.mounted) showDSnack(context, 'Number copied');
+                      if (context.mounted) showDSnack(context, tr('Number copied'));
                     },
                   ),
                 ),
@@ -107,7 +108,7 @@ class ContractorDetailsPage extends StatelessWidget {
             ),
           ],
           const SizedBox(height: DSpace.x8),
-          const DSectionHeader('Reviews'),
+          DSectionHeader(tr('Reviews')),
           const SizedBox(height: DSpace.x3),
           _ReviewsSection(contractorId: '${c['_id'] ?? c['id']}'),
         ],
@@ -138,7 +139,7 @@ class _ReviewsSectionState extends State<_ReviewsSection> {
         if (snap.connectionState != ConnectionState.done) {
           return const SizedBox(height: 96, child: DLoading());
         }
-        if (snap.hasError) return Text('Could not load reviews', style: DText.caption);
+        if (snap.hasError) return Text(tr('Could not load reviews'), style: DText.caption);
         final summary = snap.data?['summary'] is Map ? snap.data!['summary'] as Map : const {};
         final reviews = (snap.data?['reviews'] as List? ?? const []).whereType<Map>().toList();
         final count = _n(summary['ratingCount']).toInt();
@@ -151,7 +152,7 @@ class _ReviewsSectionState extends State<_ReviewsSection> {
               const SizedBox(width: DSpace.x3),
               Expanded(
                 child: Text(
-                  done > 0 ? '$done completed on Damanah, no reviews yet' : 'No reviews yet',
+                  done > 0 ? tr('{done} completed on Damanah, no reviews yet', {'done': done}) : tr('No reviews yet'),
                   style: DText.secondary,
                 ),
               ),
@@ -173,15 +174,15 @@ class _ReviewsSectionState extends State<_ReviewsSection> {
                       const SizedBox(height: DSpace.x1),
                       DStars(_n(summary['ratingAvg'])),
                       const SizedBox(height: DSpace.x1),
-                      Text('$count review${count == 1 ? '' : 's'} · $done completed', style: DText.meta),
+                      Text(tr(count == 1 ? '{count} review · {done} completed' : '{count} reviews · {done} completed', {'count': count, 'done': done}), style: DText.meta),
                     ],
                   ),
                   const SizedBox(width: DSpace.x6),
                   Expanded(
                     child: Column(children: [
-                      _bar('Quality', _n(summary['quality'])),
-                      _bar('On time', _n(summary['timeliness'])),
-                      _bar('Value', _n(summary['value'])),
+                      _bar(tr('Quality'), _n(summary['quality'])),
+                      _bar(tr('On time'), _n(summary['timeliness'])),
+                      _bar(tr('Value'), _n(summary['value'])),
                     ]),
                   ),
                 ],
@@ -198,7 +199,7 @@ class _ReviewsSectionState extends State<_ReviewsSection> {
                       DStars(_n(r['overall'])),
                       const SizedBox(width: DSpace.x2),
                       Expanded(
-                        child: Text('${r['clientName'] ?? 'Client'} · ${r['projectTitle'] ?? ''}',
+                        child: Text('${r['clientName'] ?? tr('Client')} · ${r['projectTitle'] ?? ''}',
                             style: DText.meta, maxLines: 1, overflow: TextOverflow.ellipsis),
                       ),
                     ]),

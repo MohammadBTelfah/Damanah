@@ -6,6 +6,7 @@ import '../services/session_service.dart';
 import '../widgets/project_card.dart';
 import '../widgets/ui.dart';
 import 'contract_progress_page.dart';
+import '../i18n/i18n.dart';
 
 /// Contracts for either side; the other party is worked out from the signed-in user.
 class ContractsPage extends StatefulWidget {
@@ -52,12 +53,12 @@ class _ContractsPageState extends State<ContractsPage> {
     final list = _all.where((c) => _tab == 'current' ? current(c) : !current(c)).toList();
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Contracts')),
+      appBar: AppBar(title: Text(tr('Contracts'))),
       body: Column(
         children: [
           const SizedBox(height: DSpace.x1),
           DFilterBar(
-            options: const [('current', 'Current'), ('history', 'History')],
+            options: [('current', tr('Current')), ('history', tr('History'))],
             selected: _tab,
             onSelect: (v) => setState(() => _tab = v),
           ),
@@ -76,8 +77,8 @@ class _ContractsPageState extends State<ContractsPage> {
                               const SizedBox(height: 80),
                               DEmptyState(
                                 icon: Icons.description_outlined,
-                                title: _tab == 'current' ? 'No current contracts' : 'No past contracts',
-                                message: _tab == 'current' ? 'A contract is created once an offer is accepted' : null,
+                                title: _tab == 'current' ? tr('No current contracts') : tr('No past contracts'),
+                                message: _tab == 'current' ? tr('A contract is created once an offer is accepted') : null,
                               ),
                             ])
                           : ListView.separated(
@@ -104,17 +105,17 @@ class ContractCard extends StatelessWidget {
   Future<void> _openPdf(BuildContext context) async {
     final url = (contract['contractFile'] ?? '').toString();
     if (url.isEmpty) {
-      showDSnack(context, 'The contract file is not ready yet');
+      showDSnack(context, tr('The contract file is not ready yet'));
       return;
     }
     final ok = await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
-    if (!ok && context.mounted) showDSnack(context, 'Could not open the contract', tone: DTone.negative);
+    if (!ok && context.mounted) showDSnack(context, tr('Could not open the contract'), tone: DTone.negative);
   }
 
   String _date(dynamic v) {
     final d = DateTime.tryParse('${v ?? ''}');
     if (d == null) return '—';
-    const m = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    final m = monthsShort();
     return '${d.day} ${m[d.month - 1]} ${d.year}';
   }
 
@@ -135,7 +136,7 @@ class ContractCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
-                child: Text('${project['title'] ?? 'Project'}',
+                child: Text('${project['title'] ?? tr('Project')}',
                     style: DText.bodyStrong, maxLines: 1, overflow: TextOverflow.ellipsis),
               ),
               const SizedBox(width: DSpace.x3),
@@ -151,8 +152,8 @@ class ContractCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('${other['name'] ?? 'Unknown'}', style: DText.body, maxLines: 1, overflow: TextOverflow.ellipsis),
-                    Text(meClient ? 'Contractor' : 'Client', style: DText.caption.copyWith(fontSize: 12)),
+                    Text('${other['name'] ?? tr('Unknown')}', style: DText.body, maxLines: 1, overflow: TextOverflow.ellipsis),
+                    Text(meClient ? tr('Contractor') : tr('Client'), style: DText.caption.copyWith(fontSize: 12)),
                   ],
                 ),
               ),
@@ -161,21 +162,21 @@ class ContractCard extends StatelessWidget {
           const DDivider(),
           Row(
             children: [
-              Expanded(child: DFigure(label: 'Agreed price', value: formatJod(price, withUnit: false), unit: 'JOD')),
-              DFigure(label: 'Start', value: _date(contract['startDate'])),
+              Expanded(child: DFigure(label: tr('Agreed price'), value: formatJod(price, withUnit: false), unit: tr('JOD'))),
+              DFigure(label: tr('Start'), value: _date(contract['startDate'])),
             ],
           ),
           const SizedBox(height: DSpace.x4),
           if ('${contract['status']}' != 'cancelled') ...[
             DPrimaryButton(
-              label: 'Progress and payments',
+              label: tr('Progress and payments'),
               icon: Icons.timeline_rounded,
               onPressed: () => Navigator.push(context,
                   MaterialPageRoute(builder: (_) => ContractProgressPage(contractId: '${contract['_id']}'))),
             ),
             const SizedBox(height: DSpace.x2),
           ],
-          DSecondaryButton(label: 'Open contract', icon: Icons.picture_as_pdf_outlined, onPressed: () => _openPdf(context)),
+          DSecondaryButton(label: tr('Open contract'), icon: Icons.picture_as_pdf_outlined, onPressed: () => _openPdf(context)),
         ],
       ),
     );

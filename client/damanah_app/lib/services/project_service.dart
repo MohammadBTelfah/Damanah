@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import '../services/session_service.dart';
 import '../config/api_config.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../i18n/i18n.dart';
 
 class ProjectService {
   // =========================
@@ -15,7 +16,7 @@ class ProjectService {
     try {
       return jsonDecode(body);
     } catch (_) {
-      return {"message": "Invalid server response", "raw": body};
+      return {"message": tr('Invalid server response'), "raw": body};
     }
   }
 
@@ -23,7 +24,7 @@ class ProjectService {
     final decoded = _safeDecode(body);
     if (decoded is Map<String, dynamic>) return decoded;
     if (decoded is Map) return Map<String, dynamic>.from(decoded);
-    return {"message": "Invalid server response"};
+    return {"message": tr('Invalid server response')};
   }
 
   String _errMsg(http.Response res) {
@@ -33,13 +34,13 @@ class ProjectService {
       return decoded["message"].toString();
     }
 
-    return "Request failed (${res.statusCode})";
+    return tr('Request failed ({statusCode})', {'statusCode': res.statusCode});
   }
 
   Future<String> _mustToken() async {
     final token = await SessionService.getToken();
     if (token == null || token.isEmpty) {
-      throw Exception("No token. Please login again.");
+      throw Exception(tr('No token. Please login again.'));
     }
     return token;
   }
@@ -48,7 +49,7 @@ class ProjectService {
     return {
       if (json) "Content-Type": "application/json",
       "Authorization": "Bearer $token",
-      "Accept": "application/json",
+      'Accept': "application/json",
     };
   }
 
@@ -178,13 +179,13 @@ class ProjectService {
       final project = data["project"];
       final id = (project is Map) ? project["_id"]?.toString() : null;
       if (id == null || id.isEmpty) {
-        throw Exception("Project created but no _id returned");
+        throw Exception(tr('Project created but no _id returned'));
       }
       return id;
     }
 
     throw Exception(
-      "(${res.statusCode}) ${data["message"] ?? "Create project failed"}",
+      "(${res.statusCode}) ${data["message"] ?? tr('Create project failed')}",
     );
   }
 
@@ -209,7 +210,7 @@ class ProjectService {
     if (res.statusCode == 200) return data;
 
     throw Exception(
-      "(${res.statusCode}) ${data["message"] ?? "Estimate failed"}",
+      "(${res.statusCode}) ${data["message"] ?? tr('Estimate failed')}",
     );
   }
 
@@ -258,7 +259,7 @@ class ProjectService {
     }
 
     throw Exception(
-      "(${res.statusCode}) ${map["message"] ?? "Analyze plan failed"}",
+      "(${res.statusCode}) ${map["message"] ?? tr('Analyze plan failed')}",
     );
   }
 
@@ -311,7 +312,7 @@ class ProjectService {
     if (res.statusCode == 200 && data["estimation"] is Map) {
       return Map<String, dynamic>.from(data["estimation"] as Map);
     }
-    throw Exception("(${res.statusCode}) ${data["message"] ?? "Could not price these materials"}");
+    throw Exception("(${res.statusCode}) ${data["message"] ?? tr('Could not price these materials')}");
   }
 
   /// Opens the BOQ as an Excel file. The server gives a two-minute link,
@@ -322,10 +323,10 @@ class ProjectService {
     final res = await http.post(uri, headers: _authHeaders(token)).timeout(const Duration(seconds: 30));
     final data = _safeJsonMap(res.body);
     if (res.statusCode != 200 || data["url"] is! String) {
-      throw Exception("(${res.statusCode}) ${data["message"] ?? "Could not prepare the file"}");
+      throw Exception("(${res.statusCode}) ${data["message"] ?? tr('Could not prepare the file')}");
     }
     final ok = await launchUrl(Uri.parse(ApiConfig.join(data["url"] as String)), mode: LaunchMode.externalApplication);
-    if (!ok) throw Exception("Could not open the file");
+    if (!ok) throw Exception(tr('Could not open the file'));
   }
 
   // 🔥 NEW: Publish Project
@@ -520,7 +521,7 @@ class ProjectService {
         .timeout(const Duration(seconds: 30));
 
     if (res.statusCode == 200) {
-      return (_safeJsonMap(res.body)["message"] ?? "Offer rejected").toString();
+      return (_safeJsonMap(res.body)["message"] ?? tr('Offer rejected')).toString();
     }
 
     throw Exception("(${res.statusCode}) ${_errMsg(res)}");
@@ -721,7 +722,7 @@ class ProjectService {
     }
 
     if (res.statusCode == 401) {
-      throw Exception("Unauthorized (${res.statusCode})");
+      throw Exception(tr('Unauthorized ({statusCode})', {'statusCode': res.statusCode}));
     }
 
     throw Exception("(${res.statusCode}) ${_errMsg(res)}");

@@ -3,22 +3,23 @@ import 'package:flutter/material.dart';
 import '../services/dispute_service.dart';
 import 'auth_layout.dart' show DField;
 import 'ui.dart';
+import '../i18n/i18n.dart';
 
-const _reasons = {
-  'quality': 'Work quality',
-  'delay': 'Delay',
-  'payment': 'Payment',
-  'scope': 'Scope of work',
-  'other': 'Other',
+Map<String, String> get _reasons => {
+  'quality': tr('Work quality'),
+  'delay': tr('Delay'),
+  'payment': tr('Payment'),
+  'scope': tr('Scope of work'),
+  'other': tr('Other'),
 };
 
-const _who = {'client': 'Client', 'contractor': 'Contractor', 'admin': 'Damanah team'};
+Map<String, String> get _who => {'client': tr('Client'), 'contractor': tr('Contractor'), 'admin': tr('Damanah team')};
 
 String _statusLabel(String s) => switch (s) {
-      'open' => 'Waiting for review',
-      'in_review' => 'In review',
-      'resolved' => 'Resolved',
-      'rejected' => 'Closed',
+      'open' => tr('Waiting for review'),
+      'in_review' => tr('In review'),
+      'resolved' => tr('Resolved'),
+      'rejected' => tr('Closed'),
       _ => s,
     };
 
@@ -72,7 +73,7 @@ class _DisputesSectionState extends State<DisputesSection> {
       builder: (_) => _ReportSheet(projectId: widget.projectId, stages: widget.stages),
     );
     if (created != null && mounted) {
-      showDSnack(context, 'Sent. The Damanah team will review it', tone: DTone.positive);
+      showDSnack(context, tr('Sent. The Damanah team will review it'), tone: DTone.positive);
       _load();
     }
   }
@@ -93,15 +94,15 @@ class _DisputesSectionState extends State<DisputesSection> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        DSectionHeader('Problems', action: widget.canReport ? 'Report a problem' : null, onAction: widget.canReport ? _report : null),
+        DSectionHeader(tr('Problems'), action: widget.canReport ? tr('Report a problem') : null, onAction: widget.canReport ? _report : null),
         const SizedBox(height: DSpace.x3),
         if (items == null)
           const SizedBox(height: 48, child: DLoading())
         else if (items.isEmpty)
           Text(
             widget.canReport
-                ? 'If something goes wrong with the work, a stage or a payment, report it here and the Damanah team will step in'
-                : 'No problems were reported on this contract',
+                ? tr('If something goes wrong with the work, a stage or a payment, report it here and the Damanah team will step in')
+                : tr('No problems were reported on this contract'),
             style: DText.secondary,
           )
         else
@@ -117,14 +118,14 @@ class _DisputesSectionState extends State<DisputesSection> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                '${_reasons[d['reason']] ?? 'Problem'}${d['milestoneTitle'] != null ? ' · ${d['milestoneTitle']}' : ''}',
+                                '${_reasons[d['reason']] ?? tr('Problem')}${d['milestoneTitle'] != null ? ' · ${tr('${d['milestoneTitle']}')}' : ''}',
                                 style: DText.bodyStrong,
                               ),
                               const SizedBox(height: 2),
                               Text('${d['description'] ?? ''}', style: DText.secondary, maxLines: 2, overflow: TextOverflow.ellipsis),
                               const SizedBox(height: DSpace.x1),
                               Text(
-                                'By the ${d['openedByRole']} · ${_date(d['createdAt'])}',
+                                '${d['openedByRole'] == 'client' ? tr('By the client') : tr('By the contractor')} · ${_date(d['createdAt'])}',
                                 style: DText.meta.copyWith(fontSize: 11),
                               ),
                             ],
@@ -217,11 +218,11 @@ class _ReportSheetState extends State<_ReportSheet> {
   Widget build(BuildContext context) {
     final ok = _reason != null && _desc.text.trim().length >= 10 && !_sending;
     return _Frame(
-      title: 'Report a problem',
+      title: tr('Report a problem'),
       children: [
-        Text('The Damanah team reads it, can ask both sides for details, then writes a decision', style: DText.secondary),
+        Text(tr('The Damanah team reads it, can ask both sides for details, then writes a decision'), style: DText.secondary),
         const SizedBox(height: DSpace.x5),
-        Text('What is it about', style: DText.label),
+        Text(tr('What is it about'), style: DText.label),
         const SizedBox(height: DSpace.x2),
         Wrap(
           spacing: DSpace.x2,
@@ -230,27 +231,27 @@ class _ReportSheetState extends State<_ReportSheet> {
         ),
         if (widget.stages.isNotEmpty) ...[
           const SizedBox(height: DSpace.x5),
-          Text('Stage, if it is about one', style: DText.label),
+          Text(tr('Stage, if it is about one'), style: DText.label),
           const SizedBox(height: DSpace.x2),
           Wrap(
             spacing: DSpace.x2,
             runSpacing: DSpace.x2,
             children: [
-              _chip('Whole project', _stageId == null, () => setState(() => _stageId = null)),
+              _chip(tr('Whole project'), _stageId == null, () => setState(() => _stageId = null)),
               ...widget.stages.map((s) => _chip('${s['title']}', _stageId == '${s['_id']}', () => setState(() => _stageId = '${s['_id']}'))),
             ],
           ),
         ],
         const SizedBox(height: DSpace.x5),
         DField(
-          label: 'What happened',
+          label: tr('What happened'),
           controller: _desc,
-          hint: 'Dates, what was agreed and what you see now',
+          hint: tr('Dates, what was agreed and what you see now'),
           maxLines: 5,
           onChanged: (_) => setState(() {}),
         ),
         const SizedBox(height: DSpace.x5),
-        DPrimaryButton(label: _sending ? 'Sending…' : 'Send report', onPressed: ok ? _send : null),
+        DPrimaryButton(label: _sending ? tr('Sending…') : tr('Send report'), onPressed: ok ? _send : null),
       ],
     );
   }
@@ -294,12 +295,12 @@ class _DisputeSheetState extends State<_DisputeSheet> {
     final open = status == 'open' || status == 'in_review';
     final comments = (_d['comments'] as List? ?? const []).whereType<Map>().toList();
     return _Frame(
-      title: '${_reasons[_d['reason']] ?? 'Problem'}${_d['milestoneTitle'] != null ? ' · ${_d['milestoneTitle']}' : ''}',
+      title: '${_reasons[_d['reason']] ?? tr('Problem')}${_d['milestoneTitle'] != null ? ' · ${tr('${_d['milestoneTitle']}')}' : ''}',
       children: [
         Text(_statusLabel(status), style: DText.caption.copyWith(color: _statusColor(status))),
         const SizedBox(height: DSpace.x3),
         Text('${_d['description'] ?? ''}', style: DText.body),
-        Text('By the ${_d['openedByRole']} · ${_date(_d['createdAt'])}', style: DText.meta.copyWith(fontSize: 11)),
+        Text('${_d['openedByRole'] == 'client' ? tr('By the client') : tr('By the contractor')} · ${_date(_d['createdAt'])}', style: DText.meta.copyWith(fontSize: 11)),
         if (!open && '${_d['resolution'] ?? ''}'.isNotEmpty) ...[
           const SizedBox(height: DSpace.x4),
           DCard(
@@ -307,7 +308,7 @@ class _DisputeSheetState extends State<_DisputeSheet> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Decision by the Damanah team · ${_date(_d['resolvedAt'])}', style: DText.label),
+                Text('${tr('Decision by the Damanah team')} · ${_date(_d['resolvedAt'])}', style: DText.label),
                 const SizedBox(height: DSpace.x1),
                 Text('${_d['resolution']}', style: DText.body),
               ],
@@ -315,9 +316,9 @@ class _DisputeSheetState extends State<_DisputeSheet> {
           ),
         ],
         const SizedBox(height: DSpace.x5),
-        Text('Replies', style: DText.label),
+        Text(tr('Replies'), style: DText.label),
         const SizedBox(height: DSpace.x2),
-        if (comments.isEmpty) Text('No replies yet', style: DText.secondary),
+        if (comments.isEmpty) Text(tr('No replies yet'), style: DText.secondary),
         ...comments.map((c) => Padding(
               padding: const EdgeInsets.only(bottom: DSpace.x3),
               child: Column(
@@ -331,10 +332,10 @@ class _DisputeSheetState extends State<_DisputeSheet> {
             )),
         if (open) ...[
           const SizedBox(height: DSpace.x2),
-          DField(label: 'Your reply', controller: _reply, maxLines: 3, onChanged: (_) => setState(() {})),
+          DField(label: tr('Your reply'), controller: _reply, maxLines: 3, onChanged: (_) => setState(() {})),
           const SizedBox(height: DSpace.x3),
           DSecondaryButton(
-            label: _sending ? 'Sending…' : 'Send reply',
+            label: _sending ? tr('Sending…') : tr('Send reply'),
             icon: Icons.send_rounded,
             onPressed: _reply.text.trim().isEmpty || _sending ? null : _send,
           ),

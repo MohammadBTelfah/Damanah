@@ -4,6 +4,7 @@ import '../services/project_service.dart';
 import '../widgets/project_card.dart';
 import '../widgets/ui.dart';
 import 'project_details_page.dart';
+import '../i18n/i18n.dart';
 
 class MyProjectsPage extends StatefulWidget {
   const MyProjectsPage({super.key});
@@ -19,13 +20,13 @@ class _MyProjectsPageState extends State<MyProjectsPage> {
   List<Map<String, dynamic>> _projects = [];
   String _filter = 'all';
 
-  static const _filters = [
-    ('all', 'All'),
-    ('draft', 'Draft'),
-    ('open', 'Open'),
-    ('in_progress', 'In progress'),
-    ('completed', 'Completed'),
-    ('cancelled', 'Cancelled'),
+  static List<(String, String)> get _filters => [
+    ('all', tr('All')),
+    ('draft', tr('Draft')),
+    ('open', tr('Open')),
+    ('in_progress', tr('In progress')),
+    ('completed', tr('Completed')),
+    ('cancelled', tr('Cancelled')),
   ];
 
   @override
@@ -63,7 +64,7 @@ class _MyProjectsPageState extends State<MyProjectsPage> {
         : _projects.where((p) => (p['status'] ?? '').toString().toLowerCase() == _filter).toList();
 
     return Scaffold(
-      appBar: AppBar(title: const Text('My projects')),
+      appBar: AppBar(title: Text(tr('My projects'))),
       body: Column(
         children: [
           const SizedBox(height: DSpace.x1),
@@ -83,10 +84,10 @@ class _MyProjectsPageState extends State<MyProjectsPage> {
                               const SizedBox(height: 80),
                               DEmptyState(
                                 icon: Icons.folder_open_rounded,
-                                title: _filter == 'all' ? 'No projects yet' : 'Nothing here',
+                                title: _filter == 'all' ? tr('No projects yet') : tr('Nothing here'),
                                 message: _filter == 'all'
-                                    ? 'Start a project from the home screen with your house plan'
-                                    : 'No projects with this status',
+                                    ? tr('Start a project from the home screen with your house plan')
+                                    : tr('No projects with this status'),
                               ),
                             ])
                           : ListView.separated(

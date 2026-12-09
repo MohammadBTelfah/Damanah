@@ -4,6 +4,7 @@ import '../widgets/rating.dart';
 import '../services/project_service.dart';
 import '../config/api_config.dart';
 import 'contractor_details_page.dart';
+import '../i18n/i18n.dart';
 
 class ContractorsPage extends StatefulWidget {
   const ContractorsPage({super.key});
@@ -65,7 +66,7 @@ class _ContractorsPageState extends State<ContractorsPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Contractors')),
+      appBar: AppBar(title: Text(tr('Contractors'))),
       body: RefreshIndicator(
         color: DColors.accent,
         backgroundColor: DColors.raised,
@@ -75,12 +76,12 @@ class _ContractorsPageState extends State<ContractorsPage> {
             : _error != null
                 ? ListView(children: [const SizedBox(height: 80), DErrorState(message: _error!, onRetry: _load)])
                 : _contractors.isEmpty
-                    ? ListView(children: const [
+                    ? ListView(children: [
                         SizedBox(height: 80),
                         DEmptyState(
                           icon: Icons.engineering_outlined,
-                          title: 'No contractors yet',
-                          message: 'Contractors you work with appear here once they send you an offer',
+                          title: tr('No contractors yet'),
+                          message: tr('Contractors you work with appear here once they send you an offer'),
                         ),
                       ])
                     : ListView(
@@ -107,7 +108,7 @@ class _ContractorsPageState extends State<ContractorsPage> {
   }
 
   Widget _row(Map<String, dynamic> c) {
-    final name = (c['name'] ?? 'Contractor').toString();
+    final name = (c['name'] ?? tr('Contractor')).toString();
     final img = _toAbsoluteUrl(c['profileImageUrl'] ?? c['profileImage']);
     return Pressable(
       onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ContractorDetailsPage(contractor: c))),

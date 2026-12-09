@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../widgets/ui.dart';
+import '../i18n/i18n.dart';
 
 class MaterialsScreen extends StatefulWidget {
   final String projectId;
@@ -12,12 +13,12 @@ class MaterialsScreen extends StatefulWidget {
 class _MaterialsScreenState extends State<MaterialsScreen> {
   final selected = <String>{};
 
-  final Map<String, List<String>> materials = const {
-    "Foundation": ["Concrete", "Rebar", "Gravel"],
-    "Wall": ["Bricks", "Cinder Blocks", "Wood Studs"],
-    "Flooring": ["Hardwood", "Tile", "Carpet"],
-    "Roofing": ["Asphalt Shingles", "Metal Roofing", "Tile Roofing"],
-    "Paint & Finishing": ["Interior Paint", "Exterior Paint", "Wood Stain"],
+  final Map<String, List<String>> materials = {
+    tr('Foundation'): [tr('Concrete'), tr('Rebar'), tr('Gravel')],
+    tr('Wall'): ["Bricks", tr('Cinder Blocks'), tr('Wood Studs')],
+    tr('Flooring'): ["Hardwood", tr('Tile'), tr('Carpet')],
+    tr('Roofing'): ["Asphalt Shingles", tr('Metal Roofing'), tr('Tile Roofing')],
+    tr('Paint & Finishing'): ["Interior Paint", tr('Exterior Paint'), tr('Wood Stain')],
   };
 
   @override
@@ -31,7 +32,7 @@ class _MaterialsScreenState extends State<MaterialsScreen> {
       appBar: AppBar(
         backgroundColor: bg,
         elevation: 0,
-        title: const Text("Materials"),
+        title: Text(tr('Materials')),
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
@@ -119,7 +120,7 @@ class _MaterialsScreenState extends State<MaterialsScreen> {
                   borderRadius: BorderRadius.circular(DRadius.card),
                 ),
               ),
-              child: const Text("Continue"),
+              child: Text(tr('Continue')),
             ),
           ),
         ],

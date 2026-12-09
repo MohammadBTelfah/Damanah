@@ -3,6 +3,7 @@ import 'package:http/http.dart' as http;
 
 import '../services/session_service.dart';
 import '../config/api_config.dart';
+import '../i18n/i18n.dart';
 
 class NotificationService {
   
@@ -14,7 +15,7 @@ class NotificationService {
     try {
       return jsonDecode(body);
     } catch (_) {
-      return {"message": "Invalid server response", "raw": body};
+      return {"message": tr('Invalid server response'), "raw": body};
     }
   }
 
@@ -22,7 +23,7 @@ class NotificationService {
     final decoded = _safeDecode(body);
     if (decoded is Map<String, dynamic>) return decoded;
     if (decoded is Map) return Map<String, dynamic>.from(decoded);
-    return {"message": "Invalid server response"};
+    return {"message": tr('Invalid server response')};
   }
 
   String _errMsg(http.Response res) {
@@ -30,12 +31,12 @@ class NotificationService {
     if (decoded is Map && decoded["message"] != null) {
       return decoded["message"].toString();
     }
-    return "Request failed (${res.statusCode})";
+    return tr('Request failed ({statusCode})', {'statusCode': res.statusCode});
   }
 
   Future<String> _mustToken() async {
     final token = await SessionService.getToken();
-    if (token == null || token.isEmpty) throw Exception("No token. Please login again.");
+    if (token == null || token.isEmpty) throw Exception(tr('No token. Please login again.'));
     return token;
   }
 
@@ -43,7 +44,7 @@ class NotificationService {
     return {
       if (json) "Content-Type": "application/json",
       "Authorization": "Bearer $token",
-      "Accept": "application/json",
+      'Accept': "application/json",
     };
   }
 
@@ -90,7 +91,7 @@ class NotificationService {
       return int.tryParse(c?.toString() ?? "0") ?? 0;
     }
 
-    throw Exception("(${res.statusCode}) ${data["message"] ?? "Failed to load count"}");
+    throw Exception("(${res.statusCode}) ${data["message"] ?? tr('Failed to load count')}");
   }
 
   /// PATCH /api/notifications/:id/read

@@ -4,6 +4,7 @@ import '../services/project_service.dart';
 import '../widgets/project_card.dart';
 import '../widgets/ui.dart';
 import 'contractor_project_details_page.dart';
+import '../i18n/i18n.dart';
 
 class MyOffersPage extends StatefulWidget {
   const MyOffersPage({super.key});
@@ -35,7 +36,7 @@ class _MyOffersPageState extends State<MyOffersPage> {
       _offers = list.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
     } catch (e) {
       final m = e.toString();
-      _error = m.contains('(401)') ? 'Your session ended. Log in again' : m;
+      _error = m.contains('(401)') ? tr('Your session ended. Log in again') : m;
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -48,12 +49,12 @@ class _MyOffersPageState extends State<MyOffersPage> {
         : _offers.where((o) => '${o['status'] ?? 'pending'}'.toLowerCase() == _filter).toList();
 
     return Scaffold(
-      appBar: AppBar(title: const Text('My offers')),
+      appBar: AppBar(title: Text(tr('My offers'))),
       body: Column(
         children: [
           const SizedBox(height: DSpace.x1),
           DFilterBar(
-            options: const [('all', 'All'), ('pending', 'Pending'), ('accepted', 'Accepted'), ('rejected', 'Rejected')],
+            options: [('all', tr('All')), ('pending', tr('Pending')), ('accepted', tr('Accepted')), ('rejected', tr('Rejected'))],
             selected: _filter,
             onSelect: (v) => setState(() => _filter = v),
           ),
@@ -72,8 +73,8 @@ class _MyOffersPageState extends State<MyOffersPage> {
                               const SizedBox(height: 80),
                               DEmptyState(
                                 icon: Icons.local_offer_outlined,
-                                title: _filter == 'all' ? 'No offers yet' : 'Nothing here',
-                                message: _filter == 'all' ? 'Open a project from the overview and send your price' : null,
+                                title: _filter == 'all' ? tr('No offers yet') : tr('Nothing here'),
+                                message: _filter == 'all' ? tr('Open a project from the overview and send your price') : null,
                               ),
                             ])
                           : ListView.separated(
@@ -92,7 +93,7 @@ class _MyOffersPageState extends State<MyOffersPage> {
 
   Widget _offerCard(Map<String, dynamic> o) {
     final project = o['project'] is Map ? o['project'] as Map : const {};
-    final title = '${o['projectTitle'] ?? o['title'] ?? project['title'] ?? 'Project'}';
+    final title = '${o['projectTitle'] ?? o['title'] ?? project['title'] ?? tr('Project')}';
     final pid = '${o['projectId'] ?? project['_id'] ?? ''}';
     final raw = o['price'] ?? o['amount'];
     final price = raw is num ? raw : num.tryParse('$raw');
@@ -123,7 +124,7 @@ class _MyOffersPageState extends State<MyOffersPage> {
             children: [
               Text(formatJod(price), style: DText.figure),
               const Spacer(),
-              if (date.isNotEmpty) Text('Sent $date', style: DText.meta),
+              if (date.isNotEmpty) Text(tr('Sent {date}', {'date': date}), style: DText.meta),
             ],
           ),
         ],

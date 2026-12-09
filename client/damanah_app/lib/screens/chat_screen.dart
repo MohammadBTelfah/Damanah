@@ -6,6 +6,7 @@ import '../services/chat_service.dart';
 import '../widgets/ui.dart';
 import 'contractor_project_details_page.dart';
 import 'project_details_page.dart';
+import '../i18n/i18n.dart';
 
 /// Opens (or creates) the project conversation and shows it.
 /// Clients pass the contractor; contractors pass only the project.
@@ -221,7 +222,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
             const SizedBox(width: DSpace.x3),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('${peer['name'] ?? 'Conversation'}', style: DText.bodyStrong, maxLines: 1, overflow: TextOverflow.ellipsis),
+                Text('${peer['name'] ?? tr('Conversation')}', style: DText.bodyStrong, maxLines: 1, overflow: TextOverflow.ellipsis),
                 Text('${project['title'] ?? ''}', style: DText.caption.copyWith(fontSize: 12), maxLines: 1, overflow: TextOverflow.ellipsis),
               ]),
             ),
@@ -241,10 +242,10 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                     : _msgs.isEmpty
                         ? DEmptyState(
                             icon: Icons.chat_bubble_outline_rounded,
-                            title: 'No messages yet',
+                            title: tr('No messages yet'),
                             message: _myRole == 'client'
-                                ? 'Ask about the offer, the timeline or what is included'
-                                : 'Ask the client about the plot, access or anything in the plan',
+                                ? tr('Ask about the offer, the timeline or what is included')
+                                : tr('Ask the client about the plot, access or anything in the plan'),
                           )
                         : ListView.builder(
                             controller: _scroll,
@@ -274,7 +275,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
             child: cancelled
                 ? Padding(
                     padding: const EdgeInsets.all(DSpace.x4),
-                    child: Text('This project was cancelled. You can still read the conversation', style: DText.caption, textAlign: TextAlign.center),
+                    child: Text(tr('This project was cancelled. You can still read the conversation'), style: DText.caption, textAlign: TextAlign.center),
                   )
                 : Padding(
                     padding: const EdgeInsets.fromLTRB(DSpace.page, DSpace.x2, DSpace.x2, DSpace.x2),
@@ -288,14 +289,14 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                             maxLines: 5,
                             maxLength: 2000,
                             textInputAction: TextInputAction.newline,
-                            decoration: const InputDecoration(hintText: 'Message', counterText: '', isDense: true),
+                            decoration: InputDecoration(hintText: tr('Message'), counterText: '', isDense: true),
                           ),
                         ),
                         const SizedBox(width: DSpace.x1),
                         ValueListenableBuilder<TextEditingValue>(
                           valueListenable: _input,
                           builder: (_, v, __) => IconButton(
-                            tooltip: 'Send',
+                            tooltip: tr('Send'),
                             onPressed: v.text.trim().isEmpty ? null : () => _send(),
                             icon: Icon(Icons.send_rounded, color: v.text.trim().isEmpty ? DColors.textMuted : DColors.accent),
                           ),
@@ -324,7 +325,7 @@ class _Bubble extends StatelessWidget {
   final bool grouped;
   final VoidCallback? onRetry;
 
-  static const _months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  static List<String> get _months => monthsShort();
 
   @override
   Widget build(BuildContext context) {
@@ -338,7 +339,7 @@ class _Bubble extends StatelessWidget {
       final isToday = t.year == now.year && t.month == now.month && t.day == now.day;
       final y = now.subtract(const Duration(days: 1));
       final isYesterday = t.year == y.year && t.month == y.month && t.day == y.day;
-      day = isToday ? 'Today' : isYesterday ? 'Yesterday' : '${t.day} ${_months[t.month - 1]}${t.year == now.year ? '' : ' ${t.year}'}';
+      day = isToday ? tr('Today') : isYesterday ? tr('Yesterday') : '${t.day} ${_months[t.month - 1]}${t.year == now.year ? '' : ' ${t.year}'}';
     }
 
     return Column(
@@ -350,7 +351,7 @@ class _Bubble extends StatelessWidget {
             child: Center(child: Text(day, style: DText.meta.copyWith(fontSize: 11))),
           ),
         Padding(
-          padding: EdgeInsets.only(top: grouped && !showDay ? 2 : DSpace.x2, left: mine ? 48 : 0, right: mine ? 0 : 48),
+          padding: EdgeInsetsDirectional.only(top: grouped && !showDay ? 2 : DSpace.x2, start: mine ? 48 : 0, end: mine ? 0 : 48),
           child: Pressable(
             onTap: onRetry,
             child: DecoratedBox(
@@ -368,7 +369,7 @@ class _Bubble extends StatelessWidget {
                     SelectableText('${m['text'] ?? ''}', style: DText.body.copyWith(fontSize: 15, height: 1.4)),
                     const SizedBox(height: 2),
                     Row(mainAxisSize: MainAxisSize.min, children: [
-                      Text(failed ? 'Not sent. Tap to retry' : time,
+                      Text(failed ? tr('Not sent. Tap to retry') : time,
                           style: DText.meta.copyWith(fontSize: 10, color: failed ? DColors.negative : null)),
                       if (mine && !failed) ...[
                         const SizedBox(width: 4),

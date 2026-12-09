@@ -4,6 +4,7 @@ import '../services/auth_service.dart';
 import '../widgets/auth_layout.dart';
 import '../widgets/ui.dart';
 import 'login_screen.dart';
+import '../i18n/i18n.dart';
 
 class VerifyEmailScreen extends StatefulWidget {
   final String email;
@@ -26,7 +27,7 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
       } else {
         await _authService.resendContractorVerificationEmail(email: widget.email);
       }
-      if (mounted) showDSnack(context, 'A new link is on its way', tone: DTone.positive);
+      if (mounted) showDSnack(context, tr('A new link is on its way'), tone: DTone.positive);
     } catch (e) {
       if (mounted) showDSnack(context, e.toString(), tone: DTone.negative);
     } finally {
@@ -41,21 +42,21 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
   @override
   Widget build(BuildContext context) {
     final steps = [
-      'Open the e-mail from Damanah',
-      'Tap Verify e-mail. The link works for 24 hours',
+      tr('Open the e-mail from Damanah'),
+      tr('Tap Verify e-mail. The link works for 24 hours'),
       widget.role == 'contractor'
-          ? 'Log in. You can send offers once your licence is approved'
-          : 'Come back here and log in',
+          ? tr('Log in. You can send offers once your licence is approved')
+          : tr('Come back here and log in'),
     ];
     return AuthLayout(
-      eyebrow: 'Account created',
-      title: 'Check your inbox',
-      subtitle: 'We sent a verification link to ${widget.email}',
+      eyebrow: tr('Account created'),
+      title: tr('Check your inbox'),
+      subtitle: tr('We sent a verification link to {email}', {'email': widget.email}),
       onBack: _goToLogin,
       footer: Center(
         child: TextButton(
           onPressed: _isLoading ? null : _resendEmail,
-          child: Text(_isLoading ? 'Sending' : 'Send the link again'),
+          child: Text(_isLoading ? tr('Sending') : tr('Send the link again')),
         ),
       ),
       children: [
@@ -80,7 +81,7 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
           ),
         ),
         const SizedBox(height: DSpace.x8),
-        DPrimaryButton(label: 'Go to log in', onPressed: _goToLogin),
+        DPrimaryButton(label: tr('Go to log in'), onPressed: _goToLogin),
       ],
     );
   }

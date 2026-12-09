@@ -1,4 +1,5 @@
 const Notification = require("../models/Notification");
+const { t } = require("../utils/i18n");
 
 // GET /api/notifications
 exports.getMyNotifications = async (req, res) => {
@@ -10,9 +11,9 @@ exports.getMyNotifications = async (req, res) => {
     const list = await Notification.find({
       user: req.user._id,
       userModel,
-    }).sort({ createdAt: -1 });
+    }).sort({ createdAt: -1 }).lean();
 
-    res.json({ notifications: list });
+    res.json({ notifications: list.map((n) => ({ ...n, title: t(req, n.title), body: t(req, n.body) })) });
   } catch (e) {
     res.status(500).json({ message: "Failed to load notifications" });
   }

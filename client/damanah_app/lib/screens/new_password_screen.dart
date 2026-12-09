@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../services/auth_service.dart';
 import '../widgets/auth_layout.dart';
 import '../widgets/ui.dart';
+import '../i18n/i18n.dart';
 
 class NewPasswordScreen extends StatefulWidget {
   final String role;
@@ -45,7 +46,7 @@ class _NewPasswordScreenState extends State<NewPasswordScreen> {
         await _authService.resetPasswordContractor(otp: widget.otp, email: widget.email, newPassword: pass);
       }
       if (!mounted) return;
-      showDSnack(context, 'Password updated. Log in with the new password', tone: DTone.positive);
+      showDSnack(context, tr('Password updated. Log in with the new password'), tone: DTone.positive);
       Navigator.pop(context);
     } catch (e) {
       if (mounted) showDSnack(context, e.toString(), tone: DTone.negative);
@@ -57,9 +58,9 @@ class _NewPasswordScreenState extends State<NewPasswordScreen> {
   @override
   Widget build(BuildContext context) {
     return AuthLayout(
-      eyebrow: 'Step 3 of 3',
-      title: 'Choose a new password',
-      subtitle: '8 or more characters with upper and lower case, a number and a symbol',
+      eyebrow: tr('Step 3 of 3'),
+      title: tr('Choose a new password'),
+      subtitle: tr('8 or more characters with upper and lower case, a number and a symbol'),
       children: [
         Form(
           key: _formKey,
@@ -67,21 +68,21 @@ class _NewPasswordScreenState extends State<NewPasswordScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               DPasswordField(
-                label: 'New password',
+                label: tr('New password'),
                 controller: _passController,
                 validator: strongPasswordValidator,
                 textInputAction: TextInputAction.next,
                 autofillHints: const [AutofillHints.newPassword],
               ),
               DPasswordField(
-                label: 'Repeat password',
+                label: tr('Repeat password'),
                 controller: _confirmController,
                 autofillHints: const [AutofillHints.newPassword],
-                validator: (v) => v != _passController.text ? 'Passwords do not match' : null,
+                validator: (v) => v != _passController.text ? tr('Passwords do not match') : null,
                 onSubmitted: (_) => _reset(),
               ),
               const SizedBox(height: DSpace.x4),
-              DPrimaryButton(label: 'Update password', loading: _isLoading, onPressed: _reset),
+              DPrimaryButton(label: tr('Update password'), loading: _isLoading, onPressed: _reset),
             ],
           ),
         ),

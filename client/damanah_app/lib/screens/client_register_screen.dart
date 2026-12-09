@@ -8,6 +8,7 @@ import '../widgets/ui.dart';
 import 'login_screen.dart';
 import 'scan_id_screen.dart';
 import 'verify_email_screen.dart';
+import '../i18n/i18n.dart';
 
 class ClientRegisterScreen extends StatefulWidget {
   const ClientRegisterScreen({super.key});
@@ -75,7 +76,7 @@ class _ClientRegisterScreenState extends State<ClientRegisterScreen> {
   Future<void> _handleRegister() async {
     if (!_formKey.currentState!.validate()) return;
     if (_identityImageFile == null) {
-      showDSnack(context, 'Scan your national ID to continue', tone: DTone.negative);
+      showDSnack(context, tr('Scan your national ID to continue'), tone: DTone.negative);
       return;
     }
     setState(() => _isLoading = true);
@@ -107,20 +108,20 @@ class _ClientRegisterScreenState extends State<ClientRegisterScreen> {
   @override
   Widget build(BuildContext context) {
     return AuthLayout(
-      eyebrow: 'Client account',
-      title: 'Create your account',
-      subtitle: 'Your ID is checked once by our team so contractors know who they work with',
+      eyebrow: tr('Client account'),
+      title: tr('Create your account'),
+      subtitle: tr('Your ID is checked once by our team so contractors know who they work with'),
       footer: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Text('Already registered?', style: DText.secondary),
+          Text(tr('Already registered?'), style: DText.secondary),
           TextButton(
             style: TextButton.styleFrom(foregroundColor: DColors.accent),
             onPressed: () => Navigator.pushReplacement(
               context,
               MaterialPageRoute(builder: (_) => const LoginScreen(role: 'client')),
             ),
-            child: const Text('Log in'),
+            child: Text(tr('Log in')),
           ),
         ],
       ),
@@ -131,24 +132,24 @@ class _ClientRegisterScreenState extends State<ClientRegisterScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const DFormSection('Your details', first: true),
+                DFormSection(tr('Your details'), first: true),
                 DField(
-                  label: 'Name',
+                  label: tr('Name'),
                   controller: _nameController,
-                  hint: 'How contractors will see you',
+                  hint: tr('How contractors will see you'),
                   autofillHints: const [AutofillHints.name],
-                  validator: (v) => (v ?? '').trim().isEmpty ? 'Enter your name' : null,
+                  validator: (v) => (v ?? '').trim().isEmpty ? tr('Enter your name') : null,
                 ),
                 DField(
-                  label: 'Phone',
+                  label: tr('Phone'),
                   controller: _phoneController,
                   hint: '07X XXX XXXX',
                   keyboardType: TextInputType.phone,
                   autofillHints: const [AutofillHints.telephoneNumber],
-                  validator: (v) => (v ?? '').trim().length < 9 ? 'Enter your phone number' : null,
+                  validator: (v) => (v ?? '').trim().length < 9 ? tr('Enter your phone number') : null,
                 ),
                 DField(
-                  label: 'E-mail',
+                  label: tr('E-mail'),
                   controller: _emailController,
                   hint: 'name@example.com',
                   keyboardType: TextInputType.emailAddress,
@@ -156,57 +157,57 @@ class _ClientRegisterScreenState extends State<ClientRegisterScreen> {
                   validator: emailValidator,
                 ),
 
-                const DFormSection('Identity'),
+                DFormSection(tr('Identity')),
                 DFileTile(
                   icon: Icons.badge_outlined,
-                  title: 'National ID',
-                  hint: 'Scan the front of your ID card',
-                  doneLabel: _identityImageFile == null ? null : 'Scanned · tap to scan again',
+                  title: tr('National ID'),
+                  hint: tr('Scan the front of your ID card'),
+                  doneLabel: _identityImageFile == null ? null : tr('Scanned · tap to scan again'),
                   onTap: _scanNationalId,
                 ),
                 DField(
-                  label: 'National ID number',
+                  label: tr('National ID number'),
                   controller: _nationalIdController,
-                  hint: 'Filled in from the scan',
+                  hint: tr('Filled in from the scan'),
                   keyboardType: TextInputType.number,
                   validator: (v) {
                     final s = (v ?? '').trim();
-                    if (s.isEmpty) return 'Scan your ID or type the number';
+                    if (s.isEmpty) return tr('Scan your ID or type the number');
                     if (!RegExp(r'^2\d{9}$').hasMatch(s)) return 'A Jordanian national ID has 10 digits starting with 2';
                     return null;
                   },
                 ),
                 DField(
-                  label: 'Full name in English',
+                  label: tr('Full name in English'),
                   controller: _fullNameController,
-                  hint: 'As written on the ID',
+                  hint: tr('As written on the ID'),
                 ),
                 DFileTile(
                   icon: Icons.account_circle_outlined,
-                  title: 'Profile photo',
-                  hint: 'JPG or PNG, up to 5 MB',
+                  title: tr('Profile photo'),
+                  hint: tr('JPG or PNG, up to 5 MB'),
                   doneLabel: _profileImageName,
                   optional: true,
                   onTap: _pickProfileImage,
                 ),
 
-                const DFormSection('Password'),
+                DFormSection(tr('Password')),
                 DPasswordField(
-                  label: 'Password',
+                  label: tr('Password'),
                   controller: _passwordController,
                   validator: strongPasswordValidator,
-                  helper: '8+ characters, upper and lower case, a number and a symbol',
+                  helper: tr('8+ characters, upper and lower case, a number and a symbol'),
                   textInputAction: TextInputAction.next,
                   autofillHints: const [AutofillHints.newPassword],
                 ),
                 DPasswordField(
-                  label: 'Repeat password',
+                  label: tr('Repeat password'),
                   controller: _confirmPasswordController,
                   autofillHints: const [AutofillHints.newPassword],
-                  validator: (v) => (v ?? '').trim() != _passwordController.text.trim() ? 'Passwords do not match' : null,
+                  validator: (v) => (v ?? '').trim() != _passwordController.text.trim() ? tr('Passwords do not match') : null,
                 ),
                 const SizedBox(height: DSpace.x4),
-                DPrimaryButton(label: 'Create account', loading: _isLoading, onPressed: _handleRegister),
+                DPrimaryButton(label: tr('Create account'), loading: _isLoading, onPressed: _handleRegister),
               ],
             ),
           ),

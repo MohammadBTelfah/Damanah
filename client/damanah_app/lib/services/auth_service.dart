@@ -5,6 +5,7 @@ import 'package:flutter_image_compress/flutter_image_compress.dart'; // ✅ مك
 import 'package:path/path.dart' as p; // للمساعدة في معرفة الامتداد (اختياري، استخدمت طريقة يدوية أدناه لتقليل الاعتمادات)
 
 import '../config/api_config.dart';
+import '../i18n/i18n.dart';
 
 class AuthService {
   // ✅ Auth routes
@@ -75,7 +76,7 @@ class AuthService {
 
     final data = _safeJson(response.body);
     if (response.statusCode == 200) return data;
-    throw Exception(data['message'] ?? 'Login failed');
+    throw Exception(data['message'] ?? tr('Login failed'));
   }
 
   Future<Map<String, dynamic>> registerClient({
@@ -146,7 +147,7 @@ class AuthService {
   if (response.statusCode == 201 || response.statusCode == 200) {
     return data;
   }
-  throw Exception(data['message'] ?? 'Registration failed');
+  throw Exception(data['message'] ?? tr('Registration failed'));
 }
 
   Future<Map<String, dynamic>> resendClientVerificationEmail({
@@ -162,7 +163,7 @@ class AuthService {
 
     final data = _safeJson(response.body);
     if (response.statusCode == 200) return data;
-    throw Exception(data['message'] ?? 'Resend failed');
+    throw Exception(data['message'] ?? tr('Resend failed'));
   }
 
   /// ✅ GET /api/client/account/me
@@ -220,7 +221,7 @@ class AuthService {
 
     final data = _safeJson(response.body);
     if (response.statusCode == 200) return data;
-    throw Exception(data['message'] ?? 'Forgot password failed');
+    throw Exception(data['message'] ?? tr('Forgot password failed'));
   }
 
   // ✅ Reset Password (Client)
@@ -244,7 +245,7 @@ class AuthService {
 
     final data = _safeJson(response.body);
     if (response.statusCode == 200) return data;
-    throw Exception(data['message'] ?? 'Reset password failed');
+    throw Exception(data['message'] ?? tr('Reset password failed'));
   }
 
   /* ===================== CONTRACTOR ===================== */
@@ -263,7 +264,7 @@ class AuthService {
 
     final data = _safeJson(response.body);
     if (response.statusCode == 200) return data;
-    throw Exception(data['message'] ?? 'Login failed');
+    throw Exception(data['message'] ?? tr('Login failed'));
   }
 
 Future<Map<String, dynamic>> registerContractor({
@@ -353,7 +354,7 @@ Future<Map<String, dynamic>> registerContractor({
   if (response.statusCode == 201 || response.statusCode == 200) {
     return data;
   }
-  throw Exception(data['message'] ?? 'Registration failed');
+  throw Exception(data['message'] ?? tr('Registration failed'));
 }
 
   Future<Map<String, dynamic>> resendContractorVerificationEmail({
@@ -369,7 +370,7 @@ Future<Map<String, dynamic>> registerContractor({
 
     final data = _safeJson(response.body);
     if (response.statusCode == 200) return data;
-    throw Exception(data['message'] ?? 'Resend failed');
+    throw Exception(data['message'] ?? tr('Resend failed'));
   }
 
   /// ✅ GET /api/contractor/account/me
@@ -427,7 +428,7 @@ Future<Map<String, dynamic>> registerContractor({
 
     final data = _safeJson(response.body);
     if (response.statusCode == 200) return data;
-    throw Exception(data['message'] ?? 'Forgot password failed');
+    throw Exception(data['message'] ?? tr('Forgot password failed'));
   }
 
   // ✅ Reset Password (Contractor)
@@ -451,7 +452,7 @@ Future<Map<String, dynamic>> registerContractor({
 
     final data = _safeJson(response.body);
     if (response.statusCode == 200) return data;
-    throw Exception(data['message'] ?? 'Reset password failed');
+    throw Exception(data['message'] ?? tr('Reset password failed'));
   }
 
   /* ===================== Helper ===================== */
@@ -460,9 +461,9 @@ Future<Map<String, dynamic>> registerContractor({
     try {
       final decoded = jsonDecode(body);
       if (decoded is Map<String, dynamic>) return decoded;
-      return {'message': 'Invalid server response'};
+      return {'message': tr('Invalid server response')};
     } catch (_) {
-      return {'message': 'Invalid server response'};
+      return {'message': tr('Invalid server response')};
     }
   }
 }

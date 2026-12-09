@@ -1,5 +1,7 @@
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
+
+import '../i18n/i18n.dart';
 import '../theme/tokens.dart';
 
 /// A floor plan drawn in hairlines, with dimension lines, that draws itself once.
@@ -36,7 +38,7 @@ class _PlanSketchState extends State<PlanSketch> with SingleTickerProviderStateM
   Widget build(BuildContext context) {
     return RepaintBoundary(
       child: CustomPaint(
-        painter: _PlanPainter(CurvedAnimation(parent: _c, curve: DMotion.curve)),
+        painter: _PlanPainter(CurvedAnimation(parent: _c, curve: DMotion.curve), tr('Living  63 m²')),
         size: Size.infinite,
       ),
     );
@@ -44,7 +46,8 @@ class _PlanSketchState extends State<PlanSketch> with SingleTickerProviderStateM
 }
 
 class _PlanPainter extends CustomPainter {
-  _PlanPainter(this.t) : super(repaint: t);
+  _PlanPainter(this.t, this.living) : super(repaint: t);
+  final String living;
   final Animation<double> t;
 
   // Plan in metres: 20 x 12 house.
@@ -79,7 +82,7 @@ class _PlanPainter extends CustomPainter {
       canvas.drawRect(room, Paint()..color = DColors.accent.withValues(alpha: 0.10 * roomT));
       final tp = TextPainter(
         text: TextSpan(
-          text: 'Living  63 m²',
+          text: living,
           style: TextStyle(
             fontFamily: DFonts.mono,
             fontSize: 11,
@@ -196,5 +199,5 @@ class _PlanPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_PlanPainter old) => false;
+  bool shouldRepaint(_PlanPainter old) => old.living != living;
 }

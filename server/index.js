@@ -34,6 +34,7 @@ app.use(cors({
   origin: ['https://damanah-admin.vercel.app', 'http://localhost:3000'], // ضع رابط Vercel هنا
   credentials: true
 }));
+app.use(require("./middleware/lang"));
 app.use(express.json({ limit: "1mb" }));
 app.use("/api", apiLimiter);
 

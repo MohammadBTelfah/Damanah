@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
 import '../theme/tokens.dart';
+import '../i18n/i18n.dart';
 
 num? _num(dynamic v) => v is num ? v : num.tryParse('${v ?? ''}');
 
@@ -22,9 +23,9 @@ class DRating extends StatelessWidget {
       children: [
         Icon(Icons.star_rounded, size: 14, color: n > 0 ? DColors.warning : DColors.textMuted),
         const SizedBox(width: 2),
-        Text(n > 0 ? a.toStringAsFixed(1) : 'New', style: DText.meta.copyWith(color: DColors.textSecondary)),
+        Text(n > 0 ? a.toStringAsFixed(1) : tr('New'), style: DText.meta.copyWith(color: DColors.textSecondary)),
         if (n > 0) Text(' ($n)', style: DText.meta),
-        if (done != null && done > 0) Text('  ·  $done completed', style: DText.meta),
+        if (done != null && done > 0) Text(tr('  ·  {done} completed', {'done': done}), style: DText.meta),
       ],
     );
   }
@@ -68,7 +69,7 @@ class DStarInput extends StatelessWidget {
         for (var i = 1; i <= 5; i++)
           Semantics(
             button: true,
-            label: '$label $i of 5',
+            label: tr('{label} {i} of 5', {'label': label, 'i': i}),
             child: InkResponse(
               onTap: () => onChanged(i),
               radius: 20,

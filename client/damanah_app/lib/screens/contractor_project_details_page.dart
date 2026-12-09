@@ -10,6 +10,7 @@ import 'package:intl/intl.dart';
 import '../services/project_service.dart';
 import '../services/session_service.dart';
 import '../services/contract_service.dart';
+import '../i18n/i18n.dart';
 
 class ContractorProjectDetailsPage extends StatefulWidget {
   final String projectId;
@@ -176,20 +177,20 @@ class _ContractorProjectDetailsPageState
     final status = (p["status"] ?? "").toString().toLowerCase().trim();
 
     if (status.isNotEmpty && status != "open") {
-      _snack('This project is no longer taking offers');
+      _snack(tr('This project is no longer taking offers'));
       return;
     }
 
     final priceStr = _offerPriceCtrl.text.trim();
     final price = double.tryParse(priceStr);
     if (price == null || price <= 0) {
-      _snack('Enter a price above zero');
+      _snack(tr('Enter a price above zero'));
       return;
     }
     final monthsText = _offerMonthsCtrl.text.trim();
     final months = monthsText.isEmpty ? null : int.tryParse(monthsText);
     if (monthsText.isNotEmpty && (months == null || months < 1 || months > 120)) {
-      _snack('Completion time must be 1 to 120 months');
+      _snack(tr('Completion time must be 1 to 120 months'));
       return;
     }
 
@@ -203,7 +204,7 @@ class _ContractorProjectDetailsPageState
       );
 
       final isUpdate = _myOfferCache != null;
-      _snack(isUpdate ? "Offer updated" : "Offer sent");
+      _snack(isUpdate ? tr('Offer updated') : tr('Offer sent'));
 
       await _load();
     } catch (e) {
@@ -216,7 +217,7 @@ class _ContractorProjectDetailsPageState
   Future<void> _openContractPdf() async {
     final c = _myContract;
     if (c == null) {
-      _snack('No contract yet');
+      _snack(tr('No contract yet'));
       return;
     }
 
@@ -225,10 +226,10 @@ class _ContractorProjectDetailsPageState
     if (pdfUrl.trim().isNotEmpty) {
       final uri = Uri.parse(pdfUrl);
       final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
-      if (!ok) _snack('Could not open the contract');
+      if (!ok) _snack(tr('Could not open the contract'));
       return;
     }
-    _snack('The contract file is not ready yet');
+    _snack(tr('The contract file is not ready yet'));
   }
 
   void _onTapCreateContract() {
@@ -279,10 +280,10 @@ class _ContractorProjectDetailsPageState
         terms: data['terms'],
       );
 
-      _snack("Contract created");
+      _snack(tr('Contract created'));
       _load();
     } catch (e) {
-      _snack("Failed to create contract: $e");
+      _snack(tr('Failed to create contract: {e}', {'e': e}));
     } finally {
       if (mounted) setState(() => _creatingContract = false);
     }
@@ -296,7 +297,7 @@ class _ContractorProjectDetailsPageState
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Project')),
+      appBar: AppBar(title: Text(tr('Project'))),
       body: _loading
           ? const DLoading()
           : _error != null
@@ -312,7 +313,7 @@ class _ContractorProjectDetailsPageState
 
   Widget _content() {
     final p = _project ?? {};
-    final title = (p['title'] ?? p['name'] ?? 'Project').toString();
+    final title = (p['title'] ?? p['name'] ?? tr('Project')).toString();
     final location = (p['location'] ?? '').toString();
     final est = _estimationOf(p);
     final projectStatus = (p['status'] ?? '').toString().toLowerCase().trim();
@@ -372,33 +373,33 @@ class _ContractorProjectDetailsPageState
         if (hasContract || isOfferAccepted || _myOfferCache != null) ...[
           const SizedBox(height: DSpace.x3),
           DSecondaryButton(
-            label: 'Message the client',
+            label: tr('Message the client'),
             icon: Icons.chat_bubble_outline_rounded,
             onPressed: () => openProjectChat(context, projectId: widget.projectId),
           ),
         ],
 
         const SizedBox(height: DSpace.x8),
-        const DSectionHeader("Client's estimate"),
+        DSectionHeader(tr('Client\'s estimate')),
         FadeRise(
           index: 2,
           child: hasEstimate
               ? EstimateView(estimation: est)
-              : const DCard(child: Text('The client has no estimate on this project', style: TextStyle(color: DColors.textSecondary))),
+              : DCard(child: Text(tr('The client has no estimate on this project'), style: TextStyle(color: DColors.textSecondary))),
         ),
 
         const SizedBox(height: DSpace.x8),
-        const DSectionHeader('Details'),
+        DSectionHeader(tr('Details')),
         DCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if ((owner['name'] ?? '').toString().isNotEmpty) DInfoRow('Client', '${owner['name']}'),
-              DInfoRow('Floor area', p['area'] == null ? '—' : '${p['area']} m²', mono: true),
-              DInfoRow('Floors', '${p['floors'] ?? '—'}', mono: true),
-              if (p['plotArea'] != null) DInfoRow('Plot area', '${p['plotArea']} m²', mono: true),
-              DInfoRow('Building type', cap(p['buildingType'])),
-              DInfoRow('Finishing', cap(p['finishingLevel'])),
+              if ((owner['name'] ?? '').toString().isNotEmpty) DInfoRow(tr('Client'), '${owner['name']}'),
+              DInfoRow(tr('Floor area'), p['area'] == null ? '—' : '${p['area']} m²', mono: true),
+              DInfoRow(tr('Floors'), '${p['floors'] ?? '—'}', mono: true),
+              if (p['plotArea'] != null) DInfoRow(tr('Plot area'), '${p['plotArea']} m²', mono: true),
+              DInfoRow(tr('Building type'), cap(p['buildingType'])),
+              DInfoRow(tr('Finishing'), cap(p['finishingLevel'])),
               if (desc.isNotEmpty) ...[
                 const DDivider(),
                 Text(desc, style: DText.secondary.copyWith(height: 1.5)),
@@ -419,7 +420,7 @@ class _ContractorProjectDetailsPageState
         children: [
           Row(
             children: [
-              Text('Your offer', style: DText.label),
+              Text(tr('Your offer'), style: DText.label),
               const Spacer(),
               const DStatus('pending'),
             ],
@@ -427,7 +428,7 @@ class _ContractorProjectDetailsPageState
           const SizedBox(height: DSpace.x3),
           Text(formatJod(price), style: DText.figureXL),
           const SizedBox(height: DSpace.x2),
-          Text('Waiting for the client to accept or reject it', style: DText.caption),
+          Text(tr('Waiting for the client to accept or reject it'), style: DText.caption),
         ],
       ),
     );
@@ -443,7 +444,7 @@ class _ContractorProjectDetailsPageState
         children: [
           Row(
             children: [
-              Text('Contract', style: DText.label),
+              Text(tr('Contract'), style: DText.label),
               const Spacer(),
               if (c != null) DStatus('${c['status'] ?? 'active'}') else const DStatus('accepted'),
             ],
@@ -452,20 +453,20 @@ class _ContractorProjectDetailsPageState
           if (_loadingContract)
             const SizedBox(height: 48, child: DLoading())
           else if (c != null) ...[
-            DFigure(label: 'Agreed price', value: formatJod(agreed, withUnit: false), unit: 'JOD', large: true),
+            DFigure(label: tr('Agreed price'), value: formatJod(agreed, withUnit: false), unit: tr('JOD'), large: true),
             const SizedBox(height: DSpace.x4),
             DPrimaryButton(
-              label: 'Progress and payments',
+              label: tr('Progress and payments'),
               icon: Icons.timeline_rounded,
               onPressed: () => Navigator.push(context,
                   MaterialPageRoute(builder: (_) => ContractProgressPage(contractId: '${c['_id']}'))),
             ),
             const SizedBox(height: DSpace.x2),
-            DSecondaryButton(label: 'Open contract', icon: Icons.picture_as_pdf_outlined, onPressed: _openContractPdf),
+            DSecondaryButton(label: tr('Open contract'), icon: Icons.picture_as_pdf_outlined, onPressed: _openContractPdf),
           ] else ...[
-            Text('The client accepted your offer. Write up the contract so work can start', style: DText.secondary),
+            Text(tr('The client accepted your offer. Write up the contract so work can start'), style: DText.secondary),
             const SizedBox(height: DSpace.x4),
-            DPrimaryButton(label: 'Create contract', loading: busy, onPressed: busy ? null : _onTapCreateContract),
+            DPrimaryButton(label: tr('Create contract'), loading: busy, onPressed: busy ? null : _onTapCreateContract),
           ],
         ],
       ),
@@ -481,35 +482,35 @@ class _ContractorProjectDetailsPageState
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(isUpdate ? 'Send a new offer' : 'Send your offer', style: DText.heading),
+          Text(isUpdate ? tr('Send a new offer') : tr('Send your offer'), style: DText.heading),
           const SizedBox(height: DSpace.x1),
           Text(
-            isUpdate ? 'Your last offer was rejected. You can send another one' : 'The client compares offers side by side',
+            isUpdate ? tr('Your last offer was rejected. You can send another one') : tr('The client compares offers side by side'),
             style: DText.caption,
           ),
           const SizedBox(height: DSpace.x4),
           DField(
-            label: 'Your price, JOD',
+            label: tr('Your price, JOD'),
             controller: _offerPriceCtrl,
-            hint: estTotal != null ? 'Estimate is ${formatJod(estTotal)}' : '0',
+            hint: estTotal != null ? tr('Estimate is {p1}', {'p1': formatJod(estTotal)}) : '0',
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
           ),
           DField(
-            label: 'Completion time, months',
+            label: tr('Completion time, months'),
             controller: _offerMonthsCtrl,
-            hint: 'e.g. 10',
+            hint: tr('e.g. 10'),
             keyboardType: TextInputType.number,
-            helper: 'Clients compare this with other offers. It goes into the contract',
+            helper: tr('Clients compare this with other offers. It goes into the contract'),
           ),
           DField(
-            label: 'Message',
+            label: tr('Message'),
             controller: _offerMsgCtrl,
-            hint: 'Timeline, what is included, what is not',
+            hint: tr('Timeline, what is included, what is not'),
             maxLines: 3,
             textInputAction: TextInputAction.newline,
           ),
           DPrimaryButton(
-            label: isUpdate ? 'Send new offer' : 'Send offer',
+            label: isUpdate ? tr('Send new offer') : tr('Send offer'),
             loading: _submittingOffer,
             onPressed: _submittingOffer ? null : _submitOffer,
           ),
@@ -555,24 +556,24 @@ class _CreateContractDialogState extends State<_CreateContractDialog> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text('Create contract', style: DText.heading),
+            Text(tr('Create contract'), style: DText.heading),
             const SizedBox(height: DSpace.x1),
-            Text('The client gets a PDF of these terms', style: DText.caption),
+            Text(tr('The client gets a PDF of these terms'), style: DText.caption),
             const SizedBox(height: DSpace.x5),
-            DField(label: 'Agreed price, JOD', controller: _priceCtrl, keyboardType: const TextInputType.numberWithOptions(decimal: true)),
-            DField(label: 'Duration, months', controller: _durationCtrl, keyboardType: TextInputType.number),
-            DField(label: 'Payment terms', controller: _paymentTermsCtrl, hint: '30% upfront, the rest by stage'),
-            DField(label: 'Other terms', controller: _termsCtrl, maxLines: 3, textInputAction: TextInputAction.newline),
+            DField(label: tr('Agreed price, JOD'), controller: _priceCtrl, keyboardType: const TextInputType.numberWithOptions(decimal: true)),
+            DField(label: tr('Duration, months'), controller: _durationCtrl, keyboardType: TextInputType.number),
+            DField(label: tr('Payment terms'), controller: _paymentTermsCtrl, hint: tr('30% upfront, the rest by stage')),
+            DField(label: tr('Other terms'), controller: _termsCtrl, maxLines: 3, textInputAction: TextInputAction.newline),
             Row(
               children: [
-                Expanded(child: _datePickerBtn('Start', _startDate, (d) => setState(() => _startDate = d))),
+                Expanded(child: _datePickerBtn(tr('Start'), _startDate, (d) => setState(() => _startDate = d))),
                 const SizedBox(width: DSpace.x3),
-                Expanded(child: _datePickerBtn('End', _endDate, (d) => setState(() => _endDate = d))),
+                Expanded(child: _datePickerBtn(tr('End'), _endDate, (d) => setState(() => _endDate = d))),
               ],
             ),
             const SizedBox(height: DSpace.x6),
             DPrimaryButton(
-              label: 'Create contract',
+              label: tr('Create contract'),
               onPressed: () {
                 widget.onSubmit({
                   'agreedPrice': double.tryParse(_priceCtrl.text.trim()) ?? 0,
@@ -585,7 +586,7 @@ class _CreateContractDialogState extends State<_CreateContractDialog> {
               },
             ),
             const SizedBox(height: DSpace.x2),
-            TextButton(onPressed: () => Navigator.pop(context), child: const Text('Back')),
+            TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('Back'))),
           ],
         ),
       ),
@@ -617,7 +618,7 @@ class _CreateContractDialogState extends State<_CreateContractDialog> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(label, style: DText.caption.copyWith(fontSize: 12)),
-            Text(date == null ? 'Pick a date' : DateFormat('d MMM yyyy').format(date),
+            Text(date == null ? tr('Pick a date') : DateFormat('d MMM yyyy').format(date),
                 style: date == null ? DText.secondary.copyWith(fontSize: 14) : DText.meta.copyWith(color: DColors.text)),
           ],
         ),

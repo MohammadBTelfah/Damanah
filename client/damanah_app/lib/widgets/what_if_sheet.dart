@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../services/project_service.dart';
 import 'ui.dart';
+import '../i18n/i18n.dart';
 
 num? _n(dynamic v) => v is num ? v : num.tryParse('${v ?? ''}');
 
@@ -119,9 +120,9 @@ class _WhatIfSheetState extends State<WhatIfSheet> {
 
   Future<void> _save() async {
     final ok = await confirmDialog(context,
-        title: 'Use this estimate?',
-        message: 'Your project estimate is replaced with these materials. Contractors see the new figures.',
-        confirm: 'Use it');
+        title: tr('Use this estimate?'),
+        message: tr('Your project estimate is replaced with these materials. Contractors see the new figures.'),
+        confirm: tr('Use it'));
     if (!ok || !mounted) return;
     setState(() => _saving = true);
     try {
@@ -129,7 +130,7 @@ class _WhatIfSheetState extends State<WhatIfSheet> {
       if (mounted) Navigator.pop(context, true);
     } catch (e) {
       if (!mounted) return;
-      showDSnack(context, 'Could not save: $e', tone: DTone.negative);
+      showDSnack(context, tr('Could not save: {e}', {'e': e}), tone: DTone.negative);
       setState(() => _saving = false);
     }
   }
@@ -162,10 +163,10 @@ class _WhatIfSheetState extends State<WhatIfSheet> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Row(children: [
-                  Expanded(child: Text('Try other materials', style: DText.heading)),
-                  if (_changed) TextButton(onPressed: _saving ? null : _reset, child: const Text('Reset')),
+                  Expanded(child: Text(tr('Try other materials'), style: DText.heading)),
+                  if (_changed) TextButton(onPressed: _saving ? null : _reset, child: Text(tr('Reset'))),
                 ]),
-                Text('Change a type and the total updates. Nothing is saved until you choose to',
+                Text(tr('Change a type and the total updates. Nothing is saved until you choose to'),
                     style: DText.caption),
                 const SizedBox(height: DSpace.x4),
                 _TotalsStrip(current: current, next: next, delta: delta, pricing: _pricing, changed: _changed),
@@ -177,7 +178,7 @@ class _WhatIfSheetState extends State<WhatIfSheet> {
             child: _loading
                 ? const DLoading()
                 : _materials.isEmpty
-                    ? DErrorState(message: _error ?? 'No materials to change', onRetry: _load)
+                    ? DErrorState(message: _error ?? tr('No materials to change'), onRetry: _load)
                     : ListView.separated(
                         controller: scroll,
                         padding: const EdgeInsets.fromLTRB(DSpace.page, DSpace.x3, DSpace.page, DSpace.x5),
@@ -197,11 +198,11 @@ class _WhatIfSheetState extends State<WhatIfSheet> {
               padding: const EdgeInsets.fromLTRB(DSpace.page, DSpace.x3, DSpace.page, DSpace.x4),
               child: widget.canSave
                   ? DPrimaryButton(
-                      label: 'Use this estimate',
+                      label: tr('Use this estimate'),
                       loading: _saving,
                       onPressed: (_changed && !_pricing && !_saving && _preview != null) ? _save : null,
                     )
-                  : Text('An offer is already accepted, so this is for comparison only',
+                  : Text(tr('An offer is already accepted, so this is for comparison only'),
                       style: DText.caption, textAlign: TextAlign.center),
             ),
           ),
@@ -262,7 +263,7 @@ class _TotalsStrip extends StatelessWidget {
     final pct = (delta != null && current > 0) ? (delta! / current * 100) : null;
     final cheaper = (delta ?? 0) < -0.5;
     final deltaText = delta == null || delta!.abs() < 0.5
-        ? 'Same as now'
+        ? tr('Same as now')
         : '${delta! > 0 ? '+' : '−'}${formatJod(delta!.abs())} (${pct! > 0 ? '+' : '−'}${pct.abs().toStringAsFixed(1)}%)';
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -275,22 +276,22 @@ class _TotalsStrip extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
-            Expanded(child: DFigure(label: 'Now', value: formatJod(current, withUnit: false), unit: 'JOD')),
+            Expanded(child: DFigure(label: tr('Now'), value: formatJod(current, withUnit: false), unit: tr('JOD'))),
             const Padding(
-              padding: EdgeInsets.only(bottom: 6, left: DSpace.x2, right: DSpace.x2),
+              padding: EdgeInsetsDirectional.only(bottom: 6, start: DSpace.x2, end: DSpace.x2),
               child: Icon(Icons.arrow_forward_rounded, size: 16, color: DColors.textMuted),
             ),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 DFigure(
-                  label: changed ? 'With your changes' : 'Total',
+                  label: changed ? tr('With your changes') : tr('Total'),
                   value: next == null ? '—' : formatJod(next, withUnit: false),
-                  unit: 'JOD',
+                  unit: tr('JOD'),
                   accent: changed && cheaper,
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  pricing ? 'Pricing…' : deltaText,
+                  pricing ? tr('Pricing…') : deltaText,
                   style: DText.meta.copyWith(fontSize: 11, color: cheaper ? DColors.positive : DColors.textSecondary),
                 ),
               ]),
@@ -325,7 +326,7 @@ class _VariantChip extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(original ? '$label · now' : label,
+              Text(original ? tr('{label} · now', {'label': label}) : label,
                   style: DText.body.copyWith(fontSize: 13, color: selected ? DColors.accent : DColors.text)),
               Text(price, style: DText.meta.copyWith(fontSize: 11)),
             ],

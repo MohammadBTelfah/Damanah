@@ -4,6 +4,7 @@ import 'package:http/http.dart' as http;
 
 import '../services/session_service.dart';
 import '../config/api_config.dart';
+import '../i18n/i18n.dart';
 
 class UserService {
   Future<String> _accountBasePath() async {
@@ -78,7 +79,7 @@ class UserService {
       return data;
     }
 
-    throw Exception(data["message"] ?? "Update profile failed");
+    throw Exception(data["message"] ?? tr('Update profile failed'));
   }
 
   // ✅ PUT {role}/account/change-password
@@ -117,6 +118,6 @@ class UserService {
 
     if (res.statusCode == 200) return map;
 
-    throw Exception(map["message"] ?? "Change password failed");
+    throw Exception(map["message"] ?? tr('Change password failed'));
   }
 }

@@ -8,6 +8,7 @@ import 'MainShell.dart';
 import 'client_register_screen.dart';
 import 'contractor_register_screen.dart';
 import 'forgot_password_screen.dart';
+import '../i18n/i18n.dart';
 
 class LoginScreen extends StatefulWidget {
   final String role; // 'client' or 'contractor'
@@ -48,7 +49,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
       final token = session['token'];
       final user = session['user'];
-      if (token == null || user == null) throw Exception('Invalid session data returned from server');
+      if (token == null || user == null) throw Exception(tr('Invalid session data returned from server'));
 
       final userMap = Map<String, dynamic>.from(user);
       userMap['role'] = widget.role.toLowerCase().trim();
@@ -78,17 +79,17 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     return AuthLayout(
-      eyebrow: _isClient ? 'Client account' : 'Contractor account',
-      title: 'Log in to Damanah',
-      subtitle: _isClient ? 'Your projects, offers and contracts' : 'Your offers, projects and contracts',
+      eyebrow: _isClient ? tr('Client account') : tr('Contractor account'),
+      title: tr('Log in to Damanah'),
+      subtitle: _isClient ? tr('Your projects, offers and contracts') : tr('Your offers, projects and contracts'),
       footer: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Text('New to Damanah?', style: DText.secondary),
+          Text(tr('New to Damanah?'), style: DText.secondary),
           TextButton(
             onPressed: _goToSignup,
             style: TextButton.styleFrom(foregroundColor: DColors.accent),
-            child: const Text('Create an account'),
+            child: Text(tr('Create an account')),
           ),
         ],
       ),
@@ -100,7 +101,7 @@ class _LoginScreenState extends State<LoginScreen> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 DField(
-                  label: 'E-mail',
+                  label: tr('E-mail'),
                   controller: _emailController,
                   hint: 'name@example.com',
                   keyboardType: TextInputType.emailAddress,
@@ -108,23 +109,23 @@ class _LoginScreenState extends State<LoginScreen> {
                   validator: emailValidator,
                 ),
                 DPasswordField(
-                  label: 'Password',
+                  label: tr('Password'),
                   controller: _passwordController,
-                  validator: (v) => (v == null || v.isEmpty) ? 'Enter your password' : null,
+                  validator: (v) => (v == null || v.isEmpty) ? tr('Enter your password') : null,
                   onSubmitted: (_) => _handleLogin(),
                 ),
                 Align(
-                  alignment: Alignment.centerRight,
+                  alignment: AlignmentDirectional.centerEnd,
                   child: TextButton(
                     onPressed: () => Navigator.push(
                       context,
                       MaterialPageRoute(builder: (_) => ForgotPasswordScreen(role: widget.role)),
                     ),
-                    child: const Text('Forgot password'),
+                    child: Text(tr('Forgot password')),
                   ),
                 ),
                 const SizedBox(height: DSpace.x4),
-                DPrimaryButton(label: 'Log in', loading: _isLoading, onPressed: _handleLogin),
+                DPrimaryButton(label: tr('Log in'), loading: _isLoading, onPressed: _handleLogin),
               ],
             ),
           ),

@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import '../config/api_config.dart';
+import '../i18n/i18n.dart';
 
 class JccaNewsService {
   dynamic _safeDecode(String body) {
@@ -16,7 +17,7 @@ class JccaNewsService {
     final uri = Uri.parse(ApiConfig.join("/api/public/jcca-news?limit=$limit"));
 
     final res = await http
-        .get(uri, headers: const {"Accept": "application/json"})
+        .get(uri, headers: {'Accept': "application/json"})
         .timeout(const Duration(seconds: 20));
 
     // ✅ DEBUG (مهم جدًا لحل No news)
@@ -24,7 +25,7 @@ class JccaNewsService {
     print("NEWS body: ${res.body}");
 
     if (res.statusCode != 200) {
-      throw Exception("Failed to load news (${res.statusCode})");
+      throw Exception(tr('Failed to load news ({statusCode})', {'statusCode': res.statusCode}));
     }
 
     final decoded = _safeDecode(res.body);

@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:http/http.dart' as http;
 import '../config/api_config.dart';
 import 'session_service.dart';
+import '../i18n/i18n.dart';
 
 class ContractService {
   
@@ -15,7 +16,7 @@ class ContractService {
   Future<String> _mustToken() async {
     final token = await SessionService.getToken();
     if (token == null || token.isEmpty) {
-      throw Exception("No token found. Please login.");
+      throw Exception(tr('No token found. Please login.'));
     }
     return token;
   }
@@ -23,7 +24,7 @@ class ContractService {
   /// الهيدر الموحد لجميع الطلبات
   Map<String, String> _headers(String token) => {
         "Authorization": "Bearer $token",
-        "Accept": "application/json",
+        'Accept': "application/json",
         "Content-Type": "application/json",
       };
 
@@ -100,7 +101,7 @@ class ContractService {
         throw Exception("Unexpected response shape: ${res.body}");
       }
 
-      String errorMsg = "Failed to create contract";
+      String errorMsg = tr('Failed to create contract');
       try {
         final errDecoded = jsonDecode(res.body);
         if (errDecoded is Map && errDecoded["message"] != null) {
@@ -139,7 +140,7 @@ class ContractService {
 
     final res = await http.get(uri, headers: {
       "Authorization": "Bearer $token",
-      "Accept": "application/pdf",
+      'Accept': "application/pdf",
     });
 
     if (res.statusCode == 200) {

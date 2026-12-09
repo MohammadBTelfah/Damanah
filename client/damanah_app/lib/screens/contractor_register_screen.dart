@@ -8,6 +8,7 @@ import '../widgets/ui.dart';
 import 'login_screen.dart';
 import 'scan_id_screen.dart';
 import 'verify_email_screen.dart';
+import '../i18n/i18n.dart';
 
 class ContractorRegisterScreen extends StatefulWidget {
   const ContractorRegisterScreen({super.key});
@@ -93,11 +94,11 @@ class _ContractorRegisterScreenState extends State<ContractorRegisterScreen> {
   Future<void> _handleRegister() async {
     if (!_formKey.currentState!.validate()) return;
     if (_identityImageFile == null) {
-      showDSnack(context, 'Scan your national ID to continue', tone: DTone.negative);
+      showDSnack(context, tr('Scan your national ID to continue'), tone: DTone.negative);
       return;
     }
     if (_contractorFilePath == null) {
-      showDSnack(context, 'Add your contractor licence', tone: DTone.negative);
+      showDSnack(context, tr('Add your contractor licence'), tone: DTone.negative);
       return;
     }
     setState(() => _isLoading = true);
@@ -130,20 +131,20 @@ class _ContractorRegisterScreenState extends State<ContractorRegisterScreen> {
   @override
   Widget build(BuildContext context) {
     return AuthLayout(
-      eyebrow: 'Contractor account',
-      title: 'Register your company',
-      subtitle: 'After you verify your e-mail, our team reviews your ID and licence before you can send offers',
+      eyebrow: tr('Contractor account'),
+      title: tr('Register your company'),
+      subtitle: tr('After you verify your e-mail, our team reviews your ID and licence before you can send offers'),
       footer: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Text('Already registered?', style: DText.secondary),
+          Text(tr('Already registered?'), style: DText.secondary),
           TextButton(
             style: TextButton.styleFrom(foregroundColor: DColors.accent),
             onPressed: () => Navigator.pushReplacement(
               context,
               MaterialPageRoute(builder: (_) => const LoginScreen(role: 'contractor')),
             ),
-            child: const Text('Log in'),
+            child: Text(tr('Log in')),
           ),
         ],
       ),
@@ -154,24 +155,24 @@ class _ContractorRegisterScreenState extends State<ContractorRegisterScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const DFormSection('Company', first: true),
+                DFormSection(tr('Company'), first: true),
                 DField(
-                  label: 'Company or trade name',
+                  label: tr('Company or trade name'),
                   controller: _nameController,
-                  hint: 'Shown to clients on your offers',
+                  hint: tr('Shown to clients on your offers'),
                   autofillHints: const [AutofillHints.organizationName],
-                  validator: (v) => (v ?? '').trim().isEmpty ? 'Enter a name' : null,
+                  validator: (v) => (v ?? '').trim().isEmpty ? tr('Enter a name') : null,
                 ),
                 DField(
-                  label: 'Phone',
+                  label: tr('Phone'),
                   controller: _phoneController,
                   hint: '07X XXX XXXX',
                   keyboardType: TextInputType.phone,
                   autofillHints: const [AutofillHints.telephoneNumber],
-                  validator: (v) => (v ?? '').trim().length < 9 ? 'Enter your phone number' : null,
+                  validator: (v) => (v ?? '').trim().length < 9 ? tr('Enter your phone number') : null,
                 ),
                 DField(
-                  label: 'E-mail',
+                  label: tr('E-mail'),
                   controller: _emailController,
                   hint: 'name@company.com',
                   keyboardType: TextInputType.emailAddress,
@@ -179,65 +180,65 @@ class _ContractorRegisterScreenState extends State<ContractorRegisterScreen> {
                   validator: emailValidator,
                 ),
 
-                const DFormSection('Verification'),
+                DFormSection(tr('Verification')),
                 DFileTile(
                   icon: Icons.badge_outlined,
-                  title: 'National ID',
-                  hint: 'Scan the front of your ID card',
-                  doneLabel: _identityImageFile == null ? null : 'Scanned · tap to scan again',
+                  title: tr('National ID'),
+                  hint: tr('Scan the front of your ID card'),
+                  doneLabel: _identityImageFile == null ? null : tr('Scanned · tap to scan again'),
                   onTap: _scanNationalId,
                 ),
                 DField(
-                  label: 'National ID number',
+                  label: tr('National ID number'),
                   controller: _nationalIdController,
-                  hint: 'Filled in from the scan',
+                  hint: tr('Filled in from the scan'),
                   keyboardType: TextInputType.number,
                   validator: (v) {
                     final s = (v ?? '').trim();
-                    if (s.isEmpty) return 'Scan your ID or type the number';
+                    if (s.isEmpty) return tr('Scan your ID or type the number');
                     if (!RegExp(r'^2\d{9}$').hasMatch(s)) return 'A Jordanian national ID has 10 digits starting with 2';
                     return null;
                   },
                 ),
                 DField(
-                  label: 'Full name in English',
+                  label: tr('Full name in English'),
                   controller: _fullNameController,
-                  hint: 'As written on the ID',
-                  validator: (v) => (v ?? '').trim().isEmpty ? 'Enter the name on your ID' : null,
+                  hint: tr('As written on the ID'),
+                  validator: (v) => (v ?? '').trim().isEmpty ? tr('Enter the name on your ID') : null,
                 ),
                 DFileTile(
                   icon: Icons.workspace_premium_outlined,
-                  title: 'Contractor licence',
-                  hint: 'PDF, JPG or PNG, up to 10 MB',
+                  title: tr('Contractor licence'),
+                  hint: tr('PDF, JPG or PNG, up to 10 MB'),
                   doneLabel: _contractorFileName,
                   onTap: _pickContractorDocument,
                 ),
                 DFileTile(
                   icon: Icons.account_circle_outlined,
-                  title: 'Logo or profile photo',
-                  hint: 'JPG or PNG, up to 5 MB',
+                  title: tr('Logo or profile photo'),
+                  hint: tr('JPG or PNG, up to 5 MB'),
                   doneLabel: _profileImageName,
                   optional: true,
                   onTap: _pickProfileImage,
                 ),
 
-                const DFormSection('Password'),
+                DFormSection(tr('Password')),
                 DPasswordField(
-                  label: 'Password',
+                  label: tr('Password'),
                   controller: _passwordController,
                   validator: strongPasswordValidator,
-                  helper: '8+ characters, upper and lower case, a number and a symbol',
+                  helper: tr('8+ characters, upper and lower case, a number and a symbol'),
                   textInputAction: TextInputAction.next,
                   autofillHints: const [AutofillHints.newPassword],
                 ),
                 DPasswordField(
-                  label: 'Repeat password',
+                  label: tr('Repeat password'),
                   controller: _confirmPasswordController,
                   autofillHints: const [AutofillHints.newPassword],
-                  validator: (v) => (v ?? '').trim() != _passwordController.text.trim() ? 'Passwords do not match' : null,
+                  validator: (v) => (v ?? '').trim() != _passwordController.text.trim() ? tr('Passwords do not match') : null,
                 ),
                 const SizedBox(height: DSpace.x4),
-                DPrimaryButton(label: 'Create account', loading: _isLoading, onPressed: _handleRegister),
+                DPrimaryButton(label: tr('Create account'), loading: _isLoading, onPressed: _handleRegister),
               ],
             ),
           ),

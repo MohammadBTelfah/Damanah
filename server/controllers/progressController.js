@@ -12,6 +12,7 @@ const ActivityLog = require("../models/ActivityLog");
 const Notification = require("../models/Notification");
 const Project = require("../models/Project");
 const { logActivity } = require("../utils/activity");
+const { t } = require("../utils/i18n");
 
 const same = (a, b) => String(a?._id ?? a) === String(b?._id ?? b);
 const validId = (id) => mongoose.Types.ObjectId.isValid(id);
@@ -186,7 +187,7 @@ exports.getProjectActivity = async (req, res) => {
       .limit(200)
       .populate("actor", "name")
       .lean();
-    return res.json({ activity: items });
+    return res.json({ activity: items.map((a) => (a.message ? { ...a, message: t(req, a.message) } : a)) });
   } catch (err) {
     console.error("getProjectActivity error:", err);
     return res.status(500).json({ message: "Could not load activity" });
