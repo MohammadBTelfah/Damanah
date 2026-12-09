@@ -5,6 +5,7 @@ import '../widgets/ui.dart';
 import '../widgets/rating.dart';
 import '../widgets/offer_compare.dart';
 import '../widgets/what_if_sheet.dart';
+import 'chat_screen.dart';
 import 'contractor_details_page.dart';
 import '../services/project_service.dart';
 import '../config/api_config.dart'; // ✅ استيراد ملف الإعدادات
@@ -341,6 +342,12 @@ class _ProjectDetailsPageState extends State<ProjectDetailsPage> {
               ],
             ),
           ),
+          if (c['_id'] != null)
+            IconButton(
+              tooltip: 'Message',
+              icon: const Icon(Icons.chat_bubble_outline_rounded, color: DColors.accent),
+              onPressed: () => openProjectChat(context, projectId: widget.projectId, contractorId: '${c['_id']}'),
+            ),
         ],
       ),
     );
@@ -479,6 +486,12 @@ class _ProjectDetailsPageState extends State<ProjectDetailsPage> {
                 ),
               ),
               if (offerStatus != 'pending') DStatus(offerStatus),
+              if (contractor['_id'] != null)
+                IconButton(
+                  tooltip: 'Message $name',
+                  icon: const Icon(Icons.chat_bubble_outline_rounded, size: 20, color: DColors.accent),
+                  onPressed: () => openProjectChat(context, projectId: widget.projectId, contractorId: '${contractor['_id']}'),
+                ),
             ],
           ),
           const SizedBox(height: DSpace.x4),

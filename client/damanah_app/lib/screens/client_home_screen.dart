@@ -1,12 +1,11 @@
 import 'package:flutter/material.dart';
 import '../services/session_service.dart';
-import '../services/notification_service.dart';
 import '../services/project_service.dart'; 
 import 'app_drawer.dart';
 import 'create_project_flow.dart';
 import 'my_projects_page.dart';
 import 'contractors_page.dart';
-import 'notifications_page.dart';
+import '../widgets/inbox_actions.dart';
 import 'contracts_page.dart';
 import 'project_details_page.dart';
 import '../widgets/plan_sketch.dart';
@@ -46,9 +45,8 @@ class ClientHomeScreen extends StatefulWidget {
 class _ClientHomeScreenState extends State<ClientHomeScreen> {
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   Map<String, dynamic>? _userLocal;
-  final _notifService = NotificationService();
+  final _inbox = GlobalKey<InboxActionsState>();
   final _projectService = ProjectService(); 
-  int _unreadCount = 0;
   Future<List<dynamic>>? _tipsFuture;
   Future<List<dynamic>>? _offersFuture; 
 
@@ -56,7 +54,6 @@ class _ClientHomeScreenState extends State<ClientHomeScreen> {
   void initState() {
     super.initState();
     _syncUser();
-    _loadUnread();
     _loadData(); 
   }
 
@@ -77,12 +74,7 @@ class _ClientHomeScreenState extends State<ClientHomeScreen> {
     if (mounted) setState(() => _userLocal = u);
   }
 
-  Future<void> _loadUnread() async {
-    try {
-      final c = await _notifService.getUnreadCount();
-      if (mounted) setState(() => _unreadCount = c);
-    } catch (_) {}
-  }
+  Future<void> _loadUnread() async => _inbox.currentState?.refresh();
 
   void _loadData() {
     setState(() {
@@ -147,13 +139,8 @@ class _ClientHomeScreenState extends State<ClientHomeScreen> {
               _HomeHeader(
                 name: name,
                 profileUrl: profileUrl,
-                unread: _unreadCount,
+                inboxKey: _inbox,
                 onAvatar: user == null ? null : () => _scaffoldKey.currentState?.openDrawer(),
-                onBell: () async {
-                  setState(() => _unreadCount = 0);
-                  await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const NotificationsPage()));
-                  _loadUnread();
-                },
               ),
               const SizedBox(height: DSpace.x6),
               FadeRise(child: DPageTitle('Your building projects', subtitle: 'Plan, estimate, offers and contract in one place')),
@@ -280,12 +267,11 @@ class _ClientHomeScreenState extends State<ClientHomeScreen> {
 // ===================== WIDGETS =====================
 
 class _HomeHeader extends StatelessWidget {
-  const _HomeHeader({required this.name, this.profileUrl, required this.unread, this.onAvatar, required this.onBell});
+  const _HomeHeader({required this.name, this.profileUrl, required this.inboxKey, this.onAvatar});
   final String name;
   final String? profileUrl;
-  final int unread;
+  final GlobalKey<InboxActionsState> inboxKey;
   final VoidCallback? onAvatar;
-  final VoidCallback onBell;
 
   @override
   Widget build(BuildContext context) {
@@ -294,31 +280,7 @@ class _HomeHeader extends StatelessWidget {
         Pressable(onTap: onAvatar, child: DAvatar(name: name, imageUrl: profileUrl, size: 36)),
         const SizedBox(width: DSpace.x3),
         Expanded(child: Image.asset('assets/images/logo.png', height: 22, alignment: Alignment.centerLeft)),
-        Stack(
-          clipBehavior: Clip.none,
-          children: [
-            IconButton(
-              tooltip: 'Notifications',
-              onPressed: onBell,
-              icon: const Icon(Icons.notifications_none_rounded),
-            ),
-            if (unread > 0)
-              Positioned(
-                right: 6,
-                top: 6,
-                child: Container(
-                  constraints: const BoxConstraints(minWidth: 16),
-                  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
-                  decoration: BoxDecoration(color: DColors.accent, borderRadius: BorderRadius.circular(8)),
-                  child: Text(
-                    unread > 99 ? '99+' : '$unread',
-                    textAlign: TextAlign.center,
-                    style: DText.meta.copyWith(fontSize: 10, color: DColors.onAccent, fontWeight: FontWeight.w500),
-                  ),
-                ),
-              ),
-          ],
-        ),
+        InboxActions(key: inboxKey),
       ],
     );
   }

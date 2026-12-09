@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'chat_screen.dart';
 import '../widgets/auth_layout.dart';
 import '../widgets/estimate_view.dart';
 import '../widgets/ui.dart';
@@ -368,6 +369,14 @@ class _ContractorProjectDetailsPageState
                       ? _offerCard(isUpdate: _myOfferCache != null, status: projectStatus)
                       : const SizedBox.shrink(),
         ),
+        if (hasContract || isOfferAccepted || _myOfferCache != null) ...[
+          const SizedBox(height: DSpace.x3),
+          DSecondaryButton(
+            label: 'Message the client',
+            icon: Icons.chat_bubble_outline_rounded,
+            onPressed: () => openProjectChat(context, projectId: widget.projectId),
+          ),
+        ],
 
         const SizedBox(height: DSpace.x8),
         const DSectionHeader("Client's estimate"),

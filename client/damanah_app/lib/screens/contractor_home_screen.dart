@@ -7,13 +7,12 @@ import '../services/session_service.dart';
 import '../services/project_service.dart';
 import '../services/contract_service.dart';
 import '../services/jcca_news_service.dart';
-import '../services/notification_service.dart';
+import '../widgets/inbox_actions.dart';
 import 'app_drawer.dart';
 import 'contractor_project_details_page.dart';
 import 'contractor_stats_pages.dart';
 import 'my_contracts_page.dart';
 import 'my_offers_page.dart';
-import 'contractor_notifications_page.dart';
 
 String _joinUrl(String base, String path) {
   final b = base.endsWith('/') ? base.substring(0, base.length - 1) : base;
@@ -55,9 +54,7 @@ class _ContractorHomeScreenState extends State<ContractorHomeScreen> {
   int _contractsCount = 0;
   bool _loadingStats = true;
 
-  // Notifications
-  int _unreadNotifications = 0;
-  bool _loadingNotiCount = true;
+  final _inbox = GlobalKey<InboxActionsState>();
 
   @override
   void initState() {
@@ -65,7 +62,6 @@ class _ContractorHomeScreenState extends State<ContractorHomeScreen> {
     _syncUserAndLoad();
     _loadNews();
     _loadDashboardStats();
-    _loadNotificationCount();
   }
 
   @override
@@ -127,28 +123,6 @@ class _ContractorHomeScreenState extends State<ContractorHomeScreen> {
     });
   }
 
-  Future<void> _loadNotificationCount() async {
-    if (!mounted) return;
-    setState(() => _loadingNotiCount = true);
-
-    try {
-      final list = await NotificationService().getMyNotifications();
-      final unread = list.where((n) => (n is Map && n['read'] == false)).length;
-
-      if (!mounted) return;
-      setState(() {
-        _unreadNotifications = unread;
-        _loadingNotiCount = false;
-      });
-    } catch (_) {
-      if (!mounted) return;
-      setState(() {
-        _unreadNotifications = 0;
-        _loadingNotiCount = false;
-      });
-    }
-  }
-
   void _loadNews() {
     setState(() {
       _newsFuture = _newsService.fetchNews(limit: 5);
@@ -160,7 +134,7 @@ class _ContractorHomeScreenState extends State<ContractorHomeScreen> {
     await _syncUserAndLoad();
     _loadNews();
     await _loadDashboardStats();
-    await _loadNotificationCount();
+    await _inbox.currentState?.refresh();
   }
 
   Future<void> _openUrl(String url) async {
@@ -217,34 +191,7 @@ class _ContractorHomeScreenState extends State<ContractorHomeScreen> {
                   ),
                   const SizedBox(width: DSpace.x3),
                   Expanded(child: Image.asset('assets/images/logo.png', height: 22, alignment: Alignment.centerLeft)),
-                  Stack(
-                    clipBehavior: Clip.none,
-                    children: [
-                      IconButton(
-                        tooltip: 'Notifications',
-                        icon: const Icon(Icons.notifications_none_rounded),
-                        onPressed: () async {
-                          await Navigator.push(context, MaterialPageRoute(builder: (_) => const ContractorNotificationsPage()));
-                          _loadNotificationCount();
-                        },
-                      ),
-                      if (!_loadingNotiCount && _unreadNotifications > 0)
-                        Positioned(
-                          right: 6,
-                          top: 6,
-                          child: Container(
-                            constraints: const BoxConstraints(minWidth: 16),
-                            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
-                            decoration: BoxDecoration(color: DColors.accent, borderRadius: BorderRadius.circular(8)),
-                            child: Text(
-                              _unreadNotifications > 99 ? '99+' : '$_unreadNotifications',
-                              textAlign: TextAlign.center,
-                              style: DText.meta.copyWith(fontSize: 10, color: DColors.onAccent),
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
+                  InboxActions(key: _inbox, forContractor: true),
                 ],
               ),
               const SizedBox(height: DSpace.x6),

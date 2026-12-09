@@ -78,6 +78,7 @@ app.use("/api/public", publicRoutes);
 app.use("/api/tips", tipRoutes);
 app.use("/api/contracts", contractRoutes);
 app.use("/api/reviews", require("./routes/reviewRoutes"));
+app.use("/api/chats", require("./routes/chatRoutes"));
 
 // Unknown routes and errors: JSON, no stack traces
 app.use((req, res) => res.status(404).json({ message: "Not found" }));

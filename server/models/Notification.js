@@ -10,6 +10,7 @@ const NotificationSchema = new mongoose.Schema(
 
     type: { type: String, default: "general" }, // contractor_approved, project_created...
     projectId: { type: mongoose.Schema.Types.ObjectId, ref: "Project", default: null },
+    conversationId: { type: mongoose.Schema.Types.ObjectId, ref: "Conversation", default: null }, // chat_message only
 
     read: { type: Boolean, default: false },
   },

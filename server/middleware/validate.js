@@ -47,6 +47,11 @@ const schemas = {
   reestimate: z.object({ dryRun: z.boolean().optional() }),
   material: materialSchema,
   materialBulk: z.array(materialSchema).min(1).max(200),
+  chatOpen: z.object({ projectId: objectId, contractorId: objectId.optional() }),
+  chatMessage: z.object({
+    // control characters other than newline and tab are dropped
+    text: z.string().transform((s) => s.replace(/[\u0000-\u0008\u000B-\u001F\u007F]/g, "").trim()).pipe(z.string().min(1, "Write a message").max(2000)),
+  }),
   estimatePreview: z.object({
     selections: z.array(z.object({ materialId: objectId, variantKey: text(60).min(1) })).min(1).max(60),
   }),

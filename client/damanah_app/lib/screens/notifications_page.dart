@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../services/notification_service.dart';
 import '../widgets/ui.dart';
+import 'chat_screen.dart';
 import 'contractor_project_details_page.dart';
 import 'project_details_page.dart';
 
@@ -75,6 +76,11 @@ class _NotificationsPageState extends State<NotificationsPage> {
       try {
         if (id.isNotEmpty) await _service.markAsRead(id);
       } catch (_) {}
+    }
+    final chatId = n['conversationId']?.toString() ?? '';
+    if (n['type'] == 'chat_message' && chatId.isNotEmpty && mounted) {
+      Navigator.of(context).push(MaterialPageRoute(builder: (_) => ChatScreen(conversationId: chatId)));
+      return;
     }
     final pid = n['projectId']?.toString() ?? '';
     if (pid.isEmpty || !mounted) return;

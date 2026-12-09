@@ -19,8 +19,23 @@ module.exports = exports;
 const make = (windowMs, max, message, extra = {}) =>
   rateLimit({ windowMs, max, message: { message }, standardHeaders: true, legacyHeaders: false, ...extra });
 
+// Polling endpoints (open chat, unread badges) have their own per-user limit below
+const POLL = /^\/api\/(chats\/[a-f\d]{24}\/messages|chats\/unread-count|notifications\/unread-count)(\?|$)/i;
+
 // Whole API, per IP
-exports.apiLimiter = make(15 * 60 * 1000, 600, "Too many requests. Try again later.");
+exports.apiLimiter = make(15 * 60 * 1000, 600, "Too many requests. Try again later.", {
+  skip: (req) => req.method === "GET" && POLL.test(req.originalUrl),
+});
+
+// Polling, per signed-in user: about one request a second on average
+exports.pollLimiter = make(15 * 60 * 1000, 1200, "Too many requests. Try again later.", {
+  keyGenerator: (req) => String(req.user?._id || rateLimit.ipKeyGenerator(req.ip)),
+});
+
+// Sending chat messages, per user
+exports.chatSendLimiter = make(60 * 1000, 30, "You are sending messages too fast. Wait a moment.", {
+  keyGenerator: (req) => String(req.user?._id || rateLimit.ipKeyGenerator(req.ip)),
+});
 
 // Login: per IP + email, only failed attempts count
 exports.loginLimiter = make(15 * 60 * 1000, 10, "Too many login attempts. Try again in 15 minutes.", {
