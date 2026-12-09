@@ -3,6 +3,7 @@ import '../widgets/estimate_view.dart';
 import 'contract_progress_page.dart';
 import '../widgets/ui.dart';
 import '../widgets/rating.dart';
+import '../widgets/offer_compare.dart';
 import 'contractor_details_page.dart';
 import '../services/project_service.dart';
 import '../config/api_config.dart'; // ✅ استيراد ملف الإعدادات
@@ -363,16 +364,54 @@ class _ProjectDetailsPageState extends State<ProjectDetailsPage> {
             ),
           );
         }
+        // Pending offers first, cheapest first
+        final sorted = offers.whereType<Map>().toList()
+          ..sort((a, b) {
+            final pa = a['status'] == 'pending' ? 0 : 1, pb = b['status'] == 'pending' ? 0 : 1;
+            if (pa != pb) return pa - pb;
+            return (_numOf(a['price']) ?? 0).compareTo(_numOf(b['price']) ?? 0);
+          });
+        final pending = sorted.where((o) => o['status'] == 'pending').toList();
         return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            for (var i = 0; i < offers.length; i++) ...[
+            if (pending.length >= 2) ...[
+              DSecondaryButton(
+                label: 'Compare ${pending.length} offers side by side',
+                icon: Icons.table_chart_outlined,
+                onPressed: _processingOffer ? null : () => _openCompare(pending),
+              ),
+              const SizedBox(height: DSpace.x3),
+            ],
+            for (var i = 0; i < sorted.length; i++) ...[
               if (i > 0) const SizedBox(height: DSpace.x3),
-              FadeRise(index: i, child: _buildOfferCard(offers[i])),
+              FadeRise(index: i, child: _buildOfferCard(sorted[i])),
             ],
           ],
         );
       },
     );
+  }
+
+  static num? _numOf(dynamic v) => v is num ? v : num.tryParse('${v ?? ''}');
+
+  num? get _estimateTotal => _numOf(_data?['estimation'] is Map ? _data!['estimation']['totalCost'] : null);
+
+  Future<void> _openCompare(List<Map> pending) async {
+    final id = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: DColors.card,
+      builder: (_) => OfferCompareSheet(offers: pending, estimate: _estimateTotal),
+    );
+    if (id == null || !mounted) return;
+    final offer = pending.firstWhere((o) => '${o['_id'] ?? o['id']}' == id, orElse: () => const {});
+    final name = offer['contractor'] is Map ? '${offer['contractor']['name'] ?? 'this contractor'}' : 'this contractor';
+    final ok = await confirmDialog(context,
+        title: 'Accept ${formatJod(_numOf(offer['price']))} from $name?',
+        message: 'The other pending offers are declined and the contract is created.',
+        confirm: 'Accept');
+    if (ok) await _acceptOffer(id);
   }
 
   Widget _buildOfferCard(dynamic o) {
@@ -384,12 +423,10 @@ class _ProjectDetailsPageState extends State<ProjectDetailsPage> {
     final name = (contractor['name'] ?? 'Contractor').toString();
     final img = _toAbsoluteUrl(contractor['profileImage']);
     final offerStatus = (m['status'] ?? 'pending').toString().toLowerCase();
-    final est = (_data?['estimation'] is Map) ? _data!['estimation']['totalCost'] : null;
-    String? diff;
-    if (price != null && est is num && est > 0) {
-      final pct = ((price - est) / est * 100).round();
-      diff = pct == 0 ? 'Same as estimate' : '${pct > 0 ? '+' : ''}$pct% vs estimate';
-    }
+    final est = _estimateTotal;
+    final pct = pctVsEstimate(price, est);
+    final diff = pct == null ? null : pctLabel(pct);
+    final months = _numOf(m['durationMonths']);
 
     return DCard(
       child: Column(
@@ -421,9 +458,14 @@ class _ProjectDetailsPageState extends State<ProjectDetailsPage> {
             children: [
               Text(formatJod(price), style: DText.figure),
               const Spacer(),
-              if (diff != null) Text(diff, style: DText.meta),
+              if (diff != null)
+                Text(diff, style: DText.meta.copyWith(
+                    color: priceSignal(price, est) == PriceSignal.veryLow ? DColors.warning : null)),
             ],
           ),
+          const SizedBox(height: DSpace.x1),
+          Text(months == null ? 'Completion time not given' : 'Completes in ${monthsLabel(months)}', style: DText.caption),
+          if (offerStatus == 'pending') OfferPriceNote(price: price, estimate: est),
           if (msg.isNotEmpty) ...[
             const SizedBox(height: DSpace.x3),
             Text(msg, style: DText.secondary.copyWith(fontSize: 14, height: 1.5)),

@@ -87,6 +87,7 @@ const projectSchema = new mongoose.Schema(
       },
       price: Number,
       message: String,
+      durationMonths: Number,
       offerId: mongoose.Schema.Types.ObjectId,
       acceptedAt: Date,
     },
@@ -117,6 +118,7 @@ const projectSchema = new mongoose.Schema(
         },
         price: { type: Number, required: true },
         message: { type: String, default: "" },
+        durationMonths: { type: Number, default: null, min: 1, max: 120 }, // contractor's promised completion time
         status: {
           type: String,
           enum: ["pending", "accepted", "rejected"],

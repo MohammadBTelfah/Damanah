@@ -46,7 +46,8 @@ async function login(email) {
   console.log("\n— Contract with stages —");
   const pid = (await call("POST", "/api/projects", cl, { title: "PROGRESS-TEST", area: 150, floors: 1 })).j.project._id;
   await call("PATCH", `/api/projects/${pid}/publish`, cl);
-  await call("POST", `/api/projects/${pid}/offers`, c1, { price: 40000 });
+  check("completion time out of range refused", (await call("POST", `/api/projects/${pid}/offers`, c1, { price: 40000, durationMonths: 0 })).s, [400]);
+  check("offer with completion time", (await call("POST", `/api/projects/${pid}/offers`, c1, { price: 40000, durationMonths: 8 })).s, [201]);
   let p = (await call("GET", `/api/projects/${pid}`, cl)).j;
   check("offer shows contractor rating fields", typeof p.offers[0].contractor.ratingAvg, ["number"]);
   const acc = await call("PATCH", `/api/projects/${pid}/offers/${p.offers[0]._id}/accept`, cl);
@@ -54,7 +55,10 @@ async function login(email) {
   check("client sees it", (await call("GET", `/api/contracts/${acc.j.contractId}`, cl)).s, [200]);
   check("second contract refused", (await call("POST", "/api/contracts", c1, { project: pid })).s, [409]);
   const cid = acc.j.contractId;
-  let ms = (await call("GET", `/api/contracts/${cid}`, c1)).j.data.milestones;
+  const kdata = (await call("GET", `/api/contracts/${cid}`, c1)).j.data;
+  check("  contract takes the offer completion time", kdata.durationMonths, [8]);
+  check("  end date set from it", kdata.endDate ? "yes" : "no", ["yes"]);
+  let ms = kdata.milestones;
   check("  4 default stages", ms.length, [4]);
   check("  amounts add up to the price", ms.reduce((s, m) => s + m.amount, 0), [40000]);
 

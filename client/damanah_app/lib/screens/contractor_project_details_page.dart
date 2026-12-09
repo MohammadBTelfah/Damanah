@@ -33,6 +33,7 @@ class _ContractorProjectDetailsPageState
 
   final _offerPriceCtrl = TextEditingController();
   final _offerMsgCtrl = TextEditingController();
+  final _offerMonthsCtrl = TextEditingController();
   bool _submittingOffer = false;
 
   Map<String, dynamic>? _myOfferCache;
@@ -52,6 +53,7 @@ class _ContractorProjectDetailsPageState
   void dispose() {
     _offerPriceCtrl.dispose();
     _offerMsgCtrl.dispose();
+    _offerMonthsCtrl.dispose();
     super.dispose();
   }
 
@@ -76,9 +78,11 @@ class _ContractorProjectDetailsPageState
       if (myOffer != null) {
         _offerPriceCtrl.text = (myOffer["price"] ?? "").toString();
         _offerMsgCtrl.text = (myOffer["message"] ?? "").toString();
+        _offerMonthsCtrl.text = myOffer["durationMonths"] == null ? '' : '${myOffer["durationMonths"]}';
       } else {
         _offerPriceCtrl.clear();
         _offerMsgCtrl.clear();
+        _offerMonthsCtrl.clear();
       }
 
       setState(() => _project = p);
@@ -181,6 +185,12 @@ class _ContractorProjectDetailsPageState
       _snack('Enter a price above zero');
       return;
     }
+    final monthsText = _offerMonthsCtrl.text.trim();
+    final months = monthsText.isEmpty ? null : int.tryParse(monthsText);
+    if (monthsText.isNotEmpty && (months == null || months < 1 || months > 120)) {
+      _snack('Completion time must be 1 to 120 months');
+      return;
+    }
 
     setState(() => _submittingOffer = true);
     try {
@@ -188,6 +198,7 @@ class _ContractorProjectDetailsPageState
         projectId: widget.projectId,
         price: price,
         message: _offerMsgCtrl.text.trim(),
+        durationMonths: months,
       );
 
       final isUpdate = _myOfferCache != null;
@@ -471,6 +482,13 @@ class _ContractorProjectDetailsPageState
             controller: _offerPriceCtrl,
             hint: estTotal != null ? 'Estimate is ${formatJod(estTotal)}' : '0',
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          ),
+          DField(
+            label: 'Completion time, months',
+            controller: _offerMonthsCtrl,
+            hint: 'e.g. 10',
+            keyboardType: TextInputType.number,
+            helper: 'Clients compare this with other offers. It goes into the contract',
           ),
           DField(
             label: 'Message',

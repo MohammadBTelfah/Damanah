@@ -432,6 +432,7 @@ class ProjectService {
     required String projectId,
     required double price,
     String? message,
+    int? durationMonths,
   }) async {
     final token = await _mustToken();
     final uri =
@@ -443,7 +444,8 @@ class ProjectService {
           headers: _authHeaders(token, json: true),
           body: jsonEncode({
             "price": price,
-            "message": (message ?? "").trim()
+            "message": (message ?? "").trim(),
+            if (durationMonths != null) "durationMonths": durationMonths,
           }),
         )
         .timeout(const Duration(seconds: 30));

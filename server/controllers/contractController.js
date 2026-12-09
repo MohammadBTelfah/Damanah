@@ -128,18 +128,27 @@ async function issueContract(projectData, actor, body = {}) {
     finalMaterials = projectData.estimation.items.map((item) => `${item.name} (الكمية: ${item.quantity} ${item.unit || ""})`);
   }
 
+  // Completion time from the body, else the accepted offer; the end date follows from it
+  const durationMonths = body.durationMonths ?? projectData.acceptedOffer?.durationMonths ?? null;
+  const startDate = body.startDate ? new Date(body.startDate) : new Date();
+  let endDate = body.endDate ?? null;
+  if (!endDate && durationMonths) {
+    endDate = new Date(startDate);
+    endDate.setMonth(endDate.getMonth() + durationMonths);
+  }
+
   const newContract = await Contract.create({
     project: projectData._id,
     client: projectData.owner,
     contractor: projectData.contractor,
     agreedPrice,
-    durationMonths: body.durationMonths,
+    durationMonths,
     paymentTerms: body.paymentTerms || milestones.map((m) => `${m.title}: ${m.percent}%`).join("، "),
     projectDescription: body.projectDescription || projectData.description || "",
     materialsAndServices: finalMaterials,
     terms: body.terms,
-    startDate: body.startDate,
-    endDate: body.endDate,
+    startDate,
+    endDate,
     milestones,
     status: "active",
   });

@@ -21,6 +21,7 @@ const schemas = {
   offer: z.object({
     price: z.coerce.number().positive().max(100_000_000),
     message: text(1000).optional().default(""),
+    durationMonths: blankable(z.coerce.number().int().min(1).max(120)),
   }),
   contractorRef: z.object({ contractorId: objectId }),
   projectStatus: z.object({ status: z.enum(["completed", "cancelled"]) }),

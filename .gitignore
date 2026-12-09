@@ -8,6 +8,7 @@ client/**/.flutter-plugins-dependencies
 server/**/node_modules/
 server/**/.env
 server/seed-credentials.local.json
+server/claude-credentials.local.json
 
 # OS
 .DS_Store

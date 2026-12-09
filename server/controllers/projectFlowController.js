@@ -155,6 +155,7 @@ exports.createOffer = async (req, res) => {
     const { projectId } = req.params;
     const price = Number(req.body.price);
     const message = String(req.body.message ?? "").trim().slice(0, MAX_MESSAGE);
+    const durationMonths = req.body.durationMonths ?? null; // validated by the offer schema
 
     if (!Number.isFinite(price) || price <= 0 || price > MAX_PRICE) {
       return res.status(400).json({ message: "Enter a valid price" });
@@ -180,6 +181,7 @@ exports.createOffer = async (req, res) => {
       }
       existing.price = price;
       existing.message = message;
+      existing.durationMonths = durationMonths;
       existing.createdAt = new Date();
       await project.save();
       await logActivity({ project, user: req.user, action: "offer_updated", message: `${price} JOD` });
@@ -188,7 +190,7 @@ exports.createOffer = async (req, res) => {
       return res.status(200).json({ message: "Offer updated", project });
     }
 
-    project.offers.push({ contractor: req.user._id, price, message });
+    project.offers.push({ contractor: req.user._id, price, message, durationMonths });
     await project.save();
     await logActivity({ project, user: req.user, action: "offer_sent", message: `${price} JOD` });
     await notify(project.owner, "Client", "New offer received",
@@ -231,6 +233,7 @@ exports.acceptOffer = async (req, res) => {
       contractor: offer.contractor,
       price: offer.price,
       message: offer.message || "",
+      durationMonths: offer.durationMonths ?? null,
       offerId: offer._id,
       acceptedAt: new Date(),
     };
