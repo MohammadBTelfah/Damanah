@@ -31,7 +31,8 @@ app.use(helmet({
 // ============================================================
 
 app.use(cors({
-  origin: ['https://damanah-admin.vercel.app', 'http://localhost:3000'], // ضع رابط Vercel هنا
+  // Admin panel origins; set ADMIN_URL when the panel is hosted somewhere else
+  origin: [...new Set(['http://localhost:3000', 'https://damanah-admin.vercel.app', process.env.ADMIN_URL].filter(Boolean).map((u) => String(u).replace(/\/+$/, "")))],
   credentials: true
 }));
 app.use(require("./middleware/lang"));

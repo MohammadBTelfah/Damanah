@@ -55,7 +55,9 @@ async function sendVerificationEmailForAdmin(admin) {
   admin.emailVerificationExpires = Date.now() + 24 * 60 * 60 * 1000; // 24 hours
   await admin.save();
 
-  const verifyUrl = `${process.env.APP_URL}/admin/verify-email/${emailToken}`;
+  // The link opens the admin panel page, which calls the API to verify (ADMIN_URL, default: local panel)
+  const adminUrl = String(process.env.ADMIN_URL || "http://localhost:3000").replace(/\/+$/, "");
+  const verifyUrl = `${adminUrl}/admin/verify-email/${emailToken}`;
 
   await sendEmail({
     to: admin.email,
