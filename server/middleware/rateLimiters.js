@@ -37,6 +37,11 @@ exports.chatSendLimiter = make(60 * 1000, 30, "You are sending messages too fast
   keyGenerator: (req) => String(req.user?._id || rateLimit.ipKeyGenerator(req.ip)),
 });
 
+// Disputes: opening and replying, per user
+exports.disputeLimiter = make(60 * 60 * 1000, 30, "Too many dispute actions. Try again later.", {
+  keyGenerator: (req) => String(req.user?._id || rateLimit.ipKeyGenerator(req.ip)),
+});
+
 // Login: per IP + email, only failed attempts count
 exports.loginLimiter = make(15 * 60 * 1000, 10, "Too many login attempts. Try again in 15 minutes.", {
   skipSuccessfulRequests: true,

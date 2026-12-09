@@ -52,6 +52,19 @@ const schemas = {
     // control characters other than newline and tab are dropped
     text: z.string().transform((s) => s.replace(/[\u0000-\u0008\u000B-\u001F\u007F]/g, "").trim()).pipe(z.string().min(1, "Write a message").max(2000)),
   }),
+  disputeOpen: z.object({
+    projectId: objectId,
+    milestoneId: objectId.optional(),
+    reason: z.enum(["quality", "delay", "payment", "scope", "other"]),
+    description: z.string().transform((s) => s.replace(/[\u0000-\u0008\u000B-\u001F\u007F]/g, "").trim()).pipe(z.string().min(10, "Describe the problem in a few words").max(2000)),
+  }),
+  disputeComment: z.object({
+    text: z.string().transform((s) => s.replace(/[\u0000-\u0008\u000B-\u001F\u007F]/g, "").trim()).pipe(z.string().min(1, "Write a reply").max(2000)),
+  }),
+  disputeUpdate: z.object({
+    status: z.enum(["in_review", "resolved", "rejected"]),
+    resolution: z.string().transform((s) => s.replace(/[\u0000-\u0008\u000B-\u001F\u007F]/g, "").trim()).pipe(z.string().max(2000)).optional(),
+  }),
   estimatePreview: z.object({
     selections: z.array(z.object({ materialId: objectId, variantKey: text(60).min(1) })).min(1).max(60),
   }),

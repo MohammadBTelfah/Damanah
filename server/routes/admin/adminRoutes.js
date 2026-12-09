@@ -54,4 +54,16 @@ router.get("/pricing/history", pricing.getHistory);
 router.post("/pricing/reestimate", validate("reestimate"), pricing.reestimate);
 router.patch("/contractors/:id/status", updateContractorStatus);
 
+/* Dashboard and disputes */
+const { getDashboard } = require("../../controllers/adminDashboardController");
+const disputes = require("../../controllers/disputeController");
+const disputeId = (req, res, next) =>
+  /^[a-f\d]{24}$/i.test(req.params.id) ? next() : res.status(404).json({ message: "Dispute not found" });
+
+router.get("/dashboard", getDashboard);
+router.get("/disputes", disputes.adminList);
+router.get("/disputes/:id", disputeId, disputes.adminGet);
+router.patch("/disputes/:id", disputeId, validate("disputeUpdate"), disputes.adminUpdate);
+router.post("/disputes/:id/comments", disputeId, validate("disputeComment"), disputes.adminComment);
+
 module.exports = router;

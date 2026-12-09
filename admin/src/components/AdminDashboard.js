@@ -25,6 +25,8 @@ import MaterialsPage from "../components/MaterialsPage";
 import CostEstimator from "../components/CostEstimator";
 import PricingPage from "../components/PricingPage";
 import PriceChangeIcon from "@mui/icons-material/PriceChange";
+import GavelIcon from "@mui/icons-material/Gavel";
+import DisputesPage from "../components/DisputesPage";
 import AdminInactiveUsersPage from "../components/AdminInactiveUsersPage";
 const NAVIGATION = [
   {
@@ -61,6 +63,11 @@ const NAVIGATION = [
     segment: "pricing",
     title: "Pricing",
     icon: <PriceChangeIcon />,
+  },
+  {
+    segment: "disputes",
+    title: "Disputes",
+    icon: <GavelIcon />,
   },
   {
     segment: "cost-estimator",
@@ -120,6 +127,9 @@ function PageSwitch({ pathname, navigate }) {
   }
   if (pathname === "/pricing") {
     return <PricingPage />;
+  }
+  if (pathname === "/disputes") {
+    return <DisputesPage />;
   }
   if (pathname === "/cost-estimator") {
     return <CostEstimator />;

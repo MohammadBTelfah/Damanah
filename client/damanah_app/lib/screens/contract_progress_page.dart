@@ -5,6 +5,7 @@ import '../services/progress_service.dart';
 import '../services/session_service.dart';
 import '../widgets/auth_layout.dart';
 import '../widgets/rating.dart';
+import '../widgets/disputes_section.dart';
 import '../widgets/ui.dart';
 
 num _n(dynamic v) => v is num ? v : num.tryParse('${v ?? ''}') ?? 0;
@@ -207,6 +208,8 @@ class _ContractProgressPageState extends State<ContractProgressPage> {
                       const DSectionHeader('Stages'),
                       const SizedBox(height: DSpace.x3),
                       ..._stageList(),
+                      const SizedBox(height: DSpace.x8),
+                      DisputesSection(projectId: _projectId, stages: _stages, canReport: _isActive || _isCompleted),
                       if (_isCompleted) ...[
                         const SizedBox(height: DSpace.x8),
                         const DSectionHeader('Review'),

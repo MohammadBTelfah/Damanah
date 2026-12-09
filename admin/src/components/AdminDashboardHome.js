@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from "react";
-import axios from "axios";
+
 import {
   Box,
   Typography,
@@ -41,14 +41,18 @@ import {
   VerifiedUser
 } from "@mui/icons-material";
 
-import {
-  adminGetUsers,
-  adminGetPendingIdentities,
-  adminGetPendingContractors,
-} from "../Service/AdminDashboardApi";
+import { adminGetUsers, adminGetDashboard } from "../Service/AdminDashboardApi";
 
-// رابط API المواد (تأكد من البورت)
-const MATERIALS_API_URL = "http://localhost:5000/api/materials";
+const jod = (n) => `${Math.round(n || 0).toLocaleString("en-US")} JOD`;
+
+function timeAgo(at) {
+  const mins = Math.max(0, Math.round((Date.now() - new Date(at).getTime()) / 60000));
+  if (mins < 1) return "just now";
+  if (mins < 60) return `${mins} min ago`;
+  const hours = Math.round(mins / 60);
+  if (hours < 24) return `${hours} h ago`;
+  return `${Math.round(hours / 24)} d ago`;
+}
 
 // --- مكونات مساعدة (Sub-components) ---
 
@@ -159,79 +163,33 @@ export default function AdminDashboardHome({ navigate }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  const [stats, setStats] = useState({
-    totalUsers: 0,
-    totalMaterials: 0,
-    pendingContractors: 0,
-    steelPrice: 0
-  });
-  
+  const [counts, setCounts] = useState(null);
   const [rolesData, setRolesData] = useState([]);
   const [priceTrendData, setPriceTrendData] = useState([]);
-  
-  const tickerItems = [
-    { name: "Steel Rebar", price: stats.steelPrice || 540, change: 1.5 },
-    { name: "Cement", price: 98, change: -0.5 },
-    { name: "White Sand", price: 15, change: 0 },
-    { name: "Hollow Block 15cm", price: 0.45, change: 2.1 },
-  ];
-
-  const recentActivities = [
-    { text: "Admin Ahmad updated 'Steel' price", time: "10 mins ago", icon: <Edit fontSize="small" /> },
-    { text: "New Contractor Request: Al-Amal Co.", time: "1 hour ago", icon: <PersonAdd fontSize="small" /> },
-    { text: "System Backup Completed", time: "3 hours ago", icon: <History fontSize="small" /> },
-    { text: "Deleted Material 'Old Ceramic'", time: "5 hours ago", icon: <Inventory2 fontSize="small" /> },
-  ];
+  const [tickerItems, setTickerItems] = useState([]);
+  const [recentActivities, setRecentActivities] = useState([]);
 
   const loadDashboard = useCallback(async () => {
     setError("");
     setLoading(true);
     try {
-      const [users, , pendingCons] = await Promise.all([
-        adminGetUsers(),
-        adminGetPendingIdentities(),
-        adminGetPendingContractors(),
-      ]);
-
-      let materials = [];
-      let currentSteelPrice = 540;
-      try {
-        const matRes = await axios.get(MATERIALS_API_URL);
-        materials = matRes.data;
-        const steel = materials.find(m => m.name.toLowerCase().includes("steel") || m.name.includes("حديد"));
-        if (steel && steel.variants.length > 0) {
-            currentSteelPrice = steel.variants[0].pricePerUnit;
-        }
-      } catch (matErr) {
-        console.warn("Using default material data");
-      }
-
-      setStats({
-        totalUsers: users.length,
-        totalMaterials: materials.length,
-        pendingContractors: pendingCons.length,
-        steelPrice: currentSteelPrice
-      });
-
-      const clients = users.filter((u) => u.role === "client").length;
-      const contractors = users.filter((u) => u.role === "contractor").length;
-      const admins = users.filter((u) => u.role === "admin").length;
-      
+      const [dash, users] = await Promise.all([adminGetDashboard(), adminGetUsers()]);
+      const c = dash.counts;
+      setCounts(c);
+      setTickerItems(dash.ticker.map((t) => ({ name: t.name, price: t.price, change: t.changePct })));
+      setPriceTrendData(dash.priceTrend);
+      setRecentActivities(
+        dash.recent.map((r) => ({
+          text: r.text,
+          time: timeAgo(r.at),
+          icon: r.kind === "price" ? <Edit fontSize="small" /> : r.kind === "user" ? <PersonAdd fontSize="small" /> : <History fontSize="small" />,
+        }))
+      );
       setRolesData([
-        { name: "Clients", value: clients },
-        { name: "Contractors", value: contractors },
-        { name: "Admins", value: admins },
+        { name: "Clients", value: c.clients },
+        { name: "Contractors", value: c.contractors },
+        { name: "Admins", value: users.filter((u) => u.role === "admin").length },
       ]);
-
-      setPriceTrendData([
-        { name: 'Jan', steel: 520, cement: 90 },
-        { name: 'Feb', steel: 530, cement: 92 },
-        { name: 'Mar', steel: 525, cement: 91 },
-        { name: 'Apr', steel: 540, cement: 95 },
-        { name: 'May', steel: 535, cement: 98 },
-        { name: 'Jun', steel: currentSteelPrice, cement: 98 },
-      ]);
-
     } catch (e) {
       setError(e?.response?.data?.message || e?.message || "Failed to load dashboard");
     } finally {
@@ -260,7 +218,7 @@ export default function AdminDashboardHome({ navigate }) {
         <Typography sx={{ fontSize: 32, fontWeight: 900, mb: 2, letterSpacing: 1 }}>
             Business Overview
         </Typography>
-        <MarketTicker items={tickerItems} />
+        {tickerItems.length > 0 && <MarketTicker items={tickerItems} />}
       </Box>
 
       {error && <Alert severity="error" sx={{ mb: 3 }}>{error}</Alert>}
@@ -269,41 +227,59 @@ export default function AdminDashboardHome({ navigate }) {
       <Grid container spacing={3} justifyContent="center">
         
         {/* Row 1: KPI Cards */}
-        <Grid item xs={12} sm={6} md={3}>
-            <StatRow 
-                title="Total Users" 
-                value={stats.totalUsers} 
-                icon={<VerifiedUser />} 
-                trend={5} 
-            />
-        </Grid>
-        <Grid item xs={12} sm={6} md={3}>
-            <StatRow 
-                title="Total Materials" 
-                value={stats.totalMaterials} 
-                icon={<Inventory2 />} 
-                trend={12} 
-            />
-        </Grid>
-        <Grid item xs={12} sm={6} md={3}>
-            <StatRow 
-                title="Avg Steel Price" 
-                value={`${stats.steelPrice} JOD`} 
-                icon={<TrendingUp />} 
-            />
-        </Grid>
-        <Grid item xs={12} sm={6} md={3}>
-            <StatRow 
-                title="Pending Contractors" 
-                value={stats.pendingContractors} 
-                icon={<PersonAdd />} 
-                trend={stats.pendingContractors > 0 ? -stats.pendingContractors : 0}
-            />
-        </Grid>
+        {counts && (
+          <>
+            <Grid item xs={12} sm={6} md={3}>
+                <StatRow title="Users" value={counts.clients + counts.contractors} icon={<VerifiedUser />} />
+            </Grid>
+            <Grid item xs={12} sm={6} md={3}>
+                <StatRow title="Projects" value={Object.values(counts.projects).reduce((s, n) => s + n, 0)} icon={<Inventory2 />} />
+            </Grid>
+            <Grid item xs={12} sm={6} md={3}>
+                <StatRow title="Active contracts" value={counts.activeContracts} icon={<TrendingUp />} />
+            </Grid>
+            <Grid item xs={12} sm={6} md={3}>
+                <StatRow title="Pending contractors" value={counts.pendingContractors} icon={<PersonAdd />} />
+            </Grid>
+
+            <Grid item xs={12} md={8}>
+                <CardShell title="Projects by status">
+                    <Box display="flex" flexWrap="wrap" gap={4}>
+                        {[["Draft", "draft"], ["Open for offers", "open"], ["In progress", "in_progress"], ["Completed", "completed"], ["Cancelled", "cancelled"]].map(([label, key]) => (
+                            <Box key={key}>
+                                <Typography sx={{ opacity: 0.7, fontSize: 13, color: "#ddd" }}>{label}</Typography>
+                                <Typography sx={{ fontSize: 26, fontWeight: 700, color: "#fff" }}>{counts.projects[key]}</Typography>
+                            </Box>
+                        ))}
+                        <Box>
+                            <Typography sx={{ opacity: 0.7, fontSize: 13, color: "#ddd" }}>Offers sent</Typography>
+                            <Typography sx={{ fontSize: 26, fontWeight: 700, color: "#fff" }}>{counts.offers}</Typography>
+                        </Box>
+                    </Box>
+                </CardShell>
+            </Grid>
+            <Grid item xs={12} md={4}>
+                <CardShell title="Contracts">
+                    <Typography sx={{ opacity: 0.7, fontSize: 13, color: "#ddd" }}>Total value (active and completed)</Typography>
+                    <Typography sx={{ fontSize: 26, fontWeight: 700, color: "#fff" }}>{jod(counts.contractValue)}</Typography>
+                    <Typography sx={{ opacity: 0.7, fontSize: 13, color: "#ddd", mt: 1 }}>Paid so far</Typography>
+                    <Typography sx={{ fontSize: 20, fontWeight: 600, color: "#fff" }}>{jod(counts.paidValue)}</Typography>
+                    <Button
+                      sx={{ mt: 2, alignSelf: "flex-start" }}
+                      variant={counts.openDisputes ? "contained" : "outlined"}
+                      color={counts.openDisputes ? "warning" : "inherit"}
+                      onClick={() => navigate("/disputes")}
+                    >
+                        {counts.openDisputes ? `${counts.openDisputes} open disputes` : "No open disputes"}
+                    </Button>
+                </CardShell>
+            </Grid>
+          </>
+        )}
 
         {/* Row 2: Charts & Activity */}
         <Grid item xs={12} lg={8}>
-            <CardShell title="Market Price Trends (6 Months)">
+            <CardShell title="Steel and cement prices" sub="Average of all variants at each month end, from the price history">
                 <Box height={320} width="100%">
                   <ResponsiveContainer width="100%" height="100%">
                       <AreaChart data={priceTrendData} margin={{ top: 10, right: 30, left: 0, bottom: 0 }}>
@@ -325,8 +301,8 @@ export default function AdminDashboardHome({ navigate }) {
                             itemStyle={{ color: '#fff' }}
                           />
                           <Legend />
-                          <Area type="monotone" dataKey="steel" stroke="#8884d8" strokeWidth={3} fillOpacity={1} fill="url(#colorSteel)" name="Steel Price" />
-                          <Area type="monotone" dataKey="cement" stroke="#82ca9d" strokeWidth={3} fillOpacity={1} fill="url(#colorCement)" name="Cement Price" />
+                          <Area type="monotone" dataKey="steel" stroke="#8884d8" strokeWidth={3} fillOpacity={1} fill="url(#colorSteel)" name="Steel (JOD/t)" connectNulls />
+                          <Area type="monotone" dataKey="cement" stroke="#82ca9d" strokeWidth={3} fillOpacity={1} fill="url(#colorCement)" name="Cement" connectNulls />
                       </AreaChart>
                   </ResponsiveContainer>
                 </Box>
@@ -336,6 +312,7 @@ export default function AdminDashboardHome({ navigate }) {
         <Grid item xs={12} lg={4}>
             <CardShell title="Recent Activity">
                 <List sx={{ width: '100%', bgcolor: 'transparent' }}>
+                    {recentActivities.length === 0 && <Typography sx={{ opacity: 0.6, fontSize: 14 }}>Nothing yet</Typography>}
                     {recentActivities.map((act, idx) => (
                         <React.Fragment key={idx}>
                             <ListItem alignItems="flex-start" sx={{ px: 0 }}>

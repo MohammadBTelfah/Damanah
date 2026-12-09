@@ -30,3 +30,9 @@ export async function adminGetUserById(role, id) {
   const res = await adminApi.get(`${ADMIN}/users/${role}/${id}`);
   return res.data;
 }
+
+// Platform figures, price trend, ticker and recent activity in one call
+export async function adminGetDashboard() {
+  const res = await adminApi.get(`${ADMIN}/dashboard`);
+  return res.data;
+}
