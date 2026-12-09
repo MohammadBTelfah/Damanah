@@ -127,36 +127,29 @@ class ProjectService {
     final token = await _mustToken();
     final uri = Uri.parse(ApiConfig.join("/api/projects"));
 
-    // ✅ التعديل الجوهري: إعادة هيكلة البيانات لتطابق الـ Schema في السيرفر
-    // هذا يضمن أن الأرقام التي أدخلتها (أو استخرجها الـ AI) لا تضيع وتتحول لأصفار
+    // نبعت كل بيانات الـ AI (المحيط الخارجي، مساحة الشبابيك، المناور، الغرف...)
+    // مع القيم اللي راجعها المستخدم فوقها. السيرفر بيوحّد الأسماء (utils/planAnalysis.js).
     Map<String, dynamic>? formattedAnalysis;
     if (planAnalysis != null) {
-      formattedAnalysis = {
-        "totalArea": area, // نأخذ المساحة المراجعة يدوياً
-        "floors": floors, // نأخذ عدد الطوابق المراجع يدوياً
-        "wallPerimeterLinear": planAnalysis["wallPerimeter"] ??
-            planAnalysis["wallPerimeterLinear"] ??
-            0,
-        "ceilingHeight": planAnalysis["ceilingHeight"] ?? 3.0,
-        "rooms": planAnalysis["rooms"] ?? 0,
-        "bathrooms": planAnalysis["bathrooms"] ?? 0,
-        "openings": {
-          "windows": {
-            "count": planAnalysis["windowsCount"] ??
-                planAnalysis["openings"]?["windows"]?["count"] ??
-                0
-          },
-          "internalDoors": {
-            "count": planAnalysis["internalDoorsCount"] ??
-                planAnalysis["openings"]?["internalDoors"]?["count"] ??
-                0
-          },
-          "voids": {
-            "totalVoidArea":
-                planAnalysis["openings"]?["voids"]?["totalVoidArea"] ?? 0
-          }
+      formattedAnalysis = Map<String, dynamic>.from(planAnalysis);
+      formattedAnalysis["totalArea"] = area;
+      formattedAnalysis["floors"] = floors;
+
+      // طول الجدران اللي عدّله المستخدم يغلب على قيمة الـ AI
+      final userWalls = planAnalysis["wallPerimeter"];
+      if (userWalls != null) formattedAnalysis["wallPerimeterLinear"] = userWalls;
+
+      // إذا المستخدم غيّر عدد الشبابيك، مساحة الـ AI ما عادت صحيحة
+      final openings = planAnalysis["openings"];
+      if (openings is Map) {
+        final o = Map<String, dynamic>.from(openings);
+        final w = o["windows"];
+        final userCount = planAnalysis["windowsCount"];
+        if (w is Map && userCount != null && w["count"] != userCount) {
+          o["windows"] = {"count": userCount};
         }
-      };
+        formattedAnalysis["openings"] = o;
+      }
     }
 
     final body = {

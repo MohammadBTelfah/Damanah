@@ -19,8 +19,9 @@ const projectSchema = new mongoose.Schema(
     description: { type: String, default: "" },
     location: { type: String, default: "" },
 
-    area: { type: Number },
+    area: { type: Number }, // مساحة الطابق الواحد (م²)
     floors: { type: Number },
+    plotArea: { type: Number, default: null }, // مساحة الأرض (لحساب الانترلوك)
     finishingLevel: { type: String, default: "basic" },
 
     buildingType: {
@@ -40,35 +41,8 @@ const projectSchema = new mongoose.Schema(
 
     planFile: { type: String, default: null },
 
-    planAnalysis: {
-      totalArea: Number,
-      floors: Number,
-      rooms: Number,
-      bathrooms: Number,
-      
-      wallPerimeterLinear: { type: Number, default: 0 }, // إجمالي طول الجدران
-      ceilingHeight: { type: Number, default: 3.0 },      // ارتفاع السقف الصافي
-      
-      openings: {
-        windows: {
-          count: { type: Number, default: 0 },
-          estimatedTotalArea: { type: Number, default: 0 }
-        },
-        internalDoors: {
-          count: { type: Number, default: 0 }
-        },
-        entranceDoors: {
-          count: { type: Number, default: 0 }
-        },
-        voids: { // الفتحات المفقودة (المناور/المنور)
-          count: { type: Number, default: 0 },
-          totalVoidArea: { type: Number, default: 0 },
-          voidPerimeter: { type: Number, default: 0 }
-        }
-      },
-      confidence: Number,
-      notes: [String]
-    },
+    // شكل موحّد من utils/planAnalysis.js (normalizePlanAnalysis)
+    planAnalysis: { type: mongoose.Schema.Types.Mixed, default: null },
 
     // =============================
     // Program Estimation (مرجع فقط)
@@ -84,6 +58,8 @@ const projectSchema = new mongoose.Schema(
           materialId: String,
           variantKey: String,
           variantLabel: String, // أضفته لضمان عرض اسم النوع (Basic/Premium)
+          category: String,
+          basis: String, // طريقة الحساب (للعرض والتدقيق)
         },
       ],
       totalCost: { type: Number, default: 0 },

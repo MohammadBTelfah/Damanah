@@ -1,85 +1,82 @@
 // utils/plan_vision.js
+// Reads a floor-plan IMAGE with an OpenAI vision model and returns raw take-off data.
+// The output keys stay compatible with the Flutter app; utils/planAnalysis.js
+// normalizes them for the BOQ engine.
 const OpenAI = require("openai");
 
-const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
+// Model is configurable; gpt-4o reads dimension strings far more reliably than gpt-4o-mini.
+const VISION_MODEL = process.env.OPENAI_VISION_MODEL || "gpt-4o";
 
-/**
- * تحليل مخطط الأرضية باستخدام OpenAI Vision
- * تم التحديث ليعمل بمنطق Quantity Surveyor (حاصر كميات) محترف
- * يشمل الآن حساب الفتحات المفقودة (Voids) وارتفاعات السقف والمحيط الطولي
- */
-async function analyzeFloorPlanImage(imageUrl) {
-  const prompt = `
-You are a professional Senior Architect and Quantity Surveyor. 
-Analyze this floor plan image to provide data for a precise Bill of Quantities (BOQ).
-
-STRICT INSTRUCTIONS:
-1. QUANTITY TAKEOFF: Count every visible window symbol (double lines) and door swing.
-2. GEOMETRY: Look for written dimensions (e.g., 4.20x6.00). If missing, use the drawing scale (e.g., 1:112.36) to estimate.
-3. PERIMETER: Calculate the total linear meters of ALL walls (external and internal).
-4. AREAS: Identify specific areas for: Tiles (floor), Paint (walls + ceiling), and Waterproofing (bathrooms/roof).
-5. VOIDS & OPENINGS (IMPORTANT): Identify areas labeled 'OPEN', 'VOID', or shafts. 
-   - Calculate their area to subtract from flooring/slabs.
-   - Calculate their perimeter to add to wall finishes/painting.
-
-Return ONLY a JSON object with this structure:
-{
-  "totalArea": number|null,
-  "netFlooringArea": number|null, // Area after subtracting voids
-  "wallPerimeterLinear": number|null, // Total length of all walls including perimeter of voids
-  "ceilingHeightDefault": number|null, // Look for section notes or typical 3.0m
-  "openings": {
-    "windows": { "count": number, "estimatedTotalArea": number },
-    "internalDoors": { "count": number },
-    "entranceDoors": { "count": number },
-    "voids": { "count": number, "totalVoidArea": number, "voidPerimeter": number } // الفتحات المفقودة مثل المناور
-  },
-  "rooms": [
-    {"name": string, "area": number|null, "type": "wet|dry"}
-  ],
-  "structuralElements": {
-    "columnsCount": number|null,
-    "hasStaircase": boolean
-  },
-  "confidence": number,
-  "notes": string[]
+let client = null;
+function getClient() {
+  if (!client) client = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
+  return client;
 }
 
-Rules:
-- If a total area is explicitly written (e.g., 314.80 m²), prioritize it.
-- "type": "wet" refers to bathrooms/kitchens for plumbing calculations.
-- STRICT JSON only. No extra text.
+const PROMPT = `
+You are a senior quantity surveyor doing a take-off from ONE architectural floor plan (typical floor).
+Work only from what is drawn and written on the plan. Never invent values: use null when unknown.
+
+Method:
+1. Read every written dimension (e.g. 4.20, 6.00, 420, 4.20x6.00). Detect the unit (m or cm) and convert to metres.
+2. Rooms: list every space with its name as written and its area (written area, or length x width from dimensions).
+   type = "wet" for bathrooms, WC, kitchens, laundry; otherwise "dry".
+3. totalArea: the gross floor area INCLUDING walls. If a total (e.g. "314.80 m2") is written, use it.
+   Otherwise compute it from the overall outer dimensions.
+4. externalPerimeter: length of the outer outline of the building in metres (from overall dimensions).
+5. wallPerimeterLinear: total length of ALL wall centre-lines, external + internal, in metres.
+6. Windows: count every window symbol; estimatedTotalArea = sum of (width x height) in m²,
+   using the written window widths and height 1.5 m when the height is not written.
+7. Doors: count internal doors (door swings inside the unit) and entrance doors separately.
+8. Voids / light wells / shafts marked OPEN, VOID, منور: count, total area and their perimeter.
+9. ceilingHeightDefault: only if written on the plan (section note), otherwise null.
+10. Self-check: the sum of room areas should be 80–92% of totalArea (walls take the rest).
+    If not, re-read the dimensions; put any doubt in notes and lower confidence.
+
+Return ONLY this JSON object:
+{
+  "totalArea": number|null,
+  "externalPerimeter": number|null,
+  "wallPerimeterLinear": number|null,
+  "ceilingHeightDefault": number|null,
+  "rooms": [{ "name": string, "area": number|null, "type": "wet"|"dry" }],
+  "bathrooms": number|null,
+  "kitchens": number|null,
+  "openings": {
+    "windows": { "count": number|null, "estimatedTotalArea": number|null },
+    "internalDoors": { "count": number|null },
+    "entranceDoors": { "count": number|null },
+    "voids": { "count": number, "totalVoidArea": number, "voidPerimeter": number }
+  },
+  "structuralElements": { "columnsCount": number|null, "hasStaircase": boolean },
+  "confidence": number,   // 0..1
+  "notes": string[]
+}
 `;
 
+async function analyzeFloorPlanImage(imageUrl) {
   try {
-    const response = await openai.chat.completions.create({
-      model: "gpt-4o-mini", 
+    const response = await getClient().chat.completions.create({
+      model: VISION_MODEL,
+      temperature: 0,
       messages: [
         {
           role: "user",
           content: [
-            { type: "text", text: prompt },
-            {
-              type: "image_url",
-              image_url: {
-                url: imageUrl,
-                detail: "high" // ✅ إجبار الموديل على قراءة التفاصيل الدقيقة مثل رموز الشبابيك والمناور
-              },
-            },
+            { type: "text", text: PROMPT },
+            { type: "image_url", image_url: { url: imageUrl, detail: "high" } },
           ],
         },
       ],
-      response_format: { type: "json_object" }, 
-      max_tokens: 1500, // زيادة عدد التوكينات للسماح بتفصيل الغرف والفتحات
+      response_format: { type: "json_object" },
+      max_tokens: 2500,
     });
 
-    const outText = response.choices[0].message.content;
-    return JSON.parse(outText);
-
+    return JSON.parse(response.choices[0].message.content);
   } catch (e) {
     console.error("Vision Analysis Error:", e);
     throw new Error("Failed to analyze plan image: " + e.message);
   }
 }
 
-module.exports = { analyzeFloorPlanImage };
+module.exports = { analyzeFloorPlanImage, VISION_MODEL };

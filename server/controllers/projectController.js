@@ -5,6 +5,7 @@ const Notification = require("../models/Notification");
 const generateContractPdf = require("../utils/pdf/generateContractPdf");
 
 const { generateBoqForProject } = require("../utils/boq");
+const { normalizePlanAnalysis } = require("../utils/planAnalysis");
 const { analyzeFloorPlanImage } = require("../utils/plan_vision");
 // ✅ التصحيح: استدعاء ملف الكونفيج مباشرة
 const cloudinary = require("../config/cloudinaryConfig");
@@ -27,40 +28,6 @@ function toDouble(v) {
   const n = Number(v);
   if (!Number.isFinite(n)) return null;
   return n;
-}
-
-function sanitizePlanAnalysis(planAnalysis) {
-  if (!planAnalysis || typeof planAnalysis !== "object") return undefined;
-  const a = { ...planAnalysis };
-  if (a.totalArea !== undefined) {
-    const d = toDouble(a.totalArea);
-    if (d !== null) a.totalArea = d;
-  }
-  if (a.floors !== undefined) {
-    const n = toInt(a.floors);
-    if (n !== null) a.floors = n;
-  }
-  if (Array.isArray(a.rooms)) {
-    a.roomsDetails = a.rooms;
-    a.rooms = a.rooms.length;
-  } else if (a.rooms && typeof a.rooms === "object") {
-    a.roomsDetails = [a.rooms];
-    a.rooms = 1;
-  } else if (a.rooms !== undefined) {
-    const n = toInt(a.rooms);
-    if (n !== null) a.rooms = n;
-  }
-  if (Array.isArray(a.bathrooms)) {
-    a.bathroomsDetails = a.bathrooms;
-    a.bathrooms = a.bathrooms.length;
-  } else if (a.bathrooms && typeof a.bathrooms === "object") {
-    a.bathroomsDetails = [a.bathrooms];
-    a.bathrooms = 1;
-  } else if (a.bathrooms !== undefined) {
-    const n = toInt(a.bathrooms);
-    if (n !== null) a.bathrooms = n;
-  }
-  return a;
 }
 
 function getBaseUrl(req) {
@@ -116,6 +83,7 @@ exports.createProject = async (req, res) => {
       finishingLevel,
       buildingType,
       planAnalysis,
+      plotArea,
     } = req.body;
 
     if (!title || String(title).trim().length === 0) {
@@ -154,10 +122,8 @@ exports.createProject = async (req, res) => {
       safeBuildingType = "House";
     }
 
-    const safePlanAnalysis =
-      typeof sanitizePlanAnalysis === "function"
-        ? sanitizePlanAnalysis(planAnalysis)
-        : planAnalysis;
+    const safePlanAnalysis = normalizePlanAnalysis(planAnalysis);
+    const plotNum = Number(plotArea);
 
     const project = new Project({
       owner: req.user._id,
@@ -169,6 +135,7 @@ exports.createProject = async (req, res) => {
       finishingLevel: safeLevel,
       buildingType: safeBuildingType, // ✅ سيحفظ القيمة الصحيحة الآن
       planAnalysis: safePlanAnalysis,
+      plotArea: Number.isFinite(plotNum) && plotNum > 0 ? plotNum : null,
       status: "draft",
     });
 
@@ -688,22 +655,24 @@ exports.estimateProject = async (req, res) => {
     // ✅ التعديل الجوهري: تحديث بيانات المشروع بالقيم المعمارية الجديدة القادمة من الفرونت اند
     // لضمان أن دالة generateBoqForProject تستخدم أحدث الأرقام (المحيط، الارتفاع، إلخ)
     if (req.body.planAnalysis) {
-      // ندمج البيانات الجديدة مع التحليل الموجود مسبقاً
-      project.planAnalysis = {
-        ...project.planAnalysis,
-        ...req.body.planAnalysis,
-        // نضمن تحديث الحقول الحساسة للحسابات
-        wallPerimeterLinear: req.body.planAnalysis.wallPerimeter || project.planAnalysis.wallPerimeterLinear,
-        ceilingHeight: req.body.planAnalysis.ceilingHeight || project.planAnalysis.ceilingHeight
+      // القيم اللي عدّلها المستخدم (غير الفارغة) بتغلب على المحفوظة
+      const base = normalizePlanAnalysis(project.planAnalysis) || {};
+      const upd = normalizePlanAnalysis(req.body.planAnalysis) || {};
+      const merge = (a, b) => {
+        const out = { ...a };
+        for (const [k, v] of Object.entries(b)) {
+          if (v === null || v === undefined || (Array.isArray(v) && v.length === 0)) continue;
+          out[k] = v && typeof v === "object" && !Array.isArray(v) ? merge(a[k] || {}, v) : v;
+        }
+        return out;
       };
-      
-      // تحديث الحقول الأساسية إذا تم تعديلها في Step 2
-      if (req.body.area) project.area = req.body.area;
-      if (req.body.floors) project.floors = req.body.floors;
-      
-      // وسم المشروع بأنه تم تعديله يدوياً لضمان الدقة
-      project.markModified('planAnalysis');
+      project.planAnalysis = merge(base, upd);
+      project.markModified("planAnalysis");
     }
+    const num = (v) => (Number.isFinite(Number(v)) && Number(v) > 0 ? Number(v) : null);
+    if (num(req.body.area)) project.area = num(req.body.area);
+    if (num(req.body.floors)) project.floors = Math.round(num(req.body.floors));
+    if (num(req.body.plotArea)) project.plotArea = num(req.body.plotArea);
 
     // استدعاء محرك الحسابات المطور
     const estimation = await generateBoqForProject(project, { 
@@ -727,6 +696,9 @@ exports.estimateProject = async (req, res) => {
     });
   } catch (err) {
     console.error("estimateProject error:", err);
+    if (/Floor area is required/.test(err.message)) {
+      return res.status(400).json({ message: err.message });
+    }
     return res
       .status(500)
       .json({ message: "Estimate failed", error: err.message });

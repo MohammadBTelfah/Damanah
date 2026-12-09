@@ -18,17 +18,19 @@ const v = (key, label, pricePerUnit) => ({ key, label, pricePerUnit, quantityPer
 
 // Names must contain the keywords utils/boq.js matches on.
 const MATERIALS = [
-  { name: "Cement - أسمنت", unit: "Ton", variants: [v("local", "Local", 95), v("sulfate", "Sulfate resistant", 110)] },
-  { name: "Steel Rebar - حديد", unit: "Ton", variants: [v("local", "Local", 540), v("imported", "Imported", 600)] },
-  { name: "Hollow Block - طوب", unit: "Piece", variants: [v("b15", "15 cm", 0.35), v("b20", "20 cm", 0.45)] },
-  { name: "Porcelain Tiles - بورسلان", unit: "m2", variants: [v("basic", "Basic", 8), v("medium", "Medium", 12), v("premium", "Premium", 18)] },
-  { name: "Paint - دهان", unit: "Gallon", variants: [v("basic", "Basic", 12), v("medium", "Medium", 18), v("premium", "Premium", 25)] },
-  { name: "Internal Door - أبواب داخلية", unit: "Piece", variants: [v("basic", "MDF", 120), v("medium", "Semi-solid", 180), v("premium", "Solid wood", 250)] },
-  { name: "Aluminum Windows - شبابيك", unit: "m2", variants: [v("basic", "Basic", 45), v("medium", "Thermal break", 65), v("premium", "Premium", 90)] },
-  { name: "Stone Cladding - حجر", unit: "m2", variants: [v("basic", "Machine cut", 18), v("medium", "Mattabeh", 25), v("premium", "Hand dressed", 35)] },
-  { name: "Roof Insulation - عزل أسطح", unit: "m2", variants: [v("basic", "Bitumen", 4), v("premium", "Membrane + foam", 6)] },
-  { name: "Interlock - انترلوك", unit: "m2", variants: [v("basic", "6 cm", 7), v("premium", "8 cm", 10)] },
-  { name: "Water Tank - خزانات", unit: "Piece", variants: [v("basic", "2 m3 plastic", 120), v("premium", "3 m3 steel", 180)] },
+  { category: "readymix", name: "Ready-mix Concrete - باطون جاهز", unit: "m3", variants: [v("b250", "B250", 52), v("b300", "B300", 56)] },
+  { category: "cement", name: "Cement - أسمنت", unit: "Ton", variants: [v("local", "Local", 95), v("sulfate", "Sulfate resistant", 110)] },
+  { category: "steel", name: "Steel Rebar - حديد", unit: "Ton", variants: [v("local", "Local", 540), v("imported", "Imported", 600)] },
+  { category: "hollow_block", name: "Hollow Block - طوب", unit: "Piece", variants: [v("b10", "10 cm", 0.3), v("b15", "15 cm", 0.35), v("b20", "20 cm", 0.45)] },
+  { category: "slab_block", name: "Slab Block - طوب هوردي", unit: "Piece", variants: [v("b25", "25 cm", 0.55), v("eps", "EPS foam", 0.9)] },
+  { category: "porcelain", name: "Porcelain Tiles - بورسلان", unit: "m2", variants: [v("basic", "Basic", 8), v("medium", "Medium", 12), v("premium", "Premium", 18)] },
+  { category: "paint", name: "Paint - دهان", unit: "Gallon", variants: [v("basic", "Basic", 12), v("medium", "Medium", 18), v("premium", "Premium", 25)] },
+  { category: "internal_door", name: "Internal Door - أبواب داخلية", unit: "Piece", variants: [v("basic", "MDF", 120), v("medium", "Semi-solid", 180), v("premium", "Solid wood", 250)] },
+  { category: "windows", name: "Aluminum Windows - شبابيك", unit: "m2", variants: [v("basic", "Basic", 45), v("medium", "Thermal break", 65), v("premium", "Premium", 90)] },
+  { category: "stone", name: "Stone Cladding - حجر", unit: "m2", variants: [v("basic", "Machine cut", 18), v("medium", "Mattabeh", 25), v("premium", "Hand dressed", 35)] },
+  { category: "roof_insulation", name: "Roof Insulation - عزل أسطح", unit: "m2", variants: [v("basic", "Bitumen", 4), v("premium", "Membrane + foam", 6)] },
+  { category: "interlock", name: "Interlock - انترلوك", unit: "m2", variants: [v("basic", "6 cm", 7), v("premium", "8 cm", 10)] },
+  { category: "water_tank", name: "Water Tank - خزانات", unit: "Piece", variants: [v("basic", "2 m3 plastic", 120), v("premium", "3 m3 steel", 180)] },
 ];
 
 const ACCOUNTS = [
