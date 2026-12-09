@@ -186,7 +186,8 @@ exports.getAllUsers = async (req, res) => {
 
     return res.json(result);
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    console.error("adminController:", err);
+    res.status(500).json({ message: "Server error" });
   }
 };
 
@@ -207,7 +208,8 @@ exports.getUserById = async (req, res) => {
 
     res.json(out);
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    console.error("adminController:", err);
+    res.status(500).json({ message: "Server error" });
   }
 };
 
@@ -218,38 +220,9 @@ exports.updateUserByAdmin = async (req, res) => {
     const Model = getModelByRole(role);
     if (!Model) return res.status(400).json({ message: "Invalid role" });
 
-    const updates = { ...req.body };
-
-    // ✅ ممنوعات عامة
-    delete updates.password;
-    delete updates.resetPasswordToken;
-    delete updates.resetPasswordExpires;
-
-    // ✅ ممنوع العبث بالتفعيل/التوكن
-    delete updates.emailVerified;
-    delete updates.emailVerificationToken;
-    delete updates.emailVerificationExpires;
-
-    // ✅ ممنوعات عامة أخرى
-    delete updates._id;
-    delete updates.role;
-
-    // ✅ الأدمن ما عنده هوية/مقاول
-    if (role === "admin") {
-      delete updates.identityDocument;
-      delete updates.identityStatus;
-      delete updates.nationalId;
-      delete updates.nationalIdConfidence;
-      delete updates.identityExtractedAt;
-      delete updates.contractorDocument;
-      delete updates.contractorStatus;
-    }
-
-    // ✅ العميل ما عنده حقول مقاول
-    if (role === "client") {
-      delete updates.contractorDocument;
-      delete updates.contractorStatus;
-    }
+    // Only these fields can be changed here (allowlist; validated by zod)
+    const updates = {};
+    for (const k of ["name", "email", "phone"]) if (req.body[k] !== undefined) updates[k] = req.body[k];
 
     // ✅ تحقق uniqueness عند تعديل email/phone
     if (updates.email || updates.phone) {
@@ -271,7 +244,8 @@ exports.updateUserByAdmin = async (req, res) => {
 
     res.json({ message: "User updated", user: out });
   } catch (err) {
-    res.status(err.statusCode || 500).json({ error: err.message });
+    console.error("adminController:", err);
+    res.status(err.statusCode || 500).json({ message: err.statusCode ? err.message : "Server error" });
   }
 };
 
@@ -293,7 +267,8 @@ exports.deleteUserByAdmin = async (req, res) => {
 
     res.json({ message: "User deleted" });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    console.error("adminController:", err);
+    res.status(500).json({ message: "Server error" });
   }
 };
 
@@ -320,7 +295,8 @@ exports.toggleUserActiveStatus = async (req, res) => {
 
     res.json({ message: "User active status updated", user: out });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    console.error("adminController:", err);
+    res.status(500).json({ message: "Server error" });
   }
 };
 
@@ -350,7 +326,8 @@ exports.getPendingIdentities = async (req, res) => {
 
     res.json(mapped);
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    console.error("adminController:", err);
+    res.status(500).json({ message: "Server error" });
   }
 };
 
@@ -401,7 +378,8 @@ exports.updateIdentityStatus = async (req, res) => {
 
     return res.json({ message: "Identity status updated", user });
   } catch (err) {
-    return res.status(500).json({ error: err.message });
+    console.error("adminController:", err);
+    return res.status(500).json({ message: "Server error" });
   }
 };
 
@@ -440,7 +418,8 @@ exports.getUserIdentityDetails = async (req, res) => {
 
     res.json(out);
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    console.error("adminController:", err);
+    res.status(500).json({ message: "Server error" });
   }
 };
 
@@ -462,7 +441,8 @@ exports.getPendingContractors = async (req, res) => {
 
     res.json(mapped);
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    console.error("adminController:", err);
+    res.status(500).json({ message: "Server error" });
   }
 };
 
@@ -501,7 +481,8 @@ exports.updateContractorStatus = async (req, res) => {
 
     res.json({ message: "Contractor status updated", contractor: out });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    console.error("adminController:", err);
+    res.status(500).json({ message: "Server error" });
   }
 };
 /* ===================== Inactive Accounts ===================== */
@@ -541,7 +522,8 @@ exports.getInactiveUsers = async (req, res) => {
 
     return res.json(result);
   } catch (err) {
-    return res.status(500).json({ error: err.message });
+    console.error("adminController:", err);
+    return res.status(500).json({ message: "Server error" });
   }
 };
 
@@ -575,6 +557,7 @@ exports.activateUserManually = async (req, res) => {
 
     return res.json({ message: "Account activated & email verified", user: out });
   } catch (err) {
-    return res.status(500).json({ error: err.message });
+    console.error("adminController:", err);
+    return res.status(500).json({ message: "Server error" });
   }
 };

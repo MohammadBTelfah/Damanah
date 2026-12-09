@@ -152,7 +152,7 @@ module.exports = async function generateContractPdf(contract, absPdfPath) {
   const html = compiled(data);
 
   const browser = await puppeteer.launch({
-    headless: "new",
+    headless: true,
     args: ["--no-sandbox", "--disable-setuid-sandbox", "--disable-dev-shm-usage", "--disable-gpu"],
   });
   try {

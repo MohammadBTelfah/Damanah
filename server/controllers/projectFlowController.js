@@ -11,6 +11,7 @@
 //   completed, cancelled: final
 // =====================================================================
 const mongoose = require("mongoose");
+const { forContractor } = require("../utils/projectView");
 const Project = require("../models/Project");
 const Contract = require("../models/Contract");
 const Contractor = require("../models/Contractor");
@@ -187,7 +188,7 @@ exports.createOffer = async (req, res) => {
       await logActivity({ project, user: req.user, action: "offer_updated", message: `${price} JOD` });
       await notify(project.owner, "Client", "Offer updated",
         `A contractor updated their offer on "${project.title}".`, "offer_created", project._id);
-      return res.status(200).json({ message: "Offer updated", project });
+      return res.status(200).json({ message: "Offer updated", project: forContractor(project, req.user._id) });
     }
 
     project.offers.push({ contractor: req.user._id, price, message, durationMonths });
@@ -195,7 +196,7 @@ exports.createOffer = async (req, res) => {
     await logActivity({ project, user: req.user, action: "offer_sent", message: `${price} JOD` });
     await notify(project.owner, "Client", "New offer received",
       `A contractor submitted an offer on "${project.title}".`, "offer_created", project._id);
-    return res.status(201).json({ message: "Offer submitted", project });
+    return res.status(201).json({ message: "Offer submitted", project: forContractor(project, req.user._id) });
   } catch (err) {
     console.error("createOffer error:", err);
     return res.status(500).json({ message: "Offer failed" });
@@ -362,7 +363,7 @@ exports.updateProjectStatus = async (req, res) => {
     if (!same(project.contractor, req.user._id)) {
       return res.status(403).json({ message: "Only the assigned contractor can change the status" });
     }
-    if (project.status === next) return res.json({ message: "Status unchanged", project });
+    if (project.status === next) return res.json({ message: "Status unchanged", project: forContractor(project, req.user._id) });
 
     const allowed = CONTRACTOR_TRANSITIONS[project.status] || [];
     if (!allowed.includes(next)) {
@@ -391,7 +392,7 @@ exports.updateProjectStatus = async (req, res) => {
     await logActivity({ project, contract, user: req.user, action: `project_${next}` });
     if (next === "completed") await Contractor.updateOne({ _id: project.contractor }, { $inc: { completedProjects: 1 } });
 
-    return res.json({ message: "Status updated", project });
+    return res.json({ message: "Status updated", project: forContractor(project, req.user._id) });
   } catch (err) {
     console.error("updateProjectStatus error:", err);
     return res.status(500).json({ message: "Status update failed" });

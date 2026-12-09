@@ -45,6 +45,18 @@ const offerOf = (p, name) => p.offers.find((o) => o.contractor?.name === name);
   check("c2 offers", (await call("POST", `/api/projects/${pid}/offers`, c2, { price: 28000 })).s, [201]);
   check("c1 updates own offer", (await call("POST", `/api/projects/${pid}/offers`, c1, { price: 29000 })).s, [200]);
   check("invalid price refused", (await call("POST", `/api/projects/${pid}/offers`, c1, { price: -5 })).s, [400]);
+  {
+    // A contractor must not see competing offers or the client's contact details
+    const seen = (await call("GET", `/api/projects/${pid}`, c1)).j;
+    check("c1 sees only own offer", (seen.offers || []).length === 1 && seen.offers[0].price === 29000, [true]);
+    check("c1 sees offer count", seen.offerCount, [2]);
+    check("client contact hidden from bidder", Boolean(seen.owner?.email || seen.owner?.phone), [false]);
+    const open = (await call("GET", "/api/projects/contractor/available", c2)).j;
+    const inList = (Array.isArray(open) ? open : []).find((p) => String(p._id) === String(pid));
+    check("open list hides competing offers", inList ? inList.offers.every((o) => o.price !== 29000) : true, [true]);
+    const all = (await call("GET", `/api/projects/${pid}`, cl)).j;
+    check("client still sees every offer", (all.offers || []).length, [2]);
+  }
   check("assign while offers pending refused", (await call("PATCH", `/api/projects/${pid}/assign`, cl, { contractorId: "000000000000000000000000" })).s, [400]);
 
   let p = await getProject(pid, cl);

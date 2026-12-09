@@ -45,6 +45,18 @@ const schemas = {
     rates: z.partialRecord(z.enum(["structure", "blockwork", "plaster", "tiling", "painting", "stone", "insulation", "interlock"]), z.coerce.number().min(0).max(10000)),
   }),
   reestimate: z.object({ dryRun: z.boolean().optional() }),
+  adminUserUpdate: z.object({
+    name: text(80).pipe(z.string().min(2)).optional(),
+    email: email.optional(),
+    phone: z.string().trim().regex(/^\+?\d{7,15}$/, "Invalid phone").optional(),
+  }).strict(),
+  tip: z.object({
+    title: text(120).pipe(z.string().min(1)),
+    subtitle: text(200).pipe(z.string().min(1)),
+    content: text(5000).pipe(z.string().min(1)),
+    imageUrl: z.string().trim().url().max(500).refine((u) => u.startsWith("https://"), "Use an https link"),
+    category: text(40).optional(),
+  }),
   material: materialSchema,
   materialBulk: z.array(materialSchema).min(1).max(200),
   chatOpen: z.object({ projectId: objectId, contractorId: objectId.optional() }),

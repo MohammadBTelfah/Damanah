@@ -22,6 +22,7 @@ const {
 } = require("../../controllers/adminController");
 
 const { protect, adminOnly, verifiedAndActive } = require("../../middleware/authMiddleWare");
+const { validate } = require("../../middleware/validate");
 
 router.use(protect);
 router.use(adminOnly);
@@ -33,7 +34,7 @@ router.get("/users/inactive", getInactiveUsers);          // ✅ NEW
 router.patch("/users/:role/:id/activate", activateUserManually); // ✅ NEW
 
 router.get("/users/:role/:id", getUserById);
-router.patch("/users/:role/:id", updateUserByAdmin);
+router.patch("/users/:role/:id", validate("adminUserUpdate"), updateUserByAdmin);
 router.delete("/users/:role/:id", deleteUserByAdmin);
 router.patch("/users/:role/:id/toggle-active", toggleUserActiveStatus);
 
@@ -47,7 +48,6 @@ router.get("/contractors/pending", getPendingContractors);
 
 // Pricing: labour rates, price history, re-estimating open projects
 const pricing = require("../../controllers/pricingController");
-const { validate } = require("../../middleware/validate");
 router.get("/pricing/labour", pricing.getLabour);
 router.put("/pricing/labour", validate("labourRates"), pricing.updateLabour);
 router.get("/pricing/history", pricing.getHistory);

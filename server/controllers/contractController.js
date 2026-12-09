@@ -48,7 +48,7 @@ exports.getMyContracts = async (req, res) => {
     console.error("getMyContracts error:", err);
     return res
       .status(500)
-      .json({ message: "Server error", error: err.message });
+      .json({ message: "Server error" });
   }
 };
 
@@ -95,7 +95,8 @@ exports.getContractById = async (req, res) => {
 
     return res.json({ success: true, data: contract });
   } catch (err) {
-    return res.status(500).json({ success: false, message: err.message });
+    console.error("contractController:", err);
+    return res.status(500).json({ success: false, message: "Server error" });
   }
 };
 
@@ -213,6 +214,7 @@ exports.createContract = async (req, res) => {
       pdfUrl: contract.contractFile,
     });
   } catch (err) {
+    console.error("contractController:", err);
     if (err.status) return res.status(err.status).json({ message: err.message });
     console.error("Create Contract Error:", err);
     return res.status(500).json({ success: false, message: "Could not create the contract" });
@@ -265,6 +267,7 @@ exports.getContractPdf = async (req, res) => {
     // ✅ لأنه URL على Cloudinary
     return res.redirect(contract.contractFile);
   } catch (err) {
-    return res.status(500).json({ success: false, message: err.message });
+    console.error("contractController:", err);
+    return res.status(500).json({ success: false, message: "Server error" });
   }
 };

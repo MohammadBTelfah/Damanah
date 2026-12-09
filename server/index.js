@@ -88,7 +88,7 @@ app.use((req, res) => res.status(404).json({ message: "Not found" }));
 app.use((err, req, res, next) => {
   if (err?.name === "MulterError") {
     const status = err.code === "LIMIT_FILE_SIZE" ? 413 : 400;
-    return res.status(status).json({ message: err.code === "LIMIT_FILE_SIZE" ? "File is too large" : err.message });
+    return res.status(status).json({ message: err.code === "LIMIT_FILE_SIZE" ? "File is too large" : "Upload failed" });
   }
   if (err?.type === "entity.too.large") return res.status(413).json({ message: "Request is too large" });
   if (err?.type === "entity.parse.failed") return res.status(400).json({ message: "Invalid JSON" });

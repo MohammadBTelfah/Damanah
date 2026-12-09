@@ -5,16 +5,19 @@ exports.getAllTips = async (req, res) => {
     const tips = await Tip.find().sort({ createdAt: -1 });
     return res.json(tips);
   } catch (err) {
-    return res.status(500).json({ message: err.message });
+    console.error("getAllTips error:", err);
+    return res.status(500).json({ message: "Could not load tips" });
   }
 };
 // إضافة نصيحة جديدة
 exports.createTip = async (req, res) => {
   try {
-    const tip = new Tip(req.body);
+    const { title, subtitle, content, imageUrl, category } = req.body;
+    const tip = new Tip({ title, subtitle, content, imageUrl, category });
     await tip.save();
     return res.status(201).json(tip);
   } catch (err) {
-    return res.status(400).json({ message: err.message });
+    console.error("createTip error:", err);
+    return res.status(400).json({ message: "Could not save the tip" });
   }
 };

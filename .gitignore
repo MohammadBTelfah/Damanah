@@ -14,3 +14,6 @@ server/claude-credentials.local.json
 .DS_Store
 Thumbs.db
 *.jpg
+
+# Local secrets; admin/.env.production holds only the public API URL
+admin/.env

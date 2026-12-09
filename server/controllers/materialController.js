@@ -30,7 +30,8 @@ exports.createMaterial = async (req, res) => {
     await logPriceChanges(null, material, req.user?._id);
     res.status(201).json(material);
   } catch (err) {
-    res.status(400).json({ error: err.message });
+    console.error("materialController:", err);
+    res.status(400).json({ message: "Invalid data" });
   }
 };
 
@@ -42,7 +43,8 @@ exports.getMaterials = async (req, res) => {
     const materials = await Material.find().sort({ createdAt: -1 });
     res.json(materials);
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    console.error("materialController:", err);
+    res.status(500).json({ message: "Server error" });
   }
 };
 
@@ -57,7 +59,8 @@ exports.getMaterialById = async (req, res) => {
 
     res.json(material);
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    console.error("materialController:", err);
+    res.status(500).json({ message: "Server error" });
   }
 };
 
@@ -72,7 +75,8 @@ exports.updateMaterial = async (req, res) => {
     await logPriceChanges(before, material, req.user?._id);
     res.json(material);
   } catch (err) {
-    res.status(400).json({ error: err.message });
+    console.error("materialController:", err);
+    res.status(400).json({ message: "Invalid data" });
   }
 };
 
@@ -85,7 +89,8 @@ exports.deleteMaterial = async (req, res) => {
     if (removed) await logPriceChanges(removed, { ...removed.toObject(), variants: [] }, req.user?._id);
     res.json({ message: "Material deleted" });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    console.error("materialController:", err);
+    res.status(500).json({ message: "Server error" });
   }
 };
 
@@ -97,6 +102,7 @@ exports.bulkInsertMaterials = async (req, res) => {
     const inserted = await Material.insertMany(req.body, { ordered: false });
     res.status(201).json({ count: inserted.length, inserted });
   } catch (err) {
-    res.status(400).json({ error: err.message });
+    console.error("materialController:", err);
+    res.status(400).json({ message: "Invalid data" });
   }
 };

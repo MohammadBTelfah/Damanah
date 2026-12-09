@@ -33,6 +33,9 @@ function check(label, got, expected) {
   check("unknown route is JSON 404", (await call("GET", "/api/nope")).s, [404]);
   check("bad JSON is 400", (await call("POST", "/api/auth/client/login", { body: "{bad" })).s, [400]);
 
+  // Tips are shown to everyone: adding one needs an admin
+  check("tip without login refused", (await call("POST", "/api/tips", { body: { title: "x", subtitle: "x", content: "x", imageUrl: "https://x.y/z.png" } })).s, [401]);
+
   // Injection attempt on login
   check("operator injection in login refused", (await call("POST", "/api/auth/client/login", { body: { email: { $gt: "" }, password: "x" } })).s, [400]);
 

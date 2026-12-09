@@ -1,4 +1,5 @@
 const Project = require("../models/Project");
+const { forContractor } = require("../utils/projectView");
 const Contract = require("../models/Contract");
 const Contractor = require("../models/Contractor");
 
@@ -60,7 +61,7 @@ exports.getAvailableContractors = async (req, res) => {
     console.error("getAvailableContractors error:", err);
     return res
       .status(500)
-      .json({ message: "Failed to load contractors", error: err.message });
+      .json({ message: "Failed to load contractors" });
   }
 };
 
@@ -142,7 +143,7 @@ exports.createProject = async (req, res) => {
     });
   } catch (err) {
     console.error("createProject error:", err);
-    return res.status(500).json({ error: err.message });
+    return res.status(500).json({ message: "Server error" });
   }
 };
 
@@ -167,7 +168,7 @@ exports.getAvailableProjectsForContractor = async (req, res) => {
 
     // ✅ تعديل الروابط لتصبح كاملة قبل الإرسال
     const processedProjects = projects.map(project => {
-      const p = project.toObject();
+      const p = forContractor(project, contractorId);
       if (p.owner && p.owner.profileImage) {
         p.owner.profileImage = p.owner.profileImage.startsWith('http') 
           ? p.owner.profileImage 
@@ -194,7 +195,7 @@ exports.getMyProjectsForContractor = async (req, res) => {
       .populate("owner", "name email profileImage phone")
       .sort({ createdAt: -1 });
 
-    return res.json({ projects });
+    return res.json({ projects: projects.map((p) => forContractor(p, contractorId)) });
   } catch (err) {
     console.error("getMyProjectsForContractor error:", err);
     return res.status(500).json({ message: "Server error" });
@@ -214,7 +215,7 @@ exports.getMyProjects = async (req, res) => {
     return res.json(projects);
   } catch (err) {
     console.error("getMyProjects error:", err);
-    return res.status(500).json({ error: err.message });
+    return res.status(500).json({ message: "Server error" });
   }
 };
 
@@ -227,14 +228,13 @@ exports.getOpenProjects = async (req, res) => {
       status: "open",
       contractor: null,
     })
-      .populate("owner", "name email")
-      .populate("contractor", "name email")
+      .populate("owner", "name")
       .sort({ createdAt: -1 });
 
-    return res.json(projects);
+    return res.json(projects.map((p) => forContractor(p, req.user._id)));
   } catch (err) {
     console.error("getOpenProjects error:", err);
-    return res.status(500).json({ error: err.message });
+    return res.status(500).json({ message: "Server error" });
   }
 };
 
@@ -275,10 +275,10 @@ exports.getProjectById = async (req, res) => {
       return res.status(403).json({ message: "Not allowed to view this project" });
     }
 
-    return res.json(project);
+    return res.json(role === "contractor" ? forContractor(project, uid) : project);
   } catch (err) {
     console.error("getProjectById error:", err);
-    return res.status(500).json({ error: err.message });
+    return res.status(500).json({ message: "Server error" });
   }
 };
 
@@ -300,7 +300,7 @@ exports.getProjectOffers = async (req, res) => {
     return res.json(project.offers);
   } catch (err) {
     console.error("getProjectOffers error:", err);
-    return res.status(500).json({ error: err.message });
+    return res.status(500).json({ message: "Server error" });
   }
 };
 
@@ -355,7 +355,7 @@ exports.analyzePlanOnly = async (req, res) => {
     }
   } catch (err) {
     console.error("analyzePlanOnly error:", err);
-    return res.status(500).json({ message: "Server error", error: err.message });
+    return res.status(500).json({ message: "Server error" });
   }
 };
 
@@ -429,7 +429,7 @@ exports.estimateProject = async (req, res) => {
     }
     return res
       .status(500)
-      .json({ message: "Estimate failed", error: err.message });
+      .json({ message: "Estimate failed" });
   }
 };
 // =======================
@@ -449,7 +449,7 @@ exports.saveProject = async (req, res) => {
     console.error("saveProject error:", err);
     return res
       .status(500)
-      .json({ message: "Save failed", error: err.message });
+      .json({ message: "Save failed" });
   }
 };
 
@@ -478,7 +478,7 @@ exports.downloadEstimate = async (req, res) => {
     console.error("downloadEstimate error:", err);
     return res
       .status(500)
-      .json({ message: "Download failed", error: err.message });
+      .json({ message: "Download failed" });
   }
 };
 
@@ -523,7 +523,7 @@ exports.getClientRecentOffers = async (req, res) => {
     return res.json(allOffers.slice(0, 5));
   } catch (err) {
     console.error("getClientRecentOffers error:", err);
-    return res.status(500).json({ error: err.message });
+    return res.status(500).json({ message: "Server error" });
   }
 };
 
@@ -583,9 +583,7 @@ exports.getMyContractors = async (req, res) => {
   } catch (err) {
     console.error("getMyContractors error:", err);
     return res.status(500).json({ 
-      message: "Server error", 
-      error: err.message 
-    });
+      message: "Server error" });
   }
 };// =======================
 // Contractor - My Submitted Offers (across all projects)
@@ -656,6 +654,6 @@ exports.getContractorMyOffers = async (req, res) => {
     return res.json(myOffers);
   } catch (err) {
     console.error("getContractorMyOffers error:", err);
-    return res.status(500).json({ message: "Server error", error: err.message });
+    return res.status(500).json({ message: "Server error" });
   }
 };
