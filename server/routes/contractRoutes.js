@@ -6,6 +6,8 @@ const { validate } = require("../middleware/validate");
 // خليها زي مشروعك الحالي
 const { protect } = require("../middleware/authMiddleWare");
 const contractController = require("../controllers/contractController");
+const progress = require("../controllers/progressController");
+const { uploadProgressPhotos } = require("../utils/upload");
 
 // GET /api/contracts
 router.get("/", protect, contractController.getMyContracts);
@@ -18,5 +20,11 @@ router.post("/", protect, validate("createContract"), contractController.createC
 
 // ✅ NEW: GET /api/contracts/:id/pdf (Download/Preview PDF)
 router.get("/:id/pdf", protect, contractController.getContractPdf);
+
+// Payment stages
+router.post("/:id/milestones/:mid/submit", protect, uploadProgressPhotos.array("photos", 6), validate("milestoneNote"), progress.submitMilestone);
+router.patch("/:id/milestones/:mid/approve", protect, validate("milestoneNote"), progress.approveMilestone);
+router.patch("/:id/milestones/:mid/reject", protect, validate("milestoneReject"), progress.rejectMilestone);
+router.patch("/:id/milestones/:mid/paid", protect, progress.markMilestonePaid);
 
 module.exports = router;

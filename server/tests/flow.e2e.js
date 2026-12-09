@@ -67,12 +67,21 @@ const offerOf = (p, name) => p.offers.find((o) => o.contractor?.name === name);
   check("new offer on in-progress refused", (await call("POST", `/api/projects/${pid}/offers`, c2, { price: 1 })).s, [400]);
   check("re-publish in-progress refused", (await call("PATCH", `/api/projects/${pid}/publish`, cl)).s, [400]);
 
-  check("complete before contract refused", (await call("PATCH", `/api/projects/${pid}/status`, c1, { status: "completed" })).s, [400]);
+  check("complete before stages approved refused", (await call("PATCH", `/api/projects/${pid}/status`, c1, { status: "completed" })).s, [400]);
   check("invalid transition refused", (await call("PATCH", `/api/projects/${pid}/status`, c1, { status: "open" })).s, [400]);
   check("other contractor cannot change status", (await call("PATCH", `/api/projects/${pid}/status`, c2, { status: "completed" })).s, [403]);
 
-  const k = await call("POST", "/api/contracts", c1, { project: pid, durationMonths: 6 });
-  check("accepted contractor creates contract", k.s, [201]);
+  check("  contract created on accept", acc.j.contractId ? "yes" : "no", ["yes"]);
+  check("second contract refused", (await call("POST", "/api/contracts", c1, { project: pid, durationMonths: 6 })).s, [409]);
+  const k = { j: { contract: (await call("GET", `/api/contracts/${acc.j.contractId}`, c1)).j.data } };
+  // Every stage needs client approval before completion (tests/progress.e2e.js covers the rules)
+  const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
+  for (const m of k.j.contract.milestones) {
+    const fd = new FormData();
+    fd.append("photos", new Blob([png], { type: "image/png" }), "site.png");
+    await fetch(`${B}/api/contracts/${k.j.contract._id}/milestones/${m._id}/submit`, { method: "POST", headers: { Authorization: `Bearer ${c1}` }, body: fd });
+    await call("PATCH", `/api/contracts/${k.j.contract._id}/milestones/${m._id}/approve`, cl, {});
+  }
   check("mark completed", (await call("PATCH", `/api/projects/${pid}/status`, c1, { status: "completed" })).s, [200]);
   const myContracts = (await call("GET", "/api/contracts", cl)).j.contracts;
   const kc = myContracts.find((c) => String(c.project?._id ?? c.project) === pid);
@@ -105,6 +114,8 @@ const offerOf = (p, name) => p.offers.find((o) => o.contractor?.name === name);
   const ids = (await db.collection("projects").find({ title: /^FLOW-TEST/ }).project({ _id: 1 }).toArray()).map((x) => x._id);
   await db.collection("contracts").deleteMany({ project: { $in: ids } });
   await db.collection("notifications").deleteMany({ projectId: { $in: ids } });
+  await db.collection("activitylogs").deleteMany({ project: { $in: ids } });
+  await db.collection("contractors").updateOne({ _id: new mongoose.Types.ObjectId(String(c1Id)) }, { $inc: { completedProjects: -1 } });
   await db.collection("projects").deleteMany({ _id: { $in: ids } });
   await mongoose.disconnect();
 

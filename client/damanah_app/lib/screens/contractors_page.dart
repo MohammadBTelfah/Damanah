@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../widgets/ui.dart';
+import '../widgets/rating.dart';
 import '../services/project_service.dart';
 import '../config/api_config.dart';
 import 'contractor_details_page.dart';
@@ -107,7 +108,6 @@ class _ContractorsPageState extends State<ContractorsPage> {
 
   Widget _row(Map<String, dynamic> c) {
     final name = (c['name'] ?? 'Contractor').toString();
-    final phone = (c['phone'] ?? '').toString();
     final img = _toAbsoluteUrl(c['profileImageUrl'] ?? c['profileImage']);
     return Pressable(
       onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ContractorDetailsPage(contractor: c))),
@@ -122,7 +122,8 @@ class _ContractorsPageState extends State<ContractorsPage> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(name, style: DText.body, maxLines: 1, overflow: TextOverflow.ellipsis),
-                  if (phone.isNotEmpty) Text(phone, style: DText.meta.copyWith(fontSize: 12)),
+                  const SizedBox(height: 2),
+                  DRating(avg: c['ratingAvg'], count: c['ratingCount'], completed: c['completedProjects']),
                 ],
               ),
             ),

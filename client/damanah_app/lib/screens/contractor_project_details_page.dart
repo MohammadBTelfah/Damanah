@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../widgets/auth_layout.dart';
 import '../widgets/estimate_view.dart';
 import '../widgets/ui.dart';
+import 'contract_progress_page.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:intl/intl.dart';
 
@@ -433,6 +434,13 @@ class _ContractorProjectDetailsPageState
           else if (c != null) ...[
             DFigure(label: 'Agreed price', value: formatJod(agreed, withUnit: false), unit: 'JOD', large: true),
             const SizedBox(height: DSpace.x4),
+            DPrimaryButton(
+              label: 'Progress and payments',
+              icon: Icons.timeline_rounded,
+              onPressed: () => Navigator.push(context,
+                  MaterialPageRoute(builder: (_) => ContractProgressPage(contractId: '${c['_id']}'))),
+            ),
+            const SizedBox(height: DSpace.x2),
             DSecondaryButton(label: 'Open contract', icon: Icons.picture_as_pdf_outlined, onPressed: _openContractPdf),
           ] else ...[
             Text('The client accepted your offer. Write up the contract so work can start', style: DText.secondary),

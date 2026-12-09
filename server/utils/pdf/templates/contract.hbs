@@ -1,183 +1,219 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<meta charset="UTF-8" />
+<style>
+  @font-face { font-family: "Plex Arabic"; font-weight: 400; src: url("{{{fonts.regular}}}") format("truetype"); }
+  @font-face { font-family: "Plex Arabic"; font-weight: 500; src: url("{{{fonts.medium}}}") format("truetype"); }
+  @font-face { font-family: "Plex Arabic"; font-weight: 600; src: url("{{{fonts.semibold}}}") format("truetype"); }
+  @font-face { font-family: "Plex Mono"; font-weight: 400; src: url("{{{fonts.mono}}}") format("truetype"); }
+  @font-face { font-family: "Plex Mono"; font-weight: 500; src: url("{{{fonts.monoMedium}}}") format("truetype"); }
 
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Naskh+Arabic:wght@400;700&display=swap" rel="stylesheet">
+  :root {
+    --ink: #17181a;
+    --ink-2: #4a4c52;
+    --ink-3: #7a7d85;
+    --line: #e3e4e8;
+    --soft: #f5f6f7;
+    --brand: #1f7a4f;
+    --brand-soft: #eef6f1;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { font-family: "Plex Arabic", sans-serif; color: var(--ink); font-size: 10.5pt; line-height: 1.7; }
+  .num { font-family: "Plex Mono", monospace; direction: ltr; unicode-bidi: isolate; display: inline-block; }
 
-  <style>
-    * { box-sizing: border-box; }
-    body {
-      font-family: "Noto Naskh Arabic", serif;
-      font-size: 14px;
-      color: #000;
-      line-height: 1.8;
-    }
-    .center { text-align: center; }
-    .title { font-size: 22px; font-weight: 700; margin: 0; }
-    .subtitle { font-size: 16px; font-weight: 700; margin-top: 6px; }
+  /* Header */
+  .head { display: flex; align-items: center; justify-content: space-between; padding-bottom: 14px; border-bottom: 2px solid var(--brand); }
+  .logo {
+    width: 150px; height: 56px;
+    background: var(--brand);
+    -webkit-mask: url("{{{logo}}}") right center / contain no-repeat;
+            mask: url("{{{logo}}}") right center / contain no-repeat;
+  }
+  .doc { text-align: left; }
+  .doc h1 { font-size: 20pt; font-weight: 600; line-height: 1.2; }
+  .doc .meta { margin-top: 6px; color: var(--ink-3); font-size: 9pt; }
+  .doc .meta > span + span { margin-inline-start: 14px; }
 
-    .section {
-      margin-top: 12px;
-    }
-    .section-title {
-      font-weight: 700;
-      margin: 10px 0 6px;
-    }
+  .intro { margin-top: 14px; color: var(--ink-2); }
 
-    .row { margin: 6px 0; }
-    .dots {
-      display: inline-block;
-      min-width: 260px;
-      border-bottom: 1px dotted #000;
-      transform: translateY(-2px);
-      padding: 0 4px;
-    }
-    .small-dots { min-width: 160px; }
+  /* Parties */
+  .parties { display: flex; gap: 12px; margin-top: 14px; }
+  .party { flex: 1; border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; }
+  .party .role { font-size: 8.5pt; color: var(--brand); font-weight: 600; }
+  .party .name { font-size: 12.5pt; font-weight: 600; margin: 2px 0 8px; }
+  .kv { display: flex; justify-content: space-between; gap: 10px; font-size: 9.5pt; padding: 2px 0; }
+  .kv .k { color: var(--ink-3); white-space: nowrap; }
+  .kv .v { text-align: left; }
 
-    .box {
-      border: 1px solid #000;
-      padding: 10px 12px;
-      margin-top: 8px;
-    }
+  /* Key figures */
+  .figures { display: flex; margin-top: 14px; border-radius: 8px; background: var(--brand-soft); }
+  .fig { flex: 1; padding: 12px 14px; }
+  .fig + .fig { border-right: 1px solid #d6e9de; }
+  .fig .k { font-size: 8.5pt; color: var(--ink-2); }
+  .fig .v { font-size: 12pt; font-weight: 500; margin-top: 2px; }
+  .fig.main { flex: 1.4; }
+  .fig.main .v { font-size: 17pt; color: var(--brand); }
+  .fig .u { font-family: "Plex Arabic", sans-serif; font-size: 8.5pt; color: var(--ink-3); margin-inline-start: 6px; }
 
-    table { width: 100%; border-collapse: collapse; margin-top: 10px; }
-    th, td { border: 1px solid #000; padding: 10px; vertical-align: top; }
-    th { font-weight: 700; text-align: center; }
+  /* Clauses */
+  .clause { margin-top: 18px; }
+  .clause h2 { display: flex; align-items: center; gap: 8px; font-size: 12pt; font-weight: 600; margin-bottom: 6px; break-after: avoid; }
+  .clause h2 .n { font-family: "Plex Mono", monospace; font-size: 9pt; color: #fff; background: var(--brand); border-radius: 4px; padding: 0 7px; line-height: 1.7; }
+  .clause p { color: var(--ink-2); }
+  /* keep a heading and its intro with what follows */
+  .clause > p { break-after: avoid; }
+  tbody tr:first-child { break-before: avoid; }
 
-    .muted { color: #111; }
-    ul { margin: 6px 0; padding-right: 18px; }
+  table { width: 100%; border-collapse: collapse; font-size: 9.5pt; }
+  thead { display: table-header-group; }
+  thead th { text-align: right; font-weight: 500; color: var(--ink-3); font-size: 8.5pt; padding: 6px 8px; border-bottom: 1px solid var(--line); background: var(--soft); }
+  tbody td { padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  tr { break-inside: avoid; }
+  td.l, th.l { text-align: left; }
+  tfoot td { padding: 8px; font-weight: 600; border-top: 1.5px solid var(--ink); }
+  .sub { color: var(--ink-3); font-size: 8.5pt; }
 
-    .signs {
-      margin-top: 14px;
-      display: flex;
-      gap: 14px;
-    }
-    .sign-col { flex: 1; border: 1px solid #000; padding: 10px; min-height: 110px; }
-    .sign-title { font-weight: 700; text-align: center; margin-bottom: 6px; }
+  .details { display: grid; grid-template-columns: 1fr 1fr; column-gap: 24px; margin-top: 8px; }
+  .details .kv { border-bottom: 1px solid var(--line); padding: 5px 0; }
 
-    .footer {
-      margin-top: 14px;
-      display: flex;
-      justify-content: space-between;
-      gap: 18px;
-    }
-    .witness { flex: 1; text-align: center; }
-  </style>
+  ol.terms { padding-right: 18px; color: var(--ink-2); }
+  ol.terms li { padding: 2px 0; }
+  .custom { margin-top: 8px; padding: 10px 12px; border-right: 3px solid var(--brand); background: var(--soft); border-radius: 4px; white-space: pre-line; color: var(--ink); break-inside: avoid; }
+
+  /* Signatures */
+  .sign-block { break-inside: avoid; }
+  .signs { display: flex; gap: 12px; margin-top: 10px; }
+  .sign { flex: 1; border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; }
+  .sign .role { font-size: 8.5pt; color: var(--ink-3); }
+  .sign .name { font-weight: 600; }
+  .line { margin-top: 34px; border-top: 1px solid var(--ink-3); padding-top: 4px; font-size: 8.5pt; color: var(--ink-3); display: flex; justify-content: space-between; }
+  .witnesses { display: flex; gap: 12px; margin-top: 12px; }
+  .witness { flex: 1; font-size: 9pt; color: var(--ink-2); padding: 0 14px; }
+  .witness .line { margin-top: 26px; }
+
+  .ltr { direction: ltr; unicode-bidi: isolate; display: inline-block; }
+</style>
 </head>
 <body>
 
-  <div class="center">
-    <p class="title">عقد مقاولة</p>
-    <p class="subtitle">أولاً: اتفاقية العقد</p>
-  </div>
-
-  <div class="section">
-    <div class="row">رقم العقد: <span class="dots small-dots">{{contractId}}</span> التاريخ: <span class="dots small-dots">{{contractDate}}</span></div>
-    <div class="row">صاحب العمل (الطرف الأول): <span class="dots">{{clientName}}</span></div>
-    <div class="row">المقاول (الطرف الثاني): <span class="dots">{{contractorName}}</span></div>
-  </div>
-
-  <div class="section">
-    <div class="section-title">ثانياً: وصف المشروع وموضوع هذا العقد</div>
-    <div class="box">
-      <div class="row"><b>اسم المشروع:</b> {{projectName}}</div>
-      <div class="row"><b>موقع المشروع:</b> {{projectLocation}}</div>
-      <div class="row"><b>مساحة المشروع (إن وجدت):</b> {{projectArea}}</div>
-      <div class="row"><b>وصف المشروع:</b> {{projectDescription}}</div>
+  <header class="head">
+    <div class="logo" role="img" aria-label="ضمانة"></div>
+    <div class="doc">
+      <h1>عقد مقاولة بناء</h1>
+      <div class="meta">
+        <span>رقم العقد <span class="num">{{contractNo}}</span></span>
+        <span>التاريخ <span class="num">{{contractDate}}</span></span>
+      </div>
     </div>
-  </div>
+  </header>
 
-  <div class="section">
-    <div class="section-title">ثالثاً: مدة العمل</div>
-    <div class="row">مدة الإنجاز: <span class="dots small-dots">{{durationMonths}}</span> شهر</div>
-    <div class="row">تاريخ البدء: <span class="dots small-dots">{{startDate}}</span> تاريخ الانتهاء: <span class="dots small-dots">{{endDate}}</span></div>
-  </div>
+  <p class="intro">
+    أُبرم هذا العقد عبر منصة ضمانة بتاريخ <span class="num">{{contractDate}}</span> بين الطرفين المذكورين أدناه،
+    وقد أقرّ الطرفان بأهليتهما للتعاقد واتفقا على ما يلي:
+  </p>
 
-  <div class="section">
-    <div class="section-title">رابعاً: قيمة العقد والدفعات</div>
-    <div class="box">
-      <div class="row"><b>قيمة العقد المعتمد:</b> {{agreedPrice}} دينار</div>
-      <div class="row"><b>شروط الدفعات:</b> {{paymentTerms}}</div>
+  <section class="parties">
+    {{#each parties}}
+    <div class="party">
+      <div class="role">{{role}}</div>
+      <div class="name">{{name}}</div>
+      <div class="kv"><span class="k">الرقم الوطني</span><span class="v num">{{nationalId}}</span></div>
+      <div class="kv"><span class="k">الهاتف</span><span class="v num">{{phone}}</span></div>
+      <div class="kv"><span class="k">البريد الإلكتروني</span><span class="v num">{{email}}</span></div>
+      {{#if address}}<div class="kv"><span class="k">العنوان</span><span class="v">{{address}}</span></div>{{/if}}
     </div>
-  </div>
+    {{/each}}
+  </section>
 
-  <div class="section">
-    <div class="section-title">خامساً: المواد والخدمات</div>
-    <div class="box">
-      {{#if materialsAndServices.length}}
-        <ul>
-          {{#each materialsAndServices}}
-            <li>{{this}}</li>
-          {{/each}}
-        </ul>
-      {{else}}
-        <div class="muted">-</div>
-      {{/if}}
+  <section class="figures">
+    <div class="fig main"><div class="k">قيمة العقد</div><div class="v"><span class="num">{{agreedPrice}}</span><span class="u">دينار أردني</span></div></div>
+    <div class="fig"><div class="k">مدة الإنجاز</div><div class="v">{{duration}}</div></div>
+    <div class="fig"><div class="k">تاريخ البدء</div><div class="v num">{{startDate}}</div></div>
+    <div class="fig"><div class="k">تاريخ الانتهاء</div><div class="v num">{{endDate}}</div></div>
+  </section>
+
+  <section class="clause">
+    <h2><span class="n">1</span>موضوع العقد</h2>
+    <p>يلتزم الطرف الثاني بتنفيذ أعمال المشروع التالي وفق المواصفات والكميات الواردة في هذا العقد، ويلتزم الطرف الأول بدفع قيمة العقد حسب جدول الدفعات.</p>
+    <div class="details">
+      <div class="kv"><span class="k">اسم المشروع</span><span class="v">{{project.title}}</span></div>
+      <div class="kv"><span class="k">الموقع</span><span class="v">{{project.location}}</span></div>
+      <div class="kv"><span class="k">نوع المبنى</span><span class="v">{{project.type}}</span></div>
+      <div class="kv"><span class="k">مستوى التشطيب</span><span class="v">{{project.finishing}}</span></div>
+      <div class="kv"><span class="k">مساحة الطابق</span><span class="v">{{{project.area}}}</span></div>
+      <div class="kv"><span class="k">عدد الطوابق</span><span class="v num">{{project.floors}}</span></div>
     </div>
-  </div>
+    {{#if project.description}}<p style="margin-top:8px">{{project.description}}</p>{{/if}}
+  </section>
 
-  <div class="section">
-    <div class="section-title">سادساً: الشروط والأحكام</div>
-    <div class="box">{{terms}}</div>
-  </div>
-
-  <div class="section">
-    <div class="section-title">بيانات وتوقيع الأطراف</div>
-
-    <table>
-      <thead>
-        <tr>
-          <th>صاحب العمل</th>
-          <th>المقاول</th>
-        </tr>
-      </thead>
+  <section class="clause">
+    <h2><span class="n">2</span>قيمة العقد وجدول الدفعات</h2>
+    <p>قيمة العقد الإجمالية <span class="num">{{agreedPrice}}</span> دينار أردني، تُدفع على مراحل وبالترتيب. تستحق دفعة كل مرحلة بعد أن يرفع المقاول صور إنجازها ويوافق عليها صاحب العمل عبر منصة ضمانة.</p>
+    <table style="margin-top:8px">
+      <thead><tr><th style="width:32px">#</th><th>المرحلة</th><th class="l" style="width:70px">النسبة</th><th class="l" style="width:120px">المبلغ (د.أ)</th></tr></thead>
       <tbody>
-        <tr>
-          <td>
-            الاسم الرسمي: {{clientName}}<br/>
-            الرقم الوطني: {{clientNationalId}}<br/>
-            الهاتف: {{clientPhone}}<br/>
-            البريد: {{clientEmail}}<br/>
-          </td>
-          <td>
-            الاسم الرسمي: {{contractorName}}<br/>
-            الرقم الوطني: {{contractorNationalId}}<br/>
-            الهاتف: {{contractorPhone}}<br/>
-            البريد: {{contractorEmail}}<br/>
-          </td>
-        </tr>
+        {{#each stages}}
+        <tr><td><span class="num">{{no}}</span></td><td>{{title}}</td><td class="l"><span class="num">{{percent}}%</span></td><td class="l"><span class="num">{{amount}}</span></td></tr>
+        {{/each}}
       </tbody>
+      <tfoot><tr><td></td><td>المجموع</td><td class="l"><span class="num">100%</span></td><td class="l"><span class="num">{{agreedPrice}}</span></td></tr></tfoot>
     </table>
+  </section>
 
+  <section class="clause">
+    <h2><span class="n">3</span>المواد والخدمات</h2>
+    {{#if materials.length}}
+      <p>الكميات التالية من تقدير المشروع على منصة ضمانة، وهي أساس الأعمال المتفق عليها.</p>
+      <table style="margin-top:8px">
+        <thead><tr><th style="width:32px">#</th><th>البند</th><th class="l" style="width:90px">الكمية</th><th style="width:80px">الوحدة</th></tr></thead>
+        <tbody>
+          {{#each materials}}
+          <tr><td><span class="num">{{no}}</span></td><td>{{name}}{{#if variant}} <span class="sub">· <span class="ltr">{{variant}}</span></span>{{/if}}</td><td class="l"><span class="num">{{qty}}</span></td><td>{{unit}}</td></tr>
+          {{/each}}
+        </tbody>
+      </table>
+    {{else}}
+      {{#if services.length}}
+        <ol class="terms">{{#each services}}<li>{{this}}</li>{{/each}}</ol>
+      {{else}}
+        <p>لم تُحدَّد مواد أو خدمات تفصيلية.</p>
+      {{/if}}
+    {{/if}}
+  </section>
+
+  <section class="clause">
+    <h2><span class="n">4</span>الشروط العامة</h2>
+    <ol class="terms">
+      <li>يلتزم المقاول بتنفيذ الأعمال وفق الأصول الفنية والمواصفات المعتمدة وأنظمة البناء النافذة في المملكة الأردنية الهاشمية.</li>
+      <li>أي تعديل على الأعمال أو الكميات أو القيمة لا يكون نافذاً إلا بموافقة خطية من الطرفين.</li>
+      <li>يحق لصاحب العمل طلب تعديل أي مرحلة قبل الموافقة عليها مع بيان السبب، ويلتزم المقاول بمعالجة الملاحظات وإعادة تقديم المرحلة.</li>
+      <li>يُعدّ سجل النشاط وصور المراحل على منصة ضمانة مرجعاً مشتركاً للطرفين في متابعة التنفيذ.</li>
+      <li>تُحل أي خلافات ودياً، وإن تعذّر ذلك فتختص بها المحاكم الأردنية المختصة.</li>
+    </ol>
+    {{#if customTerms}}<div class="custom"><b>شروط إضافية متفق عليها</b>
+{{customTerms}}</div>{{/if}}
+    {{#if paymentNote}}<div class="custom"><b>ملاحظات الدفع</b>
+{{paymentNote}}</div>{{/if}}
+  </section>
+
+  <section class="clause sign-block">
+    <h2><span class="n">5</span>التوقيعات</h2>
+    <p>حُرّر هذا العقد من نسختين، بيد كل طرف نسخة للعمل بموجبها.</p>
     <div class="signs">
-      <div class="sign-col">
-        <div class="sign-title">توقيع صاحب العمل</div>
-        <div style="margin-bottom: 10px;">الاسم: <b>{{clientName}}</b></div>
-        <div>التوقيع: <span class="dots small-dots"></span></div>
+      {{#each parties}}
+      <div class="sign">
+        <div class="role">{{role}}</div>
+        <div class="name">{{name}}</div>
+        <div class="line"><span>التوقيع</span><span>التاريخ</span></div>
       </div>
-      <div class="sign-col">
-        <div class="sign-title">توقيع المقاول</div>
-        <div style="margin-bottom: 10px;">الاسم: <b>{{contractorName}}</b></div>
-        <div>التوقيع: <span class="dots small-dots"></span></div>
-      </div>
+      {{/each}}
     </div>
-
-    <div class="footer">
-      <div class="witness">
-        <div><b>وقد شهد على ذلك</b></div>
-        <div>الاسم: <span class="dots small-dots"></span></div>
-        <div>التوقيع/الرقم الوطني: <span class="dots small-dots"></span></div>
-      </div>
-      <div class="witness">
-        <div><b>وقد شهد على ذلك</b></div>
-        <div>الاسم: <span class="dots small-dots"></span></div>
-        <div>التوقيع/الرقم الوطني: <span class="dots small-dots"></span></div>
-      </div>
+    <div class="witnesses">
+      <div class="witness">الشاهد الأول<div class="line"><span>الاسم والتوقيع</span><span>الرقم الوطني</span></div></div>
+      <div class="witness">الشاهد الثاني<div class="line"><span>الاسم والتوقيع</span><span>الرقم الوطني</span></div></div>
     </div>
-
-  </div>
+  </section>
 
 </body>
 </html>

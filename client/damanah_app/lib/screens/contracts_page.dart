@@ -5,6 +5,7 @@ import '../services/contract_service.dart';
 import '../services/session_service.dart';
 import '../widgets/project_card.dart';
 import '../widgets/ui.dart';
+import 'contract_progress_page.dart';
 
 /// Contracts for either side; the other party is worked out from the signed-in user.
 class ContractsPage extends StatefulWidget {
@@ -165,6 +166,15 @@ class ContractCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: DSpace.x4),
+          if ('${contract['status']}' != 'cancelled') ...[
+            DPrimaryButton(
+              label: 'Progress and payments',
+              icon: Icons.timeline_rounded,
+              onPressed: () => Navigator.push(context,
+                  MaterialPageRoute(builder: (_) => ContractProgressPage(contractId: '${contract['_id']}'))),
+            ),
+            const SizedBox(height: DSpace.x2),
+          ],
           DSecondaryButton(label: 'Open contract', icon: Icons.picture_as_pdf_outlined, onPressed: () => _openPdf(context)),
         ],
       ),

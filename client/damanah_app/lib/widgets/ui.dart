@@ -273,17 +273,22 @@ class DFigure extends StatelessWidget {
       children: [
         Text(label, style: DText.caption),
         const SizedBox(height: DSpace.x2),
-        Row(
+        LayoutBuilder(builder: (context, c) {
+          // Inside a Row without Expanded the width is unbounded; Flexible would throw there.
+          final valueText = Text(value, style: style, maxLines: 1, overflow: TextOverflow.ellipsis);
+          return Row(
+          mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.baseline,
           textBaseline: TextBaseline.alphabetic,
           children: [
-            Flexible(child: Text(value, style: style, maxLines: 1, overflow: TextOverflow.ellipsis)),
+            c.hasBoundedWidth ? Flexible(child: valueText) : valueText,
             if (unit != null) ...[
               const SizedBox(width: DSpace.x1),
               Text(unit!, style: DText.meta),
             ],
           ],
-        ),
+        );
+        }),
         if (note != null) ...[
           const SizedBox(height: DSpace.x1),
           Text(note!, style: DText.caption),

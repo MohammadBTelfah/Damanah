@@ -54,6 +54,12 @@ const contractorSchema = new mongoose.Schema(
       default: "pending",
     },
 
+    /* ================= Reputation (kept in sync by controllers/reviewController.js) ================= */
+
+    ratingAvg: { type: Number, default: 0 },
+    ratingCount: { type: Number, default: 0 },
+    completedProjects: { type: Number, default: 0 },
+
     /* ================= Account Status ================= */
 
     isActive: { type: Boolean, default: false },

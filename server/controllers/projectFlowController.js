@@ -15,6 +15,8 @@ const Project = require("../models/Project");
 const Contract = require("../models/Contract");
 const Contractor = require("../models/Contractor");
 const Notification = require("../models/Notification");
+const { logActivity } = require("../utils/activity");
+const { issueContract } = require("./contractController");
 
 const MAX_PRICE = 100_000_000; // JOD
 const MAX_MESSAGE = 1000;
@@ -180,6 +182,7 @@ exports.createOffer = async (req, res) => {
       existing.message = message;
       existing.createdAt = new Date();
       await project.save();
+      await logActivity({ project, user: req.user, action: "offer_updated", message: `${price} JOD` });
       await notify(project.owner, "Client", "Offer updated",
         `A contractor updated their offer on "${project.title}".`, "offer_created", project._id);
       return res.status(200).json({ message: "Offer updated", project });
@@ -187,6 +190,7 @@ exports.createOffer = async (req, res) => {
 
     project.offers.push({ contractor: req.user._id, price, message });
     await project.save();
+    await logActivity({ project, user: req.user, action: "offer_sent", message: `${price} JOD` });
     await notify(project.owner, "Client", "New offer received",
       `A contractor submitted an offer on "${project.title}".`, "offer_created", project._id);
     return res.status(201).json({ message: "Offer submitted", project });
@@ -232,15 +236,31 @@ exports.acceptOffer = async (req, res) => {
     };
     await project.save();
 
-    await notify(offer.contractor, "Contractor", "Offer Accepted!",
-      `Your offer for "${project.title}" has been accepted. Please create the contract now.`,
+    await logActivity({ project, user: req.user, action: "offer_accepted", message: `${offer.price} JOD` });
+    // The contract (stages + PDF) is created right away. If that fails the accept still
+    // stands and the contractor can create it from the project page.
+    let contract = null;
+    try {
+      contract = await issueContract(project, req.user);
+    } catch (e) {
+      console.error("auto contract failed:", e.message);
+    }
+
+    await notify(offer.contractor, "Contractor", "Offer accepted",
+      contract
+        ? `Your offer for "${project.title}" was accepted. The contract is ready.`
+        : `Your offer for "${project.title}" was accepted. Please create the contract now.`,
       "offer_accepted", project._id);
     for (const c of losers) {
       await notify(c, "Contractor", "Offer not selected",
         `The client chose another offer for "${project.title}".`, "offer_rejected", project._id);
     }
 
-    return res.json({ message: "Offer accepted. Waiting for contractor to create contract.", project });
+    return res.json({
+      message: contract ? "Offer accepted. The contract is ready." : "Offer accepted. The contractor will create the contract.",
+      project,
+      contractId: contract?._id ?? null,
+    });
   } catch (err) {
     console.error("acceptOffer error:", err);
     return res.status(500).json({ message: "Accept failed" });
@@ -272,7 +292,8 @@ exports.rejectOffer = async (req, res) => {
     }
     await project.save();
 
-    await notify(offer.contractor, "Contractor", "Offer Rejected",
+    await logActivity({ project, user: req.user, action: "offer_rejected", message: `${offer.price} JOD` });
+    await notify(offer.contractor, "Contractor", "Offer rejected",
       `Your offer for "${project.title}" was rejected.`, "offer_rejected", project._id);
 
     return res.json({
@@ -309,6 +330,7 @@ exports.cancelProject = async (req, res) => {
     project.status = "cancelled";
     await project.save();
     await Contract.updateMany({ project: project._id, status: { $in: ["pending", "active"] } }, { status: "cancelled" });
+    await logActivity({ project, user: req.user, action: "project_cancelled" });
 
     for (const c of toNotify) {
       await notify(c, "Contractor", "Project cancelled",
@@ -348,6 +370,9 @@ exports.updateProjectStatus = async (req, res) => {
     if (next === "completed" && !contract) {
       return res.status(400).json({ message: "Create the contract before completing the project" });
     }
+    if (next === "completed" && contract.milestones.some((m) => !["approved", "paid"].includes(m.status))) {
+      return res.status(400).json({ message: "Every stage must be approved by the client first" });
+    }
 
     project.status = next;
     await project.save();
@@ -360,6 +385,8 @@ exports.updateProjectStatus = async (req, res) => {
     await notify(project.owner, "Client",
       next === "completed" ? "Project completed" : "Project cancelled by contractor",
       `"${project.title}" is now ${next}.`, `project_${next}`, project._id);
+    await logActivity({ project, contract, user: req.user, action: `project_${next}` });
+    if (next === "completed") await Contractor.updateOne({ _id: project.contractor }, { $inc: { completedProjects: 1 } });
 
     return res.json({ message: "Status updated", project });
   } catch (err) {

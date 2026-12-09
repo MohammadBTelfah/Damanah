@@ -5,6 +5,8 @@ const os = require("os");
 const Contract = require("../models/Contract");
 const generateContractPdf = require("../utils/pdf/generateContractPdf");
 const Project = require("../models/Project");
+const { buildMilestones } = require("../utils/milestones");
+const { logActivity } = require("../utils/activity");
 
 // ✅ تصحيح: استدعاء ملف الإعدادات الذي يحتوي على مكتبة Cloudinary الأصلية
 const cloudinary = require("../config/cloudinaryConfig"); 
@@ -85,133 +87,129 @@ exports.getContractById = async (req, res) => {
         .json({ success: false, message: "Forbidden" });
     }
 
+    // Contracts made before payment stages existed get the default stages once
+    if (contract.status === "active" && !contract.milestones.length) {
+      contract.milestones = buildMilestones(contract.agreedPrice);
+      await contract.save();
+    }
+
     return res.json({ success: true, data: contract });
   } catch (err) {
     return res.status(500).json({ success: false, message: err.message });
   }
 };
 
-// ========================
-// POST /api/contracts
-// Create + Generate PDF + Upload Cloudinary
-// ========================
-exports.createContract = async (req, res) => {
+// Creates the contract of a project whose offer was accepted: stages, PDF, private upload.
+// Used by POST /api/contracts (contractor) and automatically when the client accepts an offer.
+// Throws an Error with .status for rule violations.
+async function issueContract(projectData, actor, body = {}) {
+  const fail = (status, message) => Object.assign(new Error(message), { status });
+
+  if (projectData.status !== "in_progress" || !projectData.acceptedOffer?.offerId || !projectData.contractor) {
+    throw fail(400, "The project has no accepted offer");
+  }
+  if (await Contract.exists({ project: projectData._id })) {
+    throw fail(409, "A contract already exists for this project");
+  }
+
+  // Parties and price come from the project, never from the request body
+  const agreedPrice = projectData.agreedPrice;
+  let milestones;
   try {
-    const {
-      project: projectId,
-      durationMonths,
-      paymentTerms,
-      projectDescription,
-      terms,
-      startDate,
-      endDate
-    } = req.body;
+    milestones = buildMilestones(agreedPrice, body.milestones);
+  } catch (e) {
+    throw fail(e.status || 400, e.message);
+  }
 
-    // 1. جلب المشروع للوصول إلى تفاصيل التقدير (Estimation)
-    if (!safeId(projectId)) {
-      return res.status(400).json({ message: "Invalid project id" });
-    }
+  let finalMaterials = [];
+  if (body.materialsAndServices && body.materialsAndServices.length > 0) {
+    finalMaterials = body.materialsAndServices;
+  } else if (projectData.estimation && projectData.estimation.items) {
+    finalMaterials = projectData.estimation.items.map((item) => `${item.name} (الكمية: ${item.quantity} ${item.unit || ""})`);
+  }
 
-    const projectData = await Project.findById(projectId);
+  const newContract = await Contract.create({
+    project: projectData._id,
+    client: projectData.owner,
+    contractor: projectData.contractor,
+    agreedPrice,
+    durationMonths: body.durationMonths,
+    paymentTerms: body.paymentTerms || milestones.map((m) => `${m.title}: ${m.percent}%`).join("، "),
+    projectDescription: body.projectDescription || projectData.description || "",
+    materialsAndServices: finalMaterials,
+    terms: body.terms,
+    startDate: body.startDate,
+    endDate: body.endDate,
+    milestones,
+    status: "active",
+  });
 
-    if (!projectData) {
-      return res.status(404).json({ message: "Project not found" });
-    }
-
-    // Only the contractor whose offer was accepted may create the contract
-    if (
-      req.user.role !== "contractor" ||
-      String(projectData.contractor) !== String(req.user._id) ||
-      projectData.status !== "in_progress" ||
-      !projectData.acceptedOffer?.offerId
-    ) {
-      return res
-        .status(403)
-        .json({ message: "Only the accepted contractor can create this contract" });
-    }
-
-    if (await Contract.exists({ project: projectData._id })) {
-      return res
-        .status(409)
-        .json({ message: "A contract already exists for this project" });
-    }
-
-    // Parties and price come from the project, never from the request body
-    const client = projectData.owner;
-    const contractor = projectData.contractor;
-    const agreedPrice = projectData.agreedPrice;
-
-    // 2. تجهيز قائمة المواد تلقائياً من المشروع
-    let finalMaterials = [];
-
-    if (req.body.materialsAndServices && req.body.materialsAndServices.length > 0) {
-      finalMaterials = req.body.materialsAndServices;
-    } else if (projectData.estimation && projectData.estimation.items) {
-      finalMaterials = projectData.estimation.items.map(item => {
-        return `${item.name} (الكمية: ${item.quantity} ${item.unit || ''})`;
-      });
-    }
-
-    // 3. إنشاء العقد مع المواد المجهزة
-    const newContract = await Contract.create({
-      project: projectId,
-      client,
-      contractor,
-      agreedPrice,
-      durationMonths,
-      paymentTerms,
-      projectDescription,
-      materialsAndServices: finalMaterials,
-      terms,
-      startDate,
-      endDate,
-      status: "active"
-    });
-
-    // 4. ✅ جلب بيانات الهوية والرقم الوطني + الاسم الرسمي fullNameFromId للطباعة
-    const populatedContract = await Contract.findById(newContract._id)
+  const tempFilePath = path.join(os.tmpdir(), `contract-${newContract._id}.pdf`);
+  // If anything below fails, remove the contract so it can be retried
+  let populatedContract;
+  let uploadResult;
+  try {
+    // Identity data + official name for the printed contract
+    populatedContract = await Contract.findById(newContract._id)
       .populate("project")
       .populate("client", "name fullNameFromId identityData nationalId phone email address city")
       .populate("contractor", "name fullNameFromId identityData nationalId phone email address city");
+    await generateContractPdf(populatedContract, tempFilePath);
+    uploadResult = await cloudinary.uploader.upload(tempFilePath, {
+      folder: "damanah_contracts",
+      resource_type: "raw",
+      type: "authenticated", // private: served only as short-lived links (utils/privateAsset.js)
+      public_id: `contract_${newContract._id}`,
+    });
+  } catch (pdfErr) {
+    await Contract.deleteOne({ _id: newContract._id });
+    throw pdfErr;
+  } finally {
+    if (fs.existsSync(tempFilePath)) fs.unlinkSync(tempFilePath);
+  }
 
-    // 5. توليد الـ PDF
-    const tempDir = os.tmpdir();
-    const pdfName = `contract-${newContract._id}.pdf`;
-    const tempFilePath = path.join(tempDir, pdfName);
+  populatedContract.contractFile = uploadResult.secure_url;
+  await populatedContract.save();
 
-    // 6. PDF + الرفع إلى Cloudinary — إذا فشل، نحذف العقد حتى ما يضل عقد بدون ملف ويمنع إعادة المحاولة
-    let uploadResult;
-    try {
-      await generateContractPdf(populatedContract, tempFilePath);
-      uploadResult = await cloudinary.uploader.upload(tempFilePath, {
-        folder: "damanah_contracts",
-        resource_type: "raw",
-        type: "authenticated", // private: served only as short-lived links (utils/privateAsset.js)
-        public_id: `contract_${newContract._id}`,
-      });
-    } catch (pdfErr) {
-      await Contract.deleteOne({ _id: newContract._id });
-      if (fs.existsSync(tempFilePath)) fs.unlinkSync(tempFilePath);
-      throw pdfErr;
+  await logActivity({ project: projectData._id, contract: newContract._id, user: actor,
+    action: "contract_created", message: `Contract for ${agreedPrice} JOD in ${milestones.length} stages` });
+
+  return populatedContract;
+}
+exports.issueContract = issueContract;
+
+// ========================
+// POST /api/contracts
+// The accepted contractor creates the contract (if it was not created on acceptance)
+// ========================
+exports.createContract = async (req, res) => {
+  try {
+    const projectId = req.body.project;
+    if (!safeId(projectId)) {
+      return res.status(400).json({ message: "Invalid project id" });
+    }
+    const projectData = await Project.findById(projectId);
+    if (!projectData) {
+      return res.status(404).json({ message: "Project not found" });
+    }
+    if (req.user.role !== "contractor" || String(projectData.contractor) !== String(req.user._id)) {
+      return res.status(403).json({ message: "Only the accepted contractor can create this contract" });
     }
 
-    populatedContract.contractFile = uploadResult.secure_url;
-    await populatedContract.save();
-
-    if (fs.existsSync(tempFilePath)) fs.unlinkSync(tempFilePath);
-
+    const contract = await issueContract(projectData, req.user, req.body);
     return res.status(201).json({
       success: true,
       message: "Contract created successfully",
-      contract: populatedContract,
-      pdfUrl: populatedContract.contractFile
+      contract,
+      pdfUrl: contract.contractFile,
     });
-
   } catch (err) {
+    if (err.status) return res.status(err.status).json({ message: err.message });
     console.error("Create Contract Error:", err);
-    return res.status(500).json({ success: false, message: err.message });
+    return res.status(500).json({ success: false, message: "Could not create the contract" });
   }
 };
+
 
 // ========================
 // GET /api/contracts/:id/pdf

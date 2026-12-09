@@ -32,6 +32,16 @@ const planStorage = new CloudinaryStorage({
   },
 });
 
+// Site photos of a client's home: private, served as signed links
+const progressStorage = new CloudinaryStorage({
+  cloudinary: cloudinary,
+  params: {
+    folder: "damanah/progress",
+    type: "authenticated",
+    allowed_formats: ["jpg", "png", "jpeg", "webp"],
+  },
+});
+
 const MB = 1024 * 1024;
 // By extension: the Flutter http client sends application/octet-stream.
 // Cloudinary allowed_formats still verifies the real format.
@@ -52,9 +62,11 @@ const uploadProfileImage = uploader(profileStorage, IMAGE_TYPES, 5, 1);
 const uploadIdentityDoc = uploader(docStorage, DOC_TYPES, 10, 2);
 const uploadContractorDoc = uploader(docStorage, DOC_TYPES, 10, 3);
 const uploadPlan = uploader(planStorage, DOC_TYPES, 15, 1);
+const uploadProgressPhotos = uploader(progressStorage, IMAGE_TYPES, 8, 6);
 module.exports = {
   uploadProfileImage,
   uploadIdentityDoc,
   uploadContractorDoc,
-  uploadPlan
+  uploadPlan,
+  uploadProgressPhotos,
 };

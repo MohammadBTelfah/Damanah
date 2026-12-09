@@ -3,6 +3,8 @@ import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../config/api_config.dart';
+import '../services/progress_service.dart';
+import '../widgets/rating.dart';
 import '../widgets/ui.dart';
 
 class ContractorDetailsPage extends StatelessWidget {
@@ -104,8 +106,135 @@ class ContractorDetailsPage extends StatelessWidget {
               ],
             ),
           ],
+          const SizedBox(height: DSpace.x8),
+          const DSectionHeader('Reviews'),
+          const SizedBox(height: DSpace.x3),
+          _ReviewsSection(contractorId: '${c['_id'] ?? c['id']}'),
         ],
       ),
+    );
+  }
+}
+
+/// Reputation summary and the latest client reviews.
+class _ReviewsSection extends StatefulWidget {
+  const _ReviewsSection({required this.contractorId});
+  final String contractorId;
+
+  @override
+  State<_ReviewsSection> createState() => _ReviewsSectionState();
+}
+
+class _ReviewsSectionState extends State<_ReviewsSection> {
+  late final Future<Map<String, dynamic>> _future = ProgressService().getContractorReviews(widget.contractorId);
+
+  static num _n(dynamic v) => v is num ? v : num.tryParse('${v ?? ''}') ?? 0;
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<Map<String, dynamic>>(
+      future: _future,
+      builder: (context, snap) {
+        if (snap.connectionState != ConnectionState.done) {
+          return const SizedBox(height: 96, child: DLoading());
+        }
+        if (snap.hasError) return Text('Could not load reviews', style: DText.caption);
+        final summary = snap.data?['summary'] is Map ? snap.data!['summary'] as Map : const {};
+        final reviews = (snap.data?['reviews'] as List? ?? const []).whereType<Map>().toList();
+        final count = _n(summary['ratingCount']).toInt();
+        final done = _n(summary['completedProjects']).toInt();
+
+        if (count == 0) {
+          return DCard(
+            child: Row(children: [
+              const DIconBox(Icons.star_outline_rounded),
+              const SizedBox(width: DSpace.x3),
+              Expanded(
+                child: Text(
+                  done > 0 ? '$done completed on Damanah, no reviews yet' : 'No reviews yet',
+                  style: DText.secondary,
+                ),
+              ),
+            ]),
+          );
+        }
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            DCard(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(_n(summary['ratingAvg']).toStringAsFixed(1), style: DText.figureXL),
+                      const SizedBox(height: DSpace.x1),
+                      DStars(_n(summary['ratingAvg'])),
+                      const SizedBox(height: DSpace.x1),
+                      Text('$count review${count == 1 ? '' : 's'} · $done completed', style: DText.meta),
+                    ],
+                  ),
+                  const SizedBox(width: DSpace.x6),
+                  Expanded(
+                    child: Column(children: [
+                      _bar('Quality', _n(summary['quality'])),
+                      _bar('On time', _n(summary['timeliness'])),
+                      _bar('Value', _n(summary['value'])),
+                    ]),
+                  ),
+                ],
+              ),
+            ),
+            for (final r in reviews.take(10)) ...[
+              const SizedBox(height: DSpace.x3),
+              DCard(
+                padding: const EdgeInsets.all(DSpace.x4),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(children: [
+                      DStars(_n(r['overall'])),
+                      const SizedBox(width: DSpace.x2),
+                      Expanded(
+                        child: Text('${r['clientName'] ?? 'Client'} · ${r['projectTitle'] ?? ''}',
+                            style: DText.meta, maxLines: 1, overflow: TextOverflow.ellipsis),
+                      ),
+                    ]),
+                    if ('${r['comment'] ?? ''}'.isNotEmpty) ...[
+                      const SizedBox(height: DSpace.x2),
+                      Text('${r['comment']}', style: DText.secondary),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _bar(String label, num v) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 3),
+      child: Row(children: [
+        SizedBox(width: 56, child: Text(label, style: DText.meta)),
+        Expanded(
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(2),
+            child: LinearProgressIndicator(
+              value: (v / 5).clamp(0, 1).toDouble(),
+              minHeight: 4,
+              backgroundColor: DColors.raised,
+              color: DColors.warning,
+            ),
+          ),
+        ),
+        const SizedBox(width: DSpace.x2),
+        Text(v.toStringAsFixed(1), style: DText.meta),
+      ]),
     );
   }
 }

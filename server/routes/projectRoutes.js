@@ -127,6 +127,7 @@ router.get(
 router.get("/client/recent-offers", protect, projectController.getClientRecentOffers);
 
 
+router.get("/:id/activity", protect, require("../controllers/progressController").getProjectActivity);
 router.get("/:projectId", protect, projectController.getProjectById);
 
 router.patch('/:id/status', protect, contractorOnly, validate("projectStatus"), flow.updateProjectStatus);

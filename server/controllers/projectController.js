@@ -38,7 +38,8 @@ exports.getAvailableContractors = async (req, res) => {
   emailVerified: true,
   contractorStatus: "verified",
   isActive: true,
-}).select("_id name email phone profileImage");
+}).select("_id name email phone profileImage ratingAvg ratingCount completedProjects")
+  .sort({ ratingAvg: -1, ratingCount: -1, completedProjects: -1 });
 
 
     const baseUrl = getBaseUrl(req);  // تأكد من أن baseUrl يحتوي على البروتوكول (http:// أو https://)
@@ -254,7 +255,7 @@ exports.getProjectById = async (req, res) => {
         "contractor",
         "_id name email phone profileImage contractorStatus isActive"
       )
-      .populate("offers.contractor", "_id name email phone profileImage");
+      .populate("offers.contractor", "_id name email phone profileImage ratingAvg ratingCount completedProjects");
 
     if (!project) return res.status(404).json({ message: "Project not found" });
 
@@ -289,7 +290,7 @@ exports.getProjectOffers = async (req, res) => {
   try {
     const { projectId } = req.params;
     const project = await Project.findById(projectId)
-      .populate("offers.contractor", "name email phone")
+      .populate("offers.contractor", "name email phone profileImage ratingAvg ratingCount completedProjects")
       .populate("owner", "name email");
 
     if (!project) return res.status(404).json({ message: "Project not found" });
@@ -534,7 +535,7 @@ exports.getMyContractors = async (req, res) => {
     // 1. البحث في جدول العقود
     // نبحث عن كل عقد يكون فيه المستخدم الحالي هو "العميل"
     const contracts = await Contract.find({ client: clientId })
-      .populate("contractor", "name email phone profileImage specialty city");
+      .populate("contractor", "name email phone profileImage specialty city ratingAvg ratingCount completedProjects");
 
     console.log(`[DEBUG] Found ${contracts.length} contracts for user ${clientId}`);
 

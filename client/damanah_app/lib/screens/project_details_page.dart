@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import '../widgets/estimate_view.dart';
+import 'contract_progress_page.dart';
 import '../widgets/ui.dart';
+import '../widgets/rating.dart';
+import 'contractor_details_page.dart';
 import '../services/project_service.dart';
 import '../config/api_config.dart'; // ✅ استيراد ملف الإعدادات
 
@@ -165,6 +168,11 @@ class _ProjectDetailsPageState extends State<ProjectDetailsPage> {
         ),
         const SizedBox(height: DSpace.x6),
 
+        if (status == 'draft') ...[
+          FadeRise(index: i++, child: _buildDraftCard()),
+          const SizedBox(height: DSpace.x3),
+        ],
+
         if (agreed is num && agreed > 0) ...[
           FadeRise(
             index: i++,
@@ -173,6 +181,10 @@ class _ProjectDetailsPageState extends State<ProjectDetailsPage> {
             ),
           ),
           const SizedBox(height: DSpace.x3),
+          if (status == 'in_progress' || status == 'completed') ...[
+            FadeRise(index: i++, child: ProgressEntry(projectId: '${p['_id']}')),
+            const SizedBox(height: DSpace.x3),
+          ],
         ],
 
         FadeRise(
@@ -317,6 +329,7 @@ class _ProjectDetailsPageState extends State<ProjectDetailsPage> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(name, style: DText.bodyStrong),
+                DRating(avg: c['ratingAvg'], count: c['ratingCount'], completed: c['completedProjects']),
                 if (phone.isNotEmpty) Text(phone, style: DText.meta),
                 if (email.isNotEmpty) Text(email, style: DText.caption, maxLines: 1, overflow: TextOverflow.ellipsis),
               ],
@@ -386,7 +399,19 @@ class _ProjectDetailsPageState extends State<ProjectDetailsPage> {
             children: [
               DAvatar(name: name, imageUrl: img.isEmpty ? null : img, size: 36),
               const SizedBox(width: DSpace.x3),
-              Expanded(child: Text(name, style: DText.bodyStrong, maxLines: 1, overflow: TextOverflow.ellipsis)),
+              Expanded(
+                child: Pressable(
+                  onTap: () => Navigator.push(context, MaterialPageRoute(
+                      builder: (_) => ContractorDetailsPage(contractor: Map<String, dynamic>.from(contractor)))),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(name, style: DText.bodyStrong, maxLines: 1, overflow: TextOverflow.ellipsis),
+                      DRating(avg: contractor['ratingAvg'], count: contractor['ratingCount'], completed: contractor['completedProjects']),
+                    ],
+                  ),
+                ),
+              ),
               if (offerStatus != 'pending') DStatus(offerStatus),
             ],
           ),
@@ -429,12 +454,125 @@ class _ProjectDetailsPageState extends State<ProjectDetailsPage> {
     );
   }
 
+  bool _publishing = false;
+
+  // A draft is invisible to contractors until it is published or sent to one of them.
+  Widget _buildDraftCard() {
+    return DCard(
+      borderColor: DColors.accent.withValues(alpha: 0.35),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(children: [
+            const Icon(Icons.visibility_off_outlined, size: 18, color: DColors.accent),
+            const SizedBox(width: DSpace.x2),
+            Expanded(child: Text('Contractors cannot see this draft yet', style: DText.bodyStrong)),
+          ]),
+          const SizedBox(height: DSpace.x1),
+          Text('Publish it to get offers from every verified contractor, or send it to one you choose',
+              style: DText.caption),
+          const SizedBox(height: DSpace.x4),
+          DPrimaryButton(
+            label: 'Publish to all contractors',
+            loading: _publishing,
+            onPressed: _publishing ? null : _publish,
+          ),
+          const SizedBox(height: DSpace.x2),
+          DSecondaryButton(label: 'Send to one contractor', icon: Icons.person_outline, onPressed: _publishing ? null : _pickContractor),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _publish() async {
+    setState(() => _publishing = true);
+    try {
+      await _service.publishProject(projectId: widget.projectId);
+      if (!mounted) return;
+      showDSnack(context, 'Published. Contractors can now send offers', tone: DTone.positive);
+      await _load();
+    } catch (e) {
+      if (mounted) showDSnack(context, e.toString().replaceFirst('Exception: ', ''), tone: DTone.negative);
+    } finally {
+      if (mounted) setState(() => _publishing = false);
+    }
+  }
+
+  Future<void> _pickContractor() async {
+    setState(() => _publishing = true);
+    List<dynamic> list = const [];
+    try {
+      list = await _service.getContractors();
+    } catch (e) {
+      if (mounted) showDSnack(context, e.toString().replaceFirst('Exception: ', ''), tone: DTone.negative);
+    }
+    if (!mounted) return;
+    setState(() => _publishing = false);
+    if (list.isEmpty) return showDSnack(context, 'No verified contractors yet');
+
+    final picked = await showModalBottomSheet<Map>(
+      context: context,
+      backgroundColor: DColors.card,
+      isScrollControlled: true,
+      builder: (ctx) => SafeArea(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(ctx).height * 0.7),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(DSpace.page, DSpace.x5, DSpace.page, DSpace.x3),
+                child: Text('Choose a contractor', style: DText.heading),
+              ),
+              Flexible(
+                child: ListView.separated(
+                  shrinkWrap: true,
+                  padding: const EdgeInsets.fromLTRB(DSpace.x2, 0, DSpace.x2, DSpace.x4),
+                  itemCount: list.length,
+                  separatorBuilder: (_, __) => const Divider(height: 1, color: DColors.hairline),
+                  itemBuilder: (_, i) {
+                    final c = list[i] is Map ? list[i] as Map : const {};
+                    final name = '${c['name'] ?? 'Contractor'}';
+                    return ListTile(
+                      leading: DAvatar(name: name, size: 36),
+                      title: Text(name, style: DText.body),
+                      subtitle: DRating(avg: c['ratingAvg'], count: c['ratingCount'], completed: c['completedProjects']),
+                      trailing: const Icon(Icons.chevron_right_rounded, color: DColors.textMuted),
+                      onTap: () => Navigator.pop(ctx, c),
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (picked == null || !mounted) return;
+    final name = '${picked['name'] ?? 'this contractor'}';
+    final ok = await confirmDialog(context,
+        title: 'Send to $name?', message: 'Only this contractor will see the project and can send an offer.', confirm: 'Send');
+    if (!ok) return;
+    setState(() => _publishing = true);
+    try {
+      await _service.assignContractor(projectId: widget.projectId, contractorId: '${picked['_id']}');
+      if (!mounted) return;
+      showDSnack(context, 'Sent to $name', tone: DTone.positive);
+      await _load();
+    } catch (e) {
+      if (mounted) showDSnack(context, e.toString().replaceFirst('Exception: ', ''), tone: DTone.negative);
+    } finally {
+      if (mounted) setState(() => _publishing = false);
+    }
+  }
+
   Future<void> _acceptOffer(String offerId) async {
     setState(() => _processingOffer = true);
     try {
       await _service.acceptOffer(projectId: widget.projectId, offerId: offerId);
       if (!mounted) return;
-      showDSnack(context, 'Offer accepted. The project is now in progress', tone: DTone.positive);
+      showDSnack(context, 'Offer accepted. The contract is ready under Progress and payments', tone: DTone.positive);
       _load();
     } catch (e) {
       if (!mounted) return;

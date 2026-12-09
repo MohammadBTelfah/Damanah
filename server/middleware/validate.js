@@ -24,8 +24,20 @@ const schemas = {
   }),
   contractorRef: z.object({ contractorId: objectId }),
   projectStatus: z.object({ status: z.enum(["completed", "cancelled"]) }),
+  milestoneNote: z.object({ note: text(1000).optional().default("") }),
+  milestoneReject: z.object({ note: z.string().trim().min(3, "Say what needs to change").max(1000) }),
+  review: z.object({
+    quality: z.coerce.number().int().min(1).max(5),
+    timeliness: z.coerce.number().int().min(1).max(5),
+    value: z.coerce.number().int().min(1).max(5),
+    comment: text(1000).optional().default(""),
+  }),
   createContract: z.object({
     project: objectId,
+    milestones: z
+      .array(z.object({ title: z.string().trim().min(2).max(80), percent: z.coerce.number().min(1).max(100) }))
+      .max(10)
+      .optional(),
     durationMonths: blankable(z.coerce.number().int().min(1).max(120)),
     paymentTerms: text(3000).optional(),
     projectDescription: text(3000).optional(),

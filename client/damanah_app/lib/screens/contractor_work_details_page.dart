@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../widgets/estimate_view.dart';
+import 'contract_progress_page.dart';
 import '../widgets/ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -163,6 +164,10 @@ String? get _profileUrl {
           const SizedBox(height: DSpace.x6),
           if (agreed != null && agreed > 0) ...[
             DCard(child: DFigure(label: 'Agreed price', value: formatJod(agreed, withUnit: false), unit: 'JOD', large: true)),
+            const SizedBox(height: DSpace.x3),
+          ],
+          if (_currentStatus == 'in_progress' || _currentStatus == 'completed') ...[
+            ProgressEntry(projectId: '${p['_id']}'),
             const SizedBox(height: DSpace.x3),
           ],
           if (inProgress) ...[
