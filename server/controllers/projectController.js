@@ -1,18 +1,12 @@
 const Project = require("../models/Project");
 const Contract = require("../models/Contract");
 const Contractor = require("../models/Contractor");
-const Notification = require("../models/Notification");
-const generateContractPdf = require("../utils/pdf/generateContractPdf");
 
 const { generateBoqForProject } = require("../utils/boq");
 const { normalizePlanAnalysis } = require("../utils/planAnalysis");
 const { analyzeFloorPlanImage } = require("../utils/plan_vision");
-// ✅ التصحيح: استدعاء ملف الكونفيج مباشرة
-const cloudinary = require("../config/cloudinaryConfig");
 const mongoose = require("mongoose");
-const fs = require("fs");
 const path = require("path");
-const os = require("os");
 // =======================
 // Helpers
 // =======================
@@ -150,97 +144,8 @@ exports.createProject = async (req, res) => {
     return res.status(500).json({ error: err.message });
   }
 };
-// =======================
-// Publish project
-// PATCH /api/projects/:projectId/publish
-// =======================
-exports.publishProject = async (req, res) => {
-  try {
-    const { projectId } = req.params;
-
-    const project = await Project.findById(projectId);
-    if (!project) return res.status(404).json({ message: "Project not found" });
-
-    if (String(project.owner) !== String(req.user._id)) {
-      return res.status(403).json({ message: "Not owner of this project" });
-    }
-
-    project.status = "open";
-    project.sharedWith = [];
-    project.sharedWithModel = undefined;
-    project.isSaved = true;
-
-    await project.save();
-
-    return res.json({ message: "Project published to all contractors", project });
-  } catch (err) {
-    console.error("publishProject error:", err);
-    return res
-      .status(500)
-      .json({ message: "Publish failed", error: err.message });
-  }
-};
 
 
-// =======================
-// Reject Offer & Cancel Project (With Unassign)
-// =======================
-exports.rejectOfferAndCancel = async (req, res) => {
-  try {
-    const { projectId, offerId } = req.params;
-
-    // 1. جلب المشروع
-    const project = await Project.findById(projectId);
-    if (!project) return res.status(404).json({ message: "Project not found" });
-
-    // 2. التحقق من المالك
-    if (String(project.owner) !== String(req.user._id)) {
-      return res.status(403).json({ message: "Not authorized" });
-    }
-
-    // 3. العثور على العرض وتحديث حالته
-    const offer = project.offers.id(offerId);
-    if (offer) {
-        offer.status = "rejected";
-    }
-
-    // 4. تحديث حالة المشروع إلى ملغي
-    project.status = "cancelled";
-
-    // 5. ✅✅ التعديل المطلوب: إزالة تعيين المقاول ✅✅
-    project.contractor = null; 
-    
-    // (اختياري) إزالة السعر المتفق عليه أيضاً لتنظيف البيانات
-    project.agreedPrice = null;
-
-    await project.save();
-
-    // 6. إشعار للمقاول (إذا وُجد العرض والمقاول)
-    if (offer && offer.contractor) {
-        try {
-          await Notification.create({
-            user: offer.contractor,
-            userModel: "Contractor",
-            title: "Offer Rejected",
-            body: `Your offer for "${project.title}" was rejected and the project is cancelled.`,
-            type: "offer_rejected",
-            projectId: project._id,
-            read: false,
-          });
-        } catch (e) {
-          console.error("notification offer_rejected failed:", e.message);
-        }
-    }
-
-    return res.status(200).json({
-      message: "Offer rejected, contractor unassigned, and project cancelled.",
-      project,
-    });
-  } catch (err) {
-    console.error("rejectOfferAndCancel error:", err);
-    return res.status(500).json({ error: err.message });
-  }
-};
 // =======================
 // Contractor - Available projects
 // =======================
@@ -377,124 +282,7 @@ exports.getProjectById = async (req, res) => {
 };
 
 
-// =======================
-// ✅ Create Offer OR (if exists) Create Contract (Contractor)
-// =======================
-exports.createOffer = async (req, res) => {
-  try {
-    const { projectId } = req.params;
 
-    const priceNum = Number(req.body.price);
-    const message = (req.body.message || "").toString().trim();
-
-    if (!Number.isFinite(priceNum) || priceNum <= 0) {
-      return res.status(400).json({ message: "Price is required" });
-    }
-
-    const project = await Project.findById(projectId);
-    if (!project) return res.status(404).json({ message: "Project not found" });
-
-    if (project.status !== "open") {
-      return res
-        .status(400)
-        .json({ message: "Offers are only allowed on open projects" });
-    }
-
-    const contractorId = req.user._id.toString();
-
-    // If this contractor already has an offer -> update it (only while pending)
-    const existing = project.offers.find(
-      (o) => o.contractor.toString() === contractorId
-    );
-
-    if (existing) {
-      if (existing.status !== "pending") {
-        return res
-          .status(400)
-          .json({ message: "This offer can no longer be changed" });
-      }
-      existing.price = priceNum;
-      existing.message = message;
-      existing.createdAt = new Date();
-      await project.save();
-
-      try {
-        await Notification.create({
-          user: project.owner,
-          userModel: "Client",
-          title: "Offer updated",
-          body: `A contractor updated their offer on "${project.title}".`,
-          type: "offer_created",
-          projectId: project._id,
-          read: false,
-        });
-      } catch (e) {
-        console.error("notification offer_updated failed:", e.message);
-      }
-
-      return res.status(200).json({ message: "Offer updated", project });
-    }
-
-    // Otherwise -> create new offer (مثل ما هو عندك)
-    project.offers.push({
-      contractor: req.user._id,
-      price: priceNum,
-      message,
-    });
-
-    await project.save();
-
-    try {
-      await Notification.create({
-        user: project.owner,
-        userModel: "Client",
-        title: "New offer received",
-        body: `A contractor submitted an offer on "${project.title}".`,
-        type: "offer_created",
-        projectId: project._id,
-        read: false,
-      });
-    } catch (e) {
-      console.error("notification offer_created failed:", e.message);
-    }
-
-    return res.status(201).json({ message: "Offer submitted", project });
-  } catch (err) {
-    console.error("createOffer error:", err);
-    return res.status(500).json({ error: err.message });
-  }
-};
-
-// =======================
-// Update Project Status
-// =======================
-exports.updateProjectStatus = async (req, res) => {
-  try {
-    const { id } = req.params; // تأكد أن الاسم يطابق الراوتر (:id)
-    const { status } = req.body;
-
-    const project = await Project.findById(id);
-    if (!project) {
-      return res.status(404).json({ message: "المشروع غير موجود" });
-    }
-
-    // السماح للمقاول المسجل في المشروع فقط بالتحديث
-    // تأكد أن حقل المقاول في موديل المشروع اسمه contractor
-    if (String(project.contractor) !== String(req.user._id)) {
-      return res.status(403).json({ message: "فقط المقاول المسؤول عن المشروع يمكنه تغيير الحالة" });
-    }
-
-    project.status = status;
-    await project.save();
-
-    return res.status(200).json({
-      message: "تم تحديث الحالة بنجاح",
-      project,
-    });
-  } catch (err) {
-    return res.status(500).json({ message: "خطأ في السيرفر", error: err.message });
-  }
-};
 // Get offers
 // =======================
 exports.getProjectOffers = async (req, res) => {
@@ -520,70 +308,6 @@ exports.getProjectOffers = async (req, res) => {
 // Accept offer (Modified & Fixed)
 // =======================
 
-exports.acceptOffer = async (req, res) => {
-  try {
-    const { projectId, offerId } = req.params;
-
-    // 1) جلب المشروع
-    const project = await Project.findById(projectId);
-    if (!project) return res.status(404).json({ message: "Project not found" });
-
-    // 2) تحقق إن المستخدم هو صاحب المشروع (العميل)
-    if (String(project.owner) !== String(req.user._id)) {
-      return res.status(403).json({ message: "Not authorized" });
-    }
-
-    // 3) جلب العرض
-    const offer = project.offers.id(offerId);
-    if (!offer) return res.status(404).json({ message: "Offer not found" });
-
-    // 4) تحديث بيانات المشروع (تعيين المقاول وتغيير الحالة)
-    project.contractor = offer.contractor;
-    project.status = "in_progress"; // المشروع الآن قيد التنفيذ (بانتظار العقد)
-    project.agreedPrice = offer.price;
-
-    // snapshot للتوثيق
-    project.acceptedOffer = {
-      contractor: offer.contractor,
-      price: offer.price,
-      message: offer.message || "",
-      offerId: offer._id,
-      acceptedAt: new Date(),
-    };
-
-    // تحديث حالة العروض
-    project.offers.forEach((o) => {
-      o.status = String(o._id) === String(offerId) ? "accepted" : "rejected";
-    });
-
-    await project.save();
-
-    // 5) إشعار للمقاول بأن عرضه تم قبوله (ويمكنه الآن إنشاء العقد)
-    try {
-      await Notification.create({
-        user: offer.contractor,
-        userModel: "Contractor",
-        title: "Offer Accepted!",
-        body: `Your offer for "${project.title}" has been accepted. Please create the contract now.`,
-        type: "offer_accepted",
-        projectId: project._id,
-        read: false,
-      });
-    } catch (e) {
-      console.error("notification offer_accepted failed:", e.message);
-    }
-
-    // ✅ تم حذف كود إنشاء العقد والـ PDF من هنا
-
-    return res.status(200).json({
-      message: "Offer accepted. Waiting for contractor to create contract.",
-      project,
-    });
-  } catch (err) {
-    console.error("acceptOffer error:", err);
-    return res.status(500).json({ error: err.message });
-  }
-};
 // =======================
 // Analyze Plan
 // =======================
@@ -754,130 +478,7 @@ exports.downloadEstimate = async (req, res) => {
   }
 };
 
-// =======================
-// Share
-// =======================
-exports.shareProject = async (req, res) => {
-  try {
-    const { contractorId } = req.body;
-    if (!contractorId)
-      return res.status(400).json({ message: "contractorId is required" });
 
-    const project = await Project.findById(req.params.id);
-    if (!project) return res.status(404).json({ message: "Project not found" });
-    if (String(project.owner) !== String(req.user._id)) {
-      return res.status(403).json({ message: "Not owner of this project" });
-    }
-
-    const contractor = await Contractor.findById(contractorId)
-      .select("name isActive role")
-      .lean();
-    if (!contractor || contractor.role !== "contractor")
-      return res.status(404).json({ message: "Contractor not found" });
-    if (!contractor.isActive)
-      return res.status(400).json({ message: "Contractor is not active" });
-
-    project.sharedWithModel = "Contractor";
-    project.sharedWith = project.sharedWith || [];
-    const exists = project.sharedWith.some(
-      (id) => String(id) === String(contractorId)
-    );
-    if (!exists) project.sharedWith.push(contractorId);
-
-    await project.save();
-
-    try {
-      await Notification.create({
-        user: contractorId,
-        userModel: "Contractor",
-        title: "Project shared",
-        body: `A project was shared with you: "${project.title}".`,
-        type: "project_shared",
-        projectId: project._id,
-        read: false,
-      });
-    } catch (e) {
-      console.error("notification project_shared failed:", e.message);
-    }
-
-    return res.json({ message: "Project shared", project });
-  } catch (err) {
-    console.error("shareProject error:", err);
-    return res
-      .status(500)
-      .json({ message: "Share failed", error: err.message });
-  }
-};
-
-// =======================
-// Assign
-// =======================
-exports.assignContractor = async (req, res) => {
-  try {
-    const { contractorId } = req.body;
-
-    if (!contractorId) {
-      return res.status(400).json({ message: "contractorId is required" });
-    }
-
-    const project = await Project.findById(req.params.id);
-    if (!project) {
-      return res.status(404).json({ message: "Project not found" });
-    }
-
-    // ✅ فقط صاحب المشروع
-    if (String(project.owner) !== String(req.user._id)) {
-      return res.status(403).json({ message: "Not owner of this project" });
-    }
-
-    // ✅ تأكد من المقاول
-    const contractor = await Contractor.findById(contractorId)
-      .select("name isActive role")
-      .lean();
-
-    if (!contractor || contractor.role !== "contractor") {
-      return res.status(404).json({ message: "Contractor not found" });
-    }
-
-    if (!contractor.isActive) {
-      return res.status(400).json({ message: "Contractor is not active" });
-    }
-
-    // ✅ الربط
-    project.contractor = contractorId;
-
-    // ✅ هنا التعديل المهم
-    project.status = "open"; // ⭐⭐⭐⭐
-
-    await project.save();
-
-    // ✅ إشعار للمقاول
-    try {
-      await Notification.create({
-        user: contractorId,
-        userModel: "Contractor",
-        title: "New project request",
-        body: `You have a new client request for project "${project.title}".`,
-        type: "contractor_assigned",
-        projectId: project._id,
-        read: false,
-      });
-    } catch (e) {
-      console.error("notification contractor_assigned failed:", e.message);
-    }
-
-    return res.json({
-      message: "Contractor assigned and project opened",
-      project,
-    });
-  } catch (err) {
-    console.error("assignContractor error:", err);
-    return res.status(500).json({
-      message: "Assign failed",
-      error: err.message,
-    });
-  }
-};
 
 // =======================
 // Get Recent Offers across all projects (Client Dashboard)

@@ -2,6 +2,7 @@ const express = require("express");
 const router = express.Router();
 
 const projectController = require("../controllers/projectController");
+const flow = require("../controllers/projectFlowController");
 const {
   protect,
   clientOnly,
@@ -51,15 +52,16 @@ router.patch(
   "/:projectId/publish",
   protect,
   clientOnly,
-  projectController.publishProject
+  flow.publishProject
 );
 
 // Estimate / Save / Download / Share / Assign
 router.post("/:id/estimate", protect, clientOnly, projectController.estimateProject);
 router.patch("/:id/save", protect, clientOnly, projectController.saveProject);
 router.get("/:id/estimate/download", protect, clientOnly, projectController.downloadEstimate);
-router.post("/:id/share", protect, clientOnly, projectController.shareProject);
-router.patch("/:id/assign", protect, clientOnly, projectController.assignContractor);
+router.post("/:id/share", protect, clientOnly, flow.shareProject);
+router.patch("/:id/assign", protect, clientOnly, flow.assignContractor);
+router.patch("/:id/cancel", protect, clientOnly, flow.cancelProject);
 
 // ================================
 // Offers
@@ -68,7 +70,7 @@ router.post(
   "/:projectId/offers",
   protect,
   contractorOnly,
-  projectController.createOffer
+  flow.createOffer
 );
 
 router.get(
@@ -89,14 +91,14 @@ router.patch(
   "/:projectId/offers/:offerId/accept",
   protect,
   clientOnly,
-  projectController.acceptOffer
+  flow.acceptOffer
 );
 
 router.patch(
   "/:projectId/offers/:offerId/reject",
   protect,
   clientOnly, // ✅ أضفنا هذا للتأكد أن العميل فقط هو من يرفض
-  projectController.rejectOfferAndCancel
+  flow.rejectOffer
 );
 // ================================
 // Plan analyze
@@ -123,6 +125,6 @@ router.get("/client/recent-offers", protect, projectController.getClientRecentOf
 
 router.get("/:projectId", protect, projectController.getProjectById);
 
-router.patch('/:id/status', protect, contractorOnly, projectController.updateProjectStatus);
+router.patch('/:id/status', protect, contractorOnly, flow.updateProjectStatus);
 
 module.exports = router;

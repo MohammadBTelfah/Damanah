@@ -490,9 +490,10 @@ class ProjectService {
     throw Exception("(${res.statusCode}) ${_errMsg(res)}");
   }
 
-  // ✅✅✅ NEW: Reject Offer & Cancel Project ✅✅✅
   /// PATCH /api/projects/:projectId/offers/:offerId/reject (Client only)
-  Future<void> rejectOfferAndCancel({
+  /// Rejects one offer; the project stays open (a direct request returns to draft).
+  /// Returns the server message to show the user.
+  Future<String> rejectOffer({
     required String projectId,
     required String offerId,
   }) async {
@@ -500,6 +501,22 @@ class ProjectService {
     final uri = Uri.parse(
       ApiConfig.join("/api/projects/$projectId/offers/$offerId/reject"),
     );
+
+    final res = await http
+        .patch(uri, headers: _authHeaders(token))
+        .timeout(const Duration(seconds: 30));
+
+    if (res.statusCode == 200) {
+      return (_safeJsonMap(res.body)["message"] ?? "Offer rejected").toString();
+    }
+
+    throw Exception("(${res.statusCode}) ${_errMsg(res)}");
+  }
+
+  /// PATCH /api/projects/:id/cancel (Client only)
+  Future<void> cancelProject({required String projectId}) async {
+    final token = await _mustToken();
+    final uri = Uri.parse(ApiConfig.join("/api/projects/$projectId/cancel"));
 
     final res = await http
         .patch(uri, headers: _authHeaders(token))

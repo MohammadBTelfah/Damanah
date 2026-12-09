@@ -117,6 +117,15 @@ class _ProjectDetailsPageState extends State<ProjectDetailsPage> {
           "Project Details",
           style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
         ),
+        actions: [
+          if (["draft", "open", "in_progress"]
+              .contains((_data?["status"] ?? "").toString().toLowerCase()))
+            IconButton(
+              tooltip: "Cancel project",
+              icon: const Icon(Icons.cancel_outlined, color: Colors.redAccent),
+              onPressed: _processingOffer ? null : _cancelProject,
+            ),
+        ],
       ),
       body: _loading
           ? const Center(
@@ -213,11 +222,14 @@ class _ProjectDetailsPageState extends State<ProjectDetailsPage> {
 
   // ✅ كرت التحليل الهندسي الموحد
   Widget _buildEnhancedPlanAnalysisCard(dynamic paRaw) {
+    // Server stores the normalized shape (utils/planAnalysis.js); old projects use "openings.*".
     final pa = (paRaw is Map) ? paRaw : {};
     final openings = pa["openings"] ?? {};
-    final windows = openings["windows"] ?? {};
-    final internalDoors = openings["internalDoors"] ?? {};
-    final voids = openings["voids"] ?? {};
+    final windows = pa["windows"] ?? openings["windows"] ?? {};
+    final internalDoors = pa["internalDoors"] ?? openings["internalDoors"] ?? {};
+    final voidsMap = pa["voids"] ?? openings["voids"] ?? {};
+    final voidArea = voidsMap["area"] ?? voidsMap["totalVoidArea"];
+    final wallLength = pa["wallLengthTotal"] ?? pa["wallPerimeterLinear"] ?? pa["wallPerimeter"];
 
     return Container(
       padding: const EdgeInsets.all(20),
@@ -234,18 +246,18 @@ class _ProjectDetailsPageState extends State<ProjectDetailsPage> {
               _pill(Icons.crop_square, "${pa["totalArea"] ?? "--"} m²"),
               _pill(Icons.layers, "${pa["floors"] ?? "1"} Floors"),
               _pill(Icons.straighten,
-                  "${pa["wallPerimeterLinear"] ?? pa["wallPerimeter"] ?? "--"} m Perimeter"),
+                  "${wallLength ?? "--"} m Walls"),
               _pill(Icons.height,
                   "${pa["ceilingHeight"] ?? pa["ceilingHeightDefault"] ?? "3.0"} m Ceiling"),
               _pill(Icons.meeting_room_outlined, "${pa["rooms"] ?? "?"} Rooms"),
               _pill(Icons.bathtub_outlined, "${pa["bathrooms"] ?? "?"} Baths"),
               _pill(Icons.window,
-                  "${windows["count"] ?? pa["windowsCount"] ?? "0"} Windows"),
+                  "${windows["count"] ?? pa["windowsCount"] ?? "?"} Windows"),
               _pill(Icons.door_front_door,
-                  "${internalDoors["count"] ?? pa["internalDoorsCount"] ?? "0"} Doors"),
-              if (voids["totalVoidArea"] != null && voids["totalVoidArea"] > 0)
+                  "${internalDoors["count"] ?? pa["internalDoorsCount"] ?? "?"} Doors"),
+              if (voidArea is num && voidArea > 0)
                 _pill(Icons.grid_view_rounded,
-                    "${voids["totalVoidArea"]} m² Voids",
+                    "$voidArea m² Voids",
                     color: const Color(0xFFFFCC80)),
             ],
           ),
@@ -661,6 +673,7 @@ class _ProjectDetailsPageState extends State<ProjectDetailsPage> {
     final msg = m["message"] ?? "";
     final contractor = m["contractor"] is Map ? m["contractor"] : {};
     final name = contractor["name"] ?? "Unknown";
+    final offerStatus = (m["status"] ?? "pending").toString().toLowerCase();
 
     return Container(
       padding: const EdgeInsets.all(16),
@@ -715,8 +728,18 @@ class _ProjectDetailsPageState extends State<ProjectDetailsPage> {
             ),
           ],
           const SizedBox(height: 16),
-          
-          // Action Buttons: Accept & Reject
+
+          // Accept / Reject only for pending offers; otherwise show the outcome
+          if (offerStatus != "pending")
+            Text(
+              offerStatus.toUpperCase(),
+              style: TextStyle(
+                color: offerStatus == "accepted" ? const Color(0xFF9EE7B7) : Colors.redAccent,
+                fontWeight: FontWeight.bold,
+                fontSize: 12,
+              ),
+            )
+          else
           Row(
             children: [
               // زر القبول
@@ -794,7 +817,48 @@ class _ProjectDetailsPageState extends State<ProjectDetailsPage> {
     }
   }
 
-  // ✅✅ دالة الرفض الجديدة ✅✅
+  Future<void> _cancelProject() async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: const Color(0xFF15221D),
+        title: const Text("Cancel project?", style: TextStyle(color: Colors.white)),
+        content: const Text(
+          "All pending offers will be rejected and any active contract cancelled. This cannot be undone.",
+          style: TextStyle(color: Colors.white70),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text("Back", style: TextStyle(color: Colors.white54)),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text("Cancel project", style: TextStyle(color: Colors.redAccent)),
+          ),
+        ],
+      ),
+    );
+    if (confirm != true) return;
+
+    setState(() => _processingOffer = true);
+    try {
+      await _service.cancelProject(projectId: widget.projectId);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("Project cancelled."), backgroundColor: Colors.orange),
+      );
+      _load();
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text("Error: $e"), backgroundColor: Colors.red),
+      );
+    } finally {
+      if (mounted) setState(() => _processingOffer = false);
+    }
+  }
+
   Future<void> _rejectOffer(String offerId) async {
     final confirm = await showDialog<bool>(
       context: context,
@@ -802,17 +866,17 @@ class _ProjectDetailsPageState extends State<ProjectDetailsPage> {
         backgroundColor: const Color(0xFF15221D),
         title: const Text("Reject Offer?", style: TextStyle(color: Colors.white)),
         content: const Text(
-          "Rejecting this offer will cancel the entire project. Are you sure?",
+          "The contractor will be notified. Your project stays open for other offers.",
           style: TextStyle(color: Colors.white70),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text("Cancel", style: TextStyle(color: Colors.white54)),
+            child: const Text("Back", style: TextStyle(color: Colors.white54)),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text("Reject & Cancel", style: TextStyle(color: Colors.redAccent)),
+            child: const Text("Reject", style: TextStyle(color: Colors.redAccent)),
           ),
         ],
       ),
@@ -822,15 +886,11 @@ class _ProjectDetailsPageState extends State<ProjectDetailsPage> {
 
     setState(() => _processingOffer = true);
     try {
-      // ✅ يجب إضافة هذه الدالة في ProjectService
-      await _service.rejectOfferAndCancel(projectId: widget.projectId, offerId: offerId);
-      
+      final msg = await _service.rejectOffer(projectId: widget.projectId, offerId: offerId);
+
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text("Offer rejected and project cancelled."),
-          backgroundColor: Colors.orange,
-        ),
+        SnackBar(content: Text(msg), backgroundColor: Colors.orange),
       );
       _load(); 
     } catch (e) {
