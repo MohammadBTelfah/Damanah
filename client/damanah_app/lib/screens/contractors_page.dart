@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../widgets/ui.dart';
 import '../widgets/rating.dart';
 import '../services/project_service.dart';

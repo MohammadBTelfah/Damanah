@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../services/project_service.dart';
 import 'ui.dart';
@@ -183,7 +183,7 @@ class _WhatIfSheetState extends State<WhatIfSheet> {
                         controller: scroll,
                         padding: const EdgeInsets.fromLTRB(DSpace.page, DSpace.x3, DSpace.page, DSpace.x5),
                         itemCount: _materials.length,
-                        separatorBuilder: (_, __) => const Divider(height: DSpace.x6),
+                        separatorBuilder: (_, _) => const Divider(height: DSpace.x6),
                         itemBuilder: (_, i) => _materialRow(_materials[i]),
                       ),
           ),

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../widgets/ui.dart';
 
 import '../services/project_service.dart';
@@ -58,7 +58,7 @@ class _ContractorProjectDetailsPageState
 
       final res = await _service.getProjectById(widget.projectId);
 
-      final p = (res is Map && res["project"] is Map)
+      final p = (res["project"] is Map)
           ? Map<String, dynamic>.from(res["project"])
           : Map<String, dynamic>.from(res as Map);
 
@@ -165,7 +165,7 @@ class _ContractorProjectDetailsPageState
 
     for (final o in offers) {
       if (o is! Map) continue;
-      final m = (o as Map).cast<String, dynamic>();
+      final m = o.cast<String, dynamic>();
       final c = m["contractor"];
       final cid = c is Map ? (c["_id"] ?? c["id"]).toString() : c?.toString();
       if (cid == myId) return m;
@@ -447,7 +447,7 @@ class _ContractorProjectDetailsPageState
                 ],
               ),
             );
-          }).toList(),
+          }),
         ],
       ),
     );

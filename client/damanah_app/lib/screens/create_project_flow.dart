@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../widgets/auth_layout.dart';
 import '../widgets/estimate_view.dart';
 import '../widgets/plan_sketch.dart';
@@ -403,7 +403,7 @@ class _CreateProjectFlowState extends State<CreateProjectFlow> {
                 Expanded(
                   child: ListView.separated(
                     itemCount: contractors.length,
-                    separatorBuilder: (_, __) =>
+                    separatorBuilder: (_, _) =>
                         const Divider(height: 1),
                     itemBuilder: (ctx, index) {
                       final c = contractors[index];

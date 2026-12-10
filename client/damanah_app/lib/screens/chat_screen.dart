@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../services/chat_service.dart';
 import '../widgets/ui.dart';
@@ -295,7 +295,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                         const SizedBox(width: DSpace.x1),
                         ValueListenableBuilder<TextEditingValue>(
                           valueListenable: _input,
-                          builder: (_, v, __) => IconButton(
+                          builder: (_, v, _) => IconButton(
                             tooltip: tr('Send'),
                             onPressed: v.text.trim().isEmpty ? null : () => _send(),
                             icon: Icon(Icons.send_rounded, color: v.text.trim().isEmpty ? DColors.textMuted : DColors.accent),

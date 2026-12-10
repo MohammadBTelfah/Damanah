@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../services/chat_service.dart';
 import '../widgets/ui.dart';
@@ -70,7 +70,7 @@ class _ChatsPageState extends State<ChatsPage> {
                         physics: const AlwaysScrollableScrollPhysics(),
                         padding: const EdgeInsets.symmetric(vertical: DSpace.x2),
                         itemCount: _items.length,
-                        separatorBuilder: (_, __) => const Divider(height: 1, indent: DSpace.page + 44 + DSpace.x3),
+                        separatorBuilder: (_, _) => const Divider(height: 1, indent: DSpace.page + 44 + DSpace.x3),
                         itemBuilder: (_, i) => _Row(c: _items[i], onTap: () => _open(_items[i])),
                       ),
       ),

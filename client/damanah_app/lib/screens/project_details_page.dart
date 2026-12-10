@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../widgets/estimate_view.dart';
 import 'contract_progress_page.dart';
 import '../widgets/ui.dart';
@@ -615,7 +615,7 @@ class _ProjectDetailsPageState extends State<ProjectDetailsPage> {
                   shrinkWrap: true,
                   padding: const EdgeInsets.fromLTRB(DSpace.x2, 0, DSpace.x2, DSpace.x4),
                   itemCount: list.length,
-                  separatorBuilder: (_, __) => const Divider(height: 1, color: DColors.hairline),
+                  separatorBuilder: (_, _) => const Divider(height: 1, color: DColors.hairline),
                   itemBuilder: (_, i) {
                     final c = list[i] is Map ? list[i] as Map : const {};
                     final name = '${c['name'] ?? tr('Contractor')}';

@@ -296,7 +296,7 @@ Future<Map<String, dynamic>> registerContractor({
   }
 
   // ✅ Helper داخلي: يضيف ملف بطريقة آمنة (bytes أولاً ثم path)
-  Future<void> _attachFile({
+  Future<void> attachFile({
     required String fieldName,
     required String filePath,
   }) async {
@@ -333,17 +333,17 @@ Future<Map<String, dynamic>> registerContractor({
 
   // ✅ رفع الصورة الشخصية (اختياري)
   if (profileImagePath != null && profileImagePath.isNotEmpty) {
-    await _attachFile(fieldName: 'profileImage', filePath: profileImagePath);
+    await attachFile(fieldName: 'profileImage', filePath: profileImagePath);
   }
 
   // ✅ رفع الهوية
   if (identityFilePath != null && identityFilePath.isNotEmpty) {
-    await _attachFile(fieldName: 'identityDocument', filePath: identityFilePath);
+    await attachFile(fieldName: 'identityDocument', filePath: identityFilePath);
   }
 
   // ✅ رفع وثيقة المقاول
   if (contractorFilePath.isNotEmpty) {
-    await _attachFile(fieldName: 'contractorDocument', filePath: contractorFilePath);
+    await attachFile(fieldName: 'contractorDocument', filePath: contractorFilePath);
   }
 
   final streamed = await request.send().timeout(_uploadTimeout);

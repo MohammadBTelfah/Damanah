@@ -17,3 +17,6 @@ Thumbs.db
 
 # Local secrets; admin/.env.production holds only the public API URL
 admin/.env
+
+# Local JDK (do not commit)
+client/**/oracleJdk-27/

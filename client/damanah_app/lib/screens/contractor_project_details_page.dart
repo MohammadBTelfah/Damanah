@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'chat_screen.dart';
 import '../widgets/auth_layout.dart';
 import '../widgets/estimate_view.dart';
@@ -70,7 +70,7 @@ class _ContractorProjectDetailsPageState
 
       final res = await _service.getProjectById(widget.projectId);
 
-      final p = (res is Map && res["project"] is Map)
+      final p = (res["project"] is Map)
           ? Map<String, dynamic>.from(res["project"])
           : Map<String, dynamic>.from(res as Map);
 
@@ -116,7 +116,7 @@ class _ContractorProjectDetailsPageState
       Map<String, dynamic>? found;
       for (final c in list) {
         if (c is! Map) continue;
-        final m = (c as Map).cast<String, dynamic>();
+        final m = c.cast<String, dynamic>();
 
         final proj = m["project"];
         final projId = proj is Map
@@ -141,8 +141,9 @@ class _ContractorProjectDetailsPageState
   // ---------------- Helpers ----------------
 
   Map<String, dynamic> _estimationOf(Map<String, dynamic> p) {
-    if (p["estimation"] is Map)
+    if (p["estimation"] is Map) {
       return Map<String, dynamic>.from(p["estimation"]);
+    }
     if (p["estimate"] is Map) return Map<String, dynamic>.from(p["estimate"]);
     if (p["estimationResult"] is Map) {
       return Map<String, dynamic>.from(p["estimationResult"]);
@@ -164,7 +165,7 @@ class _ContractorProjectDetailsPageState
 
     for (final o in offers) {
       if (o is! Map) continue;
-      final m = (o as Map).cast<String, dynamic>();
+      final m = o.cast<String, dynamic>();
       final c = m["contractor"];
       final cid = c is Map ? (c["_id"] ?? c["id"]).toString() : c?.toString();
       if (cid == myId) return m;

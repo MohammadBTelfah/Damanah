@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../services/session_service.dart';
 import '../services/project_service.dart'; 
 import 'app_drawer.dart';
@@ -240,7 +240,7 @@ class _ClientHomeScreenState extends State<ClientHomeScreen> {
                     return ListView.separated(
                       scrollDirection: Axis.horizontal,
                       itemCount: tips.length,
-                      separatorBuilder: (_, __) => const SizedBox(width: DSpace.x3),
+                      separatorBuilder: (_, _) => const SizedBox(width: DSpace.x3),
                       itemBuilder: (context, i) {
                         final item = tips[i];
                         return _TipCard(
